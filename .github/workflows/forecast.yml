@@ -11,7 +11,7 @@ permissions:
   id-token: write
 concurrency: {group: deploy, cancel-in-progress: false}
 env:
-  SITE_URL: ${{ vars.SITE_URL || 'https://kylepdahl.github.io/western-snow' }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://kylepdahl.github.io/pow-patrol' }}
   CF_PROJECT: ${{ vars.CF_PROJECT || 'powpatrol' }}
   HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
 jobs:

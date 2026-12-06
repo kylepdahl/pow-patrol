@@ -7,9 +7,11 @@ on:
     branches: [main]
 permissions:
   contents: write
+  pages: write
+  id-token: write
 concurrency: {group: deploy, cancel-in-progress: false}
 env:
-  SITE_URL: ${{ vars.SITE_URL || 'https://powpatrol.pages.dev' }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://kylepdahl.github.io/western-snow' }}
   CF_PROJECT: ${{ vars.CF_PROJECT || 'powpatrol' }}
   HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
 jobs:
@@ -32,6 +34,8 @@ jobs:
           mkdir site
           python build_pages.py
           cp about.html terms.html privacy.html forecast.json places.json logo.svg icon.png og-image.png site/
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
       - name: Deploy to Cloudflare Pages
         if: ${{ env.HAS_CF == 'true' }}
         uses: cloudflare/wrangler-action@v3
@@ -39,3 +43,12 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy site --project-name=${{ env.CF_PROJECT }} --branch=main
+  pages:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.d.outputs.page_url }}
+    steps:
+      - id: d
+        uses: actions/deploy-pages@v4

@@ -11,7 +11,7 @@ what just fell), kept in analysis.json so each run only fetches new cycles.
 """
 import json, math, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timedelta, timezone
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import numpy as np
@@ -199,6 +199,52 @@ def snow_arr(mm, tc, wind):
     return mm / 25.4 * r
 
 
+def snotel_measured(places, dates):
+    """Measured snow-depth gains per SNOTEL station (NRCS, public domain), fetched here so browsers never call NRCS.
+    -> {place_id: {'d': depth_in or None, 'g': [gain_in or None per date]}}; stations that fail are skipped."""
+    st = [p for p in places if p['k'] == 's']
+    out = {}
+    fails = 0
+    d0 = (date.fromisoformat(dates[0]) - timedelta(days=2)).isoformat()
+    d1 = (date.fromisoformat(dates[-1])).isoformat()
+    for i in range(0, len(st), 40):
+        chunk = st[i:i + 40]
+        url = 'https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data'
+        params = {'stationTriplets': ','.join(p['tri'] for p in chunk), 'elements': 'SNWD', 'duration': 'DAILY', 'beginDate': d0, 'endDate': d1}
+        data = None
+        for t in range(3):
+            try:
+                r = SESSION.get(url, params=params, timeout=25)
+                if r.status_code == 200:
+                    data = r.json()
+                    break
+            except (requests.RequestException, ValueError):
+                pass
+            time.sleep(2 * (t + 1))
+        if not data:
+            print('  SNOTEL batch failed', i, file=sys.stderr)
+            fails += 1
+            if fails >= 2 and not out:   # NRCS is down: give up quickly, the page falls back to the model
+                break
+            continue
+        by = {p['tri']: p['id'] for p in chunk}
+        for rec in data:
+            pid = by.get(rec.get('stationTriplet'))
+            vals = [v for blk in rec.get('data', []) for v in blk.get('values', [])]
+            depth = {v['date'][:10]: v.get('value') for v in vals}
+            if not depth or pid is None:
+                continue
+            prev = lambda d: (date.fromisoformat(d) - timedelta(days=1)).isoformat()
+            g = []
+            for d in dates:
+                a, b = depth.get(d), depth.get(prev(d))
+                g.append(None if a is None or b is None else round(max(0.0, a - b), 1))
+            last = [v for v in vals if v.get('value') is not None]
+            out[pid] = {'d': last[-1]['value'] if last else None, 'g': g}
+    print('SNOTEL stations with data:', len(out), 'of', len(st))
+    return out
+
+
 def main():
     places = json.load(open(os.path.join(HERE, 'places.json')))['places']
     n = len(places)
@@ -316,7 +362,8 @@ def main():
         out_places[p['id']] = [int(round(tot[k] * 10)) if hrs[k] >= 18 else None for k in range(len(dates))]
 
     out = {'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'nbm_cycle': nbm_c.strftime('%Y-%m-%dT%HZ'),
-           'gfs_cycle': gfs_c.strftime('%Y-%m-%dT%HZ'), 'dates': dates, 'p': out_places}
+           'gfs_cycle': gfs_c.strftime('%Y-%m-%dT%HZ'), 'dates': dates, 'p': out_places,
+           'm': snotel_measured(places, dates)}
     json.dump(out, open(os.path.join(HERE, 'forecast.json'), 'w'), separators=(',', ':'))
     print('wrote forecast.json', len(out_places), 'places', os.path.getsize(os.path.join(HERE, 'forecast.json')) // 1024, 'KB')
 

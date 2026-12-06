@@ -97,7 +97,7 @@ const inch=v=>v==null?'–':Math.round(v)+'"';
 const heat=v=>v==null||v<1?'':v<4?' h1':v<8?' h2':v<12?' h3':v<18?' h4':' h5';
 const dayLabel=t=>{const d=new Date(t+'T12:00');return 'SMTWTFS'[d.getDay()]+d.getDate()};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let P=[],byId={},F=null,fav=[],tIdx=15,measured={};
+let P=[],byId={},F=null,fav=[],tIdx=15;
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 
 function groups(days,vals,names,today){
@@ -113,7 +113,7 @@ const cur=p=>{const a=series(p.id);if(!a)return null;const fc=win(a,tIdx,15),n5=
 
 function card(p){
   const c=cur(p);if(!c)return null;
-  const m=measured[p.id],days=F.dates,today=days[tIdx];
+  const mm=F.m&&F.m[p.id],m=mm&&win(mm.g,tIdx-15,15).some(x=>x!=null)?{past:win(mm.g,tIdx-15,15),depth:mm.d}:null,days=F.dates,today=days[tIdx];
   const fcDays=Array.from({length:15},(_,i)=>{const d=new Date(today+'T12:00');d.setDate(d.getDate()+i);return d.toISOString().slice(0,10)});
   const pastDays=Array.from({length:15},(_,i)=>{const d=new Date(today+'T12:00');d.setDate(d.getDate()+i-15);return d.toISOString().slice(0,10)});
   const past=m?m.past:win(c.a,tIdx-15,15);
@@ -134,7 +134,7 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 // ---- favorites ----
 function saveFav(){store.set('fav',JSON.stringify(fav))}
-function add(id){if(byId[id]&&!fav.includes(id)){fav.push(id);saveFav();render();fetchMeasured(id)}}
+function add(id){if(byId[id]&&!fav.includes(id)){fav.push(id);saveFav();render()}}
 function remove(id){fav=fav.filter(x=>x!==id);saveFav();render()}
 document.addEventListener('click',e=>{
   const a=e.target.closest('[data-add]'),r=e.target.closest('[data-rm]');
@@ -156,21 +156,6 @@ const hideRes=()=>{$('res').hidden=true};
 $('q').addEventListener('input',()=>{const r=search($('q').value);$('res').innerHTML=r.length?r.map(rowHtml).join(''):'<div class="row"><small>No matches. Try part of a name, or a state like “UT”.</small></div>';$('res').hidden=!$('q').value.trim()});
 $('q').addEventListener('keydown',e=>{if(e.key==='Escape')hideRes();if(e.key==='Enter'){const f=$('res').querySelector('[data-add]');if(f){add(f.dataset.add);hideRes();$('q').value=''}}});
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))hideRes()});
-
-// ---- SNOTEL measurements (NRCS, public domain) ----
-async function fetchMeasured(id){
-  const p=byId[id];if(!p||p.k!=='s'||measured[id]||!F)return;
-  const today=F.dates[tIdx],day=(t,n)=>{const d=new Date(t+'T12:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
-  try{
-    const ac=new AbortController();setTimeout(()=>ac.abort(),8000);
-    const r=await fetch(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=${encodeURIComponent(p.tri)}&elements=SNWD&duration=DAILY&beginDate=${day(today,-17)}&endDate=${day(today,1)}`,{signal:ac.signal});
-    const v=(await r.json())[0].data[0].values,depth=Object.fromEntries(v.map(x=>[x.date,x.value]));
-    const gain=t=>depth[t]==null||depth[day(t,-1)]==null?null:Math.max(0,depth[t]-depth[day(t,-1)]);
-    const last=v.filter(x=>x.value!=null).at(-1);
-    measured[id]={past:Array.from({length:15},(_,i)=>gain(day(today,i-15))),depth:last?last.value:null};
-    render();
-  }catch{}
-}
 
 // ---- views ----
 function share(){const u=location.origin+location.pathname+'?p='+fav.join(',');
@@ -217,6 +202,6 @@ Promise.all([fetch('places.json').then(r=>r.json()),fetch('forecast.json',{cache
   if(one&&byId[one])shared.push(one);
   for(const id of shared)if(!fav.includes(id))fav.push(id);
   if(shared.length){saveFav();history.replaceState(null,'',location.pathname)}
-  render();fav.forEach(fetchMeasured);
+  render();
 }).catch(()=>{$('mine').textContent='Forecast unavailable right now. Please try again shortly.'});
 </script>

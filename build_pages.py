@@ -4,7 +4,7 @@ import html, json, os, re
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-SITE = os.environ.get('SITE_URL', 'https://westernsnow.pages.dev').rstrip('/')
+SITE = os.environ.get('SITE_URL', 'https://powpatrol.pages.dev').rstrip('/')
 OUT = os.environ.get('OUT_DIR', os.path.join(HERE, 'site'))
 AREA = {'wasatch': 'Utah', 'north': 'Wyoming / Montana', 'colorado': 'Colorado', 'tahoe': 'California / Nevada'}
 slug = lambda n: re.sub(r'[^a-z0-9]+', '-', n.lower()).strip('-')
@@ -53,7 +53,7 @@ def main():
         peak = max(days[:15], key=lambda d: d['s'] or 0)
         s = slug(r['name'])
         name, area = r['name'], AREA[key]
-        title = f'{name} Snow Forecast: 15-Day Snowfall | Western Snow'
+        title = f'{name} Snow Forecast: 15-Day Snowfall | Pow Patrol'
         desc = (f'Free 15-day snow forecast for {name}, {area}: about {n5}" in the next 5 days and {n15}" over 15 days. '
                 f'Updated several times a day from NOAA models.')
         rows = ''.join(row(d) for d in days)
@@ -65,10 +65,10 @@ def main():
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}">
 <link rel="canonical" href="{SITE}/snow/{s}.html"><link rel="icon" href="../logo.svg">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website">
-<meta property="og:url" content="{SITE}/snow/{s}.html"><meta property="og:image" content="{SITE}/icon.png"><meta name="twitter:card" content="summary">
+<meta property="og:url" content="{SITE}/snow/{s}.html"><meta property="og:image" content="{SITE}/og-image.png"><meta name="twitter:card" content="summary_large_image">
 <script type="application/ld+json">{ld}</script>
 <style>{head_css}</style>
-<main><p><a href="../">← Western Snow</a> · <a href="../?region={key}">{esc(area)} forecasts</a></p>
+<main><p><a href="../">← Pow Patrol</a> · <a href="../?region={key}">{esc(area)} forecasts</a></p>
 <h1>{esc(name)} snow forecast</h1>
 <p>{esc(name)} ({round(r["elev"]*3.28084):,} ft forecast point, {esc(area)}) is forecast to get about <b>{n5}"</b> of snow in the next 5 days,
 <b>{n10}"</b> over 10 days and <b>{n15}"</b> over 15 days. The biggest day is {wk(peak["d"])} at {peak["s"]:.1f}".</p>
@@ -90,7 +90,7 @@ Not an avalanche forecast.</p>
     links = ''.join(f'<a href="snow/{slug(r["name"])}.html">{esc(r["name"])}</a> ' for _, r, _ in resorts)
     idx = open(os.path.join(HERE, 'index.html')).read()
     idx = idx.replace('<!--RESORT_LINKS-->', f'<nav class="all" aria-label="All ski areas"><b>All ski areas:</b> {links}</nav>')
-    idx = idx.replace('https://westernsnow.pages.dev', SITE)
+    idx = idx.replace('https://powpatrol.pages.dev', SITE)
     open(os.path.join(OUT, 'index.html'), 'w').write(idx)
     print('pages:', len(resorts))
 

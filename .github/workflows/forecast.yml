@@ -9,8 +9,8 @@ permissions:
   contents: write
 concurrency: {group: deploy, cancel-in-progress: false}
 env:
-  SITE_URL: ${{ vars.SITE_URL || 'https://westernsnow.pages.dev' }}
-  CF_PROJECT: ${{ vars.CF_PROJECT || 'westernsnow' }}
+  SITE_URL: ${{ vars.SITE_URL || 'https://powpatrol.pages.dev' }}
+  CF_PROJECT: ${{ vars.CF_PROJECT || 'powpatrol' }}
   HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
 jobs:
   build:
@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir site
           python build_pages.py
-          cp about.html terms.html privacy.html forecast.json logo.svg icon.png site/
+          cp about.html terms.html privacy.html forecast.json logo.svg icon.png og-image.png site/
       - name: Deploy to Cloudflare Pages
         if: ${{ env.HAS_CF == 'true' }}
         uses: cloudflare/wrangler-action@v3

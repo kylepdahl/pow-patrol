@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build forecast.json for Western Snow from free, commercially usable sources.
+"""Build forecast.json for Pow Patrol from free, commercially usable sources.
 
   NBM (NOAA National Blend of Models)  public domain  -> days 1-11
   GFS (NOAA)                           public domain  -> days 1-16, calibrated to NBM

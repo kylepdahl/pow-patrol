@@ -1,4 +1,4 @@
-name: Update forecast and deploy
+name: Update forecast and deploy to Cloudflare Pages
 on:
   schedule:
     - cron: '25 1,7,13,19 * * *'   # a bit after each NBM/GFS cycle (00/06/12/18Z) is published
@@ -7,9 +7,11 @@ on:
     branches: [main]
 permissions:
   contents: write
-  pages: write
-  id-token: write
-concurrency: {group: pages, cancel-in-progress: false}
+concurrency: {group: deploy, cancel-in-progress: false}
+env:
+  SITE_URL: ${{ vars.SITE_URL || 'https://westernsnow.pages.dev' }}
+  CF_PROJECT: ${{ vars.CF_PROJECT || 'westernsnow' }}
+  HAS_CF: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -24,8 +26,16 @@ jobs:
         run: |
           git config user.name github-actions; git config user.email actions@github.com
           git add analysis.json
-          git diff --cached --quiet || (git commit -m "Update analysis cache" && git push)
-      - run: mkdir site && cp index.html about.html terms.html privacy.html forecast.json logo.svg icon.png site/
-      - uses: actions/upload-pages-artifact@v3
-        with: {path: site}
-      - uses: actions/deploy-pages@v4
+          git diff --cached --quiet || (git commit -m "Update analysis cache" && git pull --rebase -q && git push)
+      - name: Build site
+        run: |
+          mkdir site
+          python build_pages.py
+          cp about.html terms.html privacy.html forecast.json logo.svg icon.png site/
+      - name: Deploy to Cloudflare Pages
+        if: ${{ env.HAS_CF == 'true' }}
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy site --project-name=${{ env.CF_PROJECT }} --branch=main

@@ -3,6 +3,8 @@
 <title>Western Snow: free 15-day snow forecasts</title>
 <meta name="description" content="Free 15-day snowfall forecasts for ski areas and backcountry zones across the Mountain West.">
 <link rel="icon" href="logo.svg">
+<link rel="canonical" href="https://westernsnow.pages.dev/">
+<meta property="og:title" content="Western Snow: free 15-day snow forecasts"><meta property="og:description" content="Free 15-day snowfall forecasts for ski areas across the Mountain West."><meta property="og:type" content="website"><meta property="og:url" content="https://westernsnow.pages.dev/"><meta property="og:image" content="https://westernsnow.pages.dev/icon.png"><meta name="twitter:card" content="summary">
 <link rel="apple-touch-icon" href="icon.png">
 <meta name="apple-mobile-web-app-title" content="Western Snow">
 <style>
@@ -43,6 +45,7 @@ details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}summary
 footer{max-width:980px;margin:18px auto;padding:0 14px;color:var(--mute);font-size:12px}
 @media(max-width:700px){.groups{grid-template-columns:1fr;gap:10px}h1{font-size:23px}.big strong{font-size:26px}.cell b{font-size:16px}.cell{padding:6px 0 4px}}
 .cookie{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);padding:12px 14px;font-size:13px;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;z-index:9}
+.all{max-width:980px;margin:18px auto 0;padding:0 14px;font-size:13px;color:var(--mute)}.all a{margin-right:10px;white-space:nowrap}
 .cookie[hidden]{display:none}
 .cookie button{font:600 13px system-ui;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer}
 .cookie button.yes{background:var(--brand);color:#fff;border-color:var(--brand)}
@@ -62,6 +65,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
  <div class="legend">Inches per day <i style="background:var(--h0)"></i>&lt;1 <i style="background:var(--h1)"></i>1-3 <i style="background:var(--h2)"></i>4-7 <i style="background:var(--h3)"></i>8-11 <i style="background:var(--h4)"></i>12-17 <i style="background:var(--h5)"></i>18+</div>
  <main id="out">Loading…</main>
 </div>
+<!--RESORT_LINKS-->
 <footer><nav><a href="about.html">About &amp; data sources</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; disclaimer</a></nav>
 <span id="upd"></span> Snowfall forecasts are automated estimates for general interest only, not for avalanche, travel or safety decisions. Ski area and place names only identify locations and belong to their owners; this site is not affiliated with any of them.<br>
 Forecast data: NOAA National Blend of Models and Global Forecast System (public domain). Mountain terrain is smoothed in these models, so point values are approximate.</footer>
@@ -168,7 +172,8 @@ function draw(){
 }
 for(const [k,v] of Object.entries(regions))pick.add(new Option(v.label,k));
 let saved;try{saved=localStorage.getItem('region')}catch{}
-pick.value=regions[saved]?saved:'wasatch';
+const qr=new URLSearchParams(location.search).get('region');
+pick.value=regions[qr]?qr:regions[saved]?saved:'wasatch';
 document.getElementById('sort').onchange=()=>{try{localStorage.setItem('sort',document.getElementById('sort').value)}catch{}draw()};
 try{const sv=localStorage.getItem('sort');if(sv)document.getElementById('sort').value=sv}catch{}
 pick.onchange=()=>{try{localStorage.setItem('region',pick.value)}catch{}show(pick.value)};

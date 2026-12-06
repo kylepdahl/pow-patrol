@@ -88,21 +88,23 @@ def fetch_fields(url, want):
 
 
 class Grid:
-    """Nearest-grid-point lookup, built once per grid from the first message read."""
+    """Nearest-grid-point lookup (KD-tree), built once per grid from the first message read."""
     def __init__(self, points):
         self.points = points
         self.idx = None
+        self.dist = None
 
     def index(self, gid):
         if self.idx is None:
-            lat = eccodes.codes_get_array(gid, 'latitudes')
-            lon = eccodes.codes_get_array(gid, 'longitudes')
-            lon = np.where(lon > 180, lon - 360, lon)
-            self.idx = []
-            for p in self.points:
-                dlat = np.radians(lat - p['lat'])
-                dlon = np.radians(lon - p['lon']) * math.cos(math.radians(p['lat']))
-                self.idx.append(int(np.argmin(dlat ** 2 + dlon ** 2)))
+            from scipy.spatial import cKDTree
+            lat = np.radians(eccodes.codes_get_array(gid, 'latitudes'))
+            lon = np.radians(eccodes.codes_get_array(gid, 'longitudes'))
+            xyz = lambda la, lo: np.column_stack([np.cos(la) * np.cos(lo), np.cos(la) * np.sin(lo), np.sin(la)])
+            tree = cKDTree(xyz(lat, lon))
+            q = xyz(np.radians([p['la'] for p in self.points]), np.radians([p['lo'] for p in self.points]))
+            d, i = tree.query(q)
+            self.idx = i
+            self.dist = d * 6371.0   # km
         return self.idx
 
     def read(self, blob):
@@ -110,7 +112,9 @@ class Grid:
         try:
             idx = self.index(gid)
             vals = eccodes.codes_get_values(gid)
-            return [float(vals[i]) for i in idx]
+            out = vals[idx].astype(float)
+            out[out > 1e10] = np.nan   # GRIB "missing" marker
+            return out
         finally:
             eccodes.codes_release(gid)
 
@@ -143,44 +147,42 @@ def want_gfs(p):
 
 
 def decode(grid, blobs, kind):
-    n = len(grid.points)
+    """-> (liquid mm, deg C, wind m/s) arrays over all points."""
     apcp = grid.read(blobs['apcp'])
-    tmp = grid.read(blobs['tmp'])
+    tmp = grid.read(blobs['tmp']) - 273.15
     if kind == 'nbm':
         wind = grid.read(blobs['wind'])
     else:
-        u, v = grid.read(blobs['u']), grid.read(blobs['v'])
-        wind = [math.hypot(a, b) for a, b in zip(u, v)]
-    # mm of liquid, deg C, wind in m/s
-    return [(apcp[i], tmp[i] - 273.15, wind[i]) for i in range(n)]
+        wind = np.hypot(grid.read(blobs['u']), grid.read(blobs['v']))
+    return apcp, tmp, wind
+
+
+NEED = {'nbm': {'apcp', 'tmp', 'wind'}, 'gfs': {'apcp', 'tmp', 'u', 'v'}}
+
+
+def fetch_blobs(urlfmt, kind, cycle, f):
+    url = urlfmt.format(d=cycle.strftime('%Y%m%d'), h=cycle.hour, f=f)
+    blobs = fetch_fields(url, want_nbm if kind == 'nbm' else want_gfs)
+    return blobs if blobs and NEED[kind] <= set(blobs) else None
 
 
 def latest_cycle(urlfmt, maxf, now):
     t = now.replace(minute=0, second=0, microsecond=0)
     t -= timedelta(hours=t.hour % 6)
     for _ in range(8):
-        url = urlfmt.format(d=t.strftime('%Y%m%d'), h=t.hour, f=maxf)
-        if get(url + '.idx'):
+        if get(urlfmt.format(d=t.strftime('%Y%m%d'), h=t.hour, f=maxf) + '.idx'):
             return t
         t -= timedelta(hours=6)
     raise SystemExit('no complete cycle found for ' + urlfmt)
 
 
 def model_series(urlfmt, kind, cycle, maxf, grid, workers=8):
-    """6-hourly (valid_end -> [(mm, tC, wind)] per point) for one model run."""
-    def one(f):
-        url = urlfmt.format(d=cycle.strftime('%Y%m%d'), h=cycle.hour, f=f)
-        blobs = fetch_fields(url, want_nbm if kind == 'nbm' else want_gfs)
-        need = {'apcp', 'tmp', 'wind'} if kind == 'nbm' else {'apcp', 'tmp', 'u', 'v'}
-        if not blobs or not need <= set(blobs):
-            return f, None
-        return f, blobs
-    # First field establishes the grid index (single-threaded), then the rest in parallel
+    """valid_end -> decoded arrays, for one model run, 6-hourly."""
     fh = list(range(6, maxf + 1, 6))
-    first = one(fh[0])
-    res = {first[0]: decode(grid, first[1], kind)}
+    first = fetch_blobs(urlfmt, kind, cycle, fh[0])
+    res = {fh[0]: decode(grid, first, kind)}          # first one sets up the grid index
     with ThreadPoolExecutor(workers) as ex:
-        for f, blobs in ex.map(one, fh[1:]):
+        for f, blobs in zip(fh[1:], ex.map(lambda f: fetch_blobs(urlfmt, kind, cycle, f), fh[1:])):
             if blobs:
                 res[f] = decode(grid, blobs, kind)
             else:
@@ -188,135 +190,135 @@ def model_series(urlfmt, kind, cycle, maxf, grid, workers=8):
     return {cycle + timedelta(hours=f): v for f, v in sorted(res.items())}
 
 
-def main():
-    src = json.load(open(os.path.join(HERE, 'points_src.json')))
-    groups = {}
-    for key, reg in list(src['regions'].items()) + [('backcountry', src['backcountry'])]:
-        for r in reg['resorts']:
-            groups[(key, r['name'])] = dict(r, tz=reg['tz'])
-    names = list(groups)
-    points = [groups[k] for k in names]
+def snow_arr(mm, tc, wind):
+    """liquid mm -> snow inches, vectorised over points (NaN where inputs are missing)."""
+    tf = tc * 9 / 5 + 32
+    r = np.interp(tf, [p[0] for p in SLR], [p[1] for p in SLR], left=SLR[0][1], right=0.0)
+    r = np.where(tf >= SLR[-1][0], 0.0, r)
+    r = r * (1 - np.clip((wind * 2.237 - 15) * .012, 0, .3))
+    return mm / 25.4 * r
 
+
+def main():
+    places = json.load(open(os.path.join(HERE, 'places.json')))['places']
+    n = len(places)
     now = datetime.now(timezone.utc)
     nbm_c = latest_cycle(NBM, NBM_MAX, now)
     gfs_c = latest_cycle(GFS, GFS_MAX, now)
-    print('NBM cycle', nbm_c, 'GFS cycle', gfs_c)
-    nbm_grid, gfs_grid = Grid(points), Grid(points)
+    print('NBM cycle', nbm_c, 'GFS cycle', gfs_c, 'places', n)
+    pts = [{'la': p['la'], 'lo': p['lo']} for p in places]
+    nbm_grid, gfs_grid = Grid(pts), Grid(pts)
 
     nbm = model_series(NBM, 'nbm', nbm_c, NBM_MAX, nbm_grid)
     gfs = model_series(GFS, 'gfs', gfs_c, GFS_MAX, gfs_grid)
+    # NBM only counts where the nearest grid cell is close and holds data (Canada/Alaska edges do not)
+    nbm_ok = (nbm_grid.dist < 6) & np.all([~np.isnan(v[0]) for v in nbm.values()], axis=0)
+    print('places with NBM coverage:', int(nbm_ok.sum()), 'of', n)
 
-    # Past: 0-6 h window of earlier NBM cycles (valid end = cycle + 6 h), cached in analysis.json
+    # GFS-to-NBM calibration per place, falling back to the median where there is no NBM
+    a = sum(np.nan_to_num(nbm[t][0]) for t in nbm if t in gfs)
+    b = sum(np.nan_to_num(gfs[t][0]) for t in gfs if t in nbm)
+    with np.errstate(all='ignore'):
+        scale = np.clip(a / b, 0.8, 3.0)
+    scale = np.where((b > 0.5) & nbm_ok, scale, np.nan)
+    scale = np.where(np.isnan(scale), np.nanmedian(scale) if np.isfinite(np.nanmedian(scale)) else 1.4, scale)
+
+    # Past days: the 0-6 h window of earlier runs, stored as snow inches (hundredths) per place
     apath = os.path.join(HERE, 'analysis.json')
     analysis = json.load(open(apath)) if os.path.exists(apath) else {}
+    if analysis and len(next(iter(analysis.values()))) != n:
+        analysis = {}                      # places changed: rebuild the cache
     start = (now - timedelta(days=PAST_DAYS)).replace(hour=0, minute=0, second=0, microsecond=0)
-    want = []
-    c = start
+    want, c = [], start
     while c + timedelta(hours=6) <= nbm_c:
         if c.isoformat() not in analysis:
             want.append(c)
         c += timedelta(hours=6)
     print('analysis cycles to fetch:', len(want))
 
-    def fetch_past(c):
-        url = NBM.format(d=c.strftime('%Y%m%d'), h=c.hour, f=6)
-        blobs = fetch_fields(url, want_nbm)
-        return c, blobs
-    if want:
-        # grid index comes from the forecast read above (same NBM grid)
-        with ThreadPoolExecutor(8) as ex:
-            for c, blobs in ex.map(fetch_past, want):
-                if blobs and {'apcp', 'tmp', 'wind'} <= set(blobs):
-                    analysis[c.isoformat()] = decode(nbm_grid, blobs, 'nbm')
-                else:
-                    print('  missing past cycle', c, file=sys.stderr)
+    def past_one(c):
+        bn = fetch_blobs(NBM, 'nbm', c, 6)
+        bg = fetch_blobs(GFS, 'gfs', c, 6)
+        return c, bn, bg
+    with ThreadPoolExecutor(6) as ex:
+        for c, bn, bg in ex.map(past_one, want):
+            if not bn and not bg:
+                print('  missing past cycle', c, file=sys.stderr)
+                continue
+            sn = snow_arr(*decode(nbm_grid, bn, 'nbm')) if bn else np.full(n, np.nan)
+            sg = snow_arr(decode(gfs_grid, bg, 'gfs')[0] * scale, *decode(gfs_grid, bg, 'gfs')[1:]) if bg else np.full(n, np.nan)
+            use = np.where(nbm_ok & ~np.isnan(sn), sn, sg)
+            analysis[c.isoformat()] = [None if np.isnan(x) else int(round(x * 100)) for x in use]
     cutoff = (now - timedelta(days=PAST_DAYS + 3)).isoformat()
     analysis = {k: v for k, v in analysis.items() if k >= cutoff}
     json.dump(analysis, open(apath, 'w'), separators=(',', ':'))
 
-    # GFS calibration: ratio of NBM to GFS liquid over the overlap, per point, clipped
-    scale = []
-    for i in range(len(points)):
-        a = sum(nbm[t][i][0] for t in nbm if t in gfs and t <= nbm_c + timedelta(hours=264))
-        b = sum(gfs[t][i][0] for t in gfs if t in nbm)
-        scale.append(min(3.0, max(0.8, a / b)) if b > 0.5 else 1.0)
+    # forecast blocks -> snow inches per place
+    fblocks = {}
+    for end in sorted(set(nbm) | set(gfs)):
+        if end <= nbm_c:
+            continue
+        sn = snow_arr(*nbm[end]) if end in nbm else None
+        sg = None
+        if end in gfs:
+            m, t, w = gfs[end]
+            prev = gfs.get(end - timedelta(hours=6))
+            if prev is not None:
+                t = (t + prev[1]) / 2
+            sg = snow_arr(m * scale, t, w)
+        if sn is not None:
+            prev = nbm.get(end - timedelta(hours=6))
+            if prev is not None:
+                sn = snow_arr(nbm[end][0], (nbm[end][1] + prev[1]) / 2, nbm[end][2])
+        long = (end - now).days >= 11
+        if sn is not None and sg is not None:
+            blend = (np.where(nbm_ok & ~np.isnan(sn), sn * WEIGHT['nbm'], 0) + np.nan_to_num(sg) * WEIGHT['gfs']) / \
+                    np.where(nbm_ok & ~np.isnan(sn), WEIGHT['nbm'] + WEIGHT['gfs'], WEIGHT['gfs'])
+        elif sg is not None:
+            blend = sg * (LONG_RANGE if long else 1.0)
+        else:
+            blend = np.where(nbm_ok, sn, np.nan)
+        fblocks[end] = blend
 
-    out = {'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'nbm_cycle': nbm_c.strftime('%Y-%m-%dT%HZ'),
-           'gfs_cycle': gfs_c.strftime('%Y-%m-%dT%HZ'), 'places': {}}
+    denver = ZoneInfo('America/Denver')
+    today0 = now.astimezone(denver).date()
+    dates = [(today0 + timedelta(days=k)).isoformat() for k in range(-15, 16)]
+    di = {d: i for i, d in enumerate(dates)}
+    zcache = {}
 
-    def snow_in(mm, tc, wind):
-        if mm is None:
-            return None
-        tf = tc * 9 / 5 + 32
-        return mm / 25.4 * ratio(tf, wind * 2.237)
+    def local_date(tz, end):
+        key = (tz, end)
+        if key not in zcache:
+            zcache[key] = (end - timedelta(hours=3)).astimezone(ZoneInfo(tz)).date().isoformat()
+        return zcache[key]
 
-    for i, k in enumerate(names):
-        p = groups[k]
-        tz = ZoneInfo(p['tz'])
-        today = now.astimezone(tz).date()
-        days = {}
-        def add(end, snow, kind):
-            mid = end - timedelta(hours=3)
-            d = mid.astimezone(tz).date().isoformat()
-            days.setdefault(d, {'snow': 0.0, 'nbm': 0.0, 'gfs': 0.0, 'hours': 0})[kind] += snow
-            days[d]['hours'] += 6 if kind in ('snow', 'obs') else 0
-        past_end = nbm_c
-        # past analysis
+    out_places = {}
+    for i, p in enumerate(places):
+        tot = [0.0] * len(dates)
+        hrs = [0] * len(dates)
+        tz = p['tz']
         for cs, vals in analysis.items():
             end = datetime.fromisoformat(cs) + timedelta(hours=6)
-            if end > past_end:
+            if end > nbm_c or vals[i] is None:
                 continue
-            mm, tc, w = vals[i]
-            s = snow_in(mm, tc, w)
-            add(end, s, 'snow')
-        # forecast blocks from the latest NBM cycle onward; blend with calibrated GFS
-        ends = sorted(set(nbm) | set(gfs))
-        prev_t = {}
-        for end in ends:
-            if end <= past_end:
+            k = di.get(local_date(tz, end))
+            if k is not None:
+                tot[k] += vals[i] / 100
+                hrs[k] += 6
+        for end, arr in fblocks.items():
+            v = arr[i]
+            if np.isnan(v):
                 continue
-            lead_nbm = end in nbm
-            s_n = s_g = None
-            if lead_nbm:
-                mm, tc, w = nbm[end][i]
-                tprev = nbm.get(end - timedelta(hours=6))
-                if tprev:
-                    tc = (tc + tprev[i][1]) / 2
-                s_n = snow_in(mm, tc, w)
-            if end in gfs:
-                mm, tc, w = gfs[end][i]
-                tprev = gfs.get(end - timedelta(hours=6))
-                if tprev:
-                    tc = (tc + tprev[i][1]) / 2
-                s_g = snow_in(mm * scale[i], tc, w)
-            if s_n is not None and s_g is not None:
-                s = (s_n * WEIGHT['nbm'] + s_g * WEIGHT['gfs']) / (WEIGHT['nbm'] + WEIGHT['gfs'])
-            elif s_n is not None:
-                s = s_n
-            elif s_g is not None:
-                s = s_g * (LONG_RANGE if (end - now).days >= 11 else 1.0)
-            else:
-                continue
-            add(end, s, 'snow')
-            if s_n is not None:
-                days[end.astimezone(tz).date().isoformat()]  # ensure exists
-            # keep per-model totals for the comparison table
-            mid = (end - timedelta(hours=3)).astimezone(tz).date().isoformat()
-            if s_n is not None:
-                days[mid]['nbm'] += s_n
-            if s_g is not None:
-                days[mid]['gfs'] += s_g
-        rows = []
-        for n in range(-15, 16):
-            d = (today + timedelta(days=n)).isoformat()
-            e = days.get(d)
-            # a day is only reported once at least 18 of 24 hours are covered
-            rows.append({'d': d, 's': round(e['snow'], 1) if e and e['hours'] >= 18 else None,
-                         'nbm': round(e['nbm'], 1) if e and e['nbm'] else None,
-                         'gfs': round(e['gfs'], 1) if e and e['gfs'] else None})
-        out['places'][f'{k[0]}|{k[1]}'] = {'tz': p['tz'], 'days': rows}
+            k = di.get(local_date(tz, end))
+            if k is not None:
+                tot[k] += float(v)
+                hrs[k] += 6
+        out_places[p['id']] = [int(round(tot[k] * 10)) if hrs[k] >= 18 else None for k in range(len(dates))]
+
+    out = {'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'nbm_cycle': nbm_c.strftime('%Y-%m-%dT%HZ'),
+           'gfs_cycle': gfs_c.strftime('%Y-%m-%dT%HZ'), 'dates': dates, 'p': out_places}
     json.dump(out, open(os.path.join(HERE, 'forecast.json'), 'w'), separators=(',', ':'))
-    print('wrote forecast.json', len(out['places']), 'places')
+    print('wrote forecast.json', len(out_places), 'places', os.path.getsize(os.path.join(HERE, 'forecast.json')) // 1024, 'KB')
 
 
 if __name__ == '__main__':

@@ -2,3 +2,7 @@
 __pycache__/
 .claude/
 site/
+osm_raw.json
+places_build.log
+nohup.out
+ne_admin1.geojson

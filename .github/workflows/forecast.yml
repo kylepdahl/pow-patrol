@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir site
           python build_pages.py
-          cp about.html terms.html privacy.html forecast.json logo.svg icon.png og-image.png site/
+          cp about.html terms.html privacy.html forecast.json places.json logo.svg icon.png og-image.png site/
       - name: Deploy to Cloudflare Pages
         if: ${{ env.HAS_CF == 'true' }}
         uses: cloudflare/wrangler-action@v3

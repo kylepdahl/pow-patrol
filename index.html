@@ -50,149 +50,173 @@ footer{max-width:980px;margin:18px auto;padding:0 14px;color:var(--mute);font-si
 .cookie button{font:600 13px system-ui;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 14px;border-radius:999px;cursor:pointer}
 .cookie button.yes{background:var(--brand);color:#fff;border-color:var(--brand)}
 footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
+.search{position:relative;margin:14px 0 6px}
+.search input{width:100%;font:16px system-ui;padding:13px 16px 13px 42px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink);box-shadow:0 1px 2px #0000000d}
+.search:before{content:"";position:absolute;left:15px;top:15px;width:11px;height:11px;border:2px solid var(--mute);border-radius:50%}
+.search:after{content:"";position:absolute;left:28px;top:28px;width:7px;height:2px;background:var(--mute);transform:rotate(45deg)}
+.res{position:absolute;left:0;right:0;top:100%;margin-top:4px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px #00000026;z-index:5;max-height:60vh;overflow:auto}
+.res[hidden]{display:none}
+.row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-bottom:1px solid var(--line);cursor:pointer}.row:last-child{border:0}
+.row:hover,.row.act{background:var(--h0)}.row .t{flex:1;min-width:0}.row b{display:block}.row small{display:block}
+.pill{font:600 12px system-ui;border:1px solid var(--brand);color:var(--brand);background:none;border-radius:999px;padding:4px 11px;cursor:pointer;white-space:nowrap}
+.pill.on{background:var(--brand);color:#fff}
+.kind{font-size:10px;font-weight:700;letter-spacing:.5px;text-transform:uppercase;border-radius:6px;padding:2px 6px;background:var(--h0);color:var(--mute);margin-left:6px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 10px}.bar h2{font-size:18px}
+.bar .r{display:flex;gap:8px;align-items:center}
+.x{border:0;background:none;color:var(--mute);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:8px}.x:hover{background:var(--h0)}
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:18px;margin-bottom:14px}.empty h2{margin:0 0 6px}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.sec{margin:22px 0 8px;font-size:16px}
+.snb{background:#5b8def}
+.link{background:none;border:0;color:var(--brand);font:inherit;cursor:pointer;padding:0}
 </style>
 <header class="hero"><div class="wrap">
- <div class="brand"><img src="logo.svg" alt="" width="46" height="46"><div><h1>Pow Patrol</h1><p>Free 15-day snow forecasts for the Mountain West</p></div></div>
+ <div class="brand"><img src="logo.svg" alt="" width="46" height="46"><div><h1>Pow Patrol</h1><p>Free 15-day snow forecasts for US and Canada ski areas</p></div></div>
  <div class="picks" id="picks"></div>
 </div></header>
 <div class="wrap">
- <div class="controls">
-  <div class="seg" id="tabs"><button data-tab="resorts">Ski areas</button><button data-tab="backcountry">Backcountry</button></div>
-  <select id="region" aria-label="Region"></select>
-  <select id="sort" aria-label="Sort"><option value="snow">Most snow, next 5 days</option><option value="name">Name</option></select>
- </div>
- <p id="warn" class="notice" hidden>Snowfall estimates only, not an avalanche forecast. Check the <a href="https://utahavalanchecenter.org">Utah Avalanche Center</a> before you go. Spot locations are approximate.</p>
- <div class="legend">Inches per day <i style="background:var(--h0)"></i>&lt;1 <i style="background:var(--h1)"></i>1-3 <i style="background:var(--h2)"></i>4-7 <i style="background:var(--h3)"></i>8-11 <i style="background:var(--h4)"></i>12-17 <i style="background:var(--h5)"></i>18+</div>
- <main id="out">Loading…</main>
+ <div class="search"><input id="q" type="search" placeholder="Search ski areas and SNOTEL stations" autocomplete="off" aria-label="Search places"><div class="res" id="res" hidden></div></div>
+ <p id="warn" class="notice" hidden>Backcountry zones are snowfall estimates only, not an avalanche forecast. Check your local avalanche center before you go. Spot locations are approximate.</p>
+ <div id="mine"></div>
+ <div id="more"></div>
 </div>
 <!--RESORT_LINKS-->
 <footer><nav><a href="about.html">About &amp; data sources</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; disclaimer</a></nav>
 <span id="upd"></span> Snowfall forecasts are automated estimates for general interest only, not for avalanche, travel or safety decisions. Ski area and place names only identify locations and belong to their owners; this site is not affiliated with any of them.<br>
-Forecast data: NOAA National Blend of Models and Global Forecast System (public domain). Mountain terrain is smoothed in these models, so point values are approximate.</footer>
+Forecast data: NOAA National Blend of Models and Global Forecast System (public domain). Snow stations: USDA NRCS SNOTEL. Ski area locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Mountain terrain is smoothed in the models, so point values are approximate.</footer>
 <div class="cookie" id="cookie" hidden><span>We use cookies for ads and to measure traffic. <a href="privacy.html">Details</a></span><button id="no">Decline</button><button class="yes" id="ok">Accept</button></div>
 <script>
-const regions={
-wasatch:{label:'Utah: Wasatch + Brian Head',tz:'America/Denver',resorts:[
- {name:'Alta',lat:40.579,lon:-111.632,elev:3200},
- {name:'Snowbird',lat:40.57,lon:-111.655,elev:3200},
- {name:'Brighton',lat:40.595,lon:-111.585,elev:3000},
- {name:'Solitude',lat:40.615,lon:-111.592,elev:3000},
- {name:'Park City',lat:40.622,lon:-111.535,elev:2900},
- {name:'Deer Valley',lat:40.622,lon:-111.49,elev:2750},
- {name:'Snowbasin',lat:41.199,lon:-111.87,elev:2700},
- {name:'Powder Mountain',lat:41.379,lon:-111.78,elev:2600},
- {name:'Sundance',lat:40.38,lon:-111.6,elev:2400},
- {name:'Beaver Mountain',lat:41.968,lon:-111.544,elev:2600},
- {name:'Brian Head',lat:37.693,lon:-112.85,elev:3200}]},
-north:{label:'Northern Rockies (WY / MT)',tz:'America/Denver',resorts:[
- {name:'Jackson Hole',lat:43.597,lon:-110.848,elev:2900},
- {name:'Grand Targhee',lat:43.789,lon:-110.929,elev:2900},
- {name:'Big Sky',lat:45.278,lon:-111.44,elev:2900},
- {name:'Bridger Bowl',lat:45.818,lon:-110.92,elev:2400},
- {name:'Whitefish',lat:48.498,lon:-114.35,elev:1950}]},
-colorado:{label:'Colorado',tz:'America/Denver',resorts:[
- {name:'Vail',lat:39.606,lon:-106.355,elev:3300},
- {name:'Beaver Creek',lat:39.57,lon:-106.516,elev:3200},
- {name:'Breckenridge',lat:39.475,lon:-106.085,elev:3600},
- {name:'Keystone',lat:39.57,lon:-105.94,elev:3400},
- {name:'Arapahoe Basin',lat:39.634,lon:-105.871,elev:3600},
- {name:'Copper Mountain',lat:39.48,lon:-106.155,elev:3500},
- {name:'Winter Park',lat:39.865,lon:-105.777,elev:3300},
- {name:'Steamboat',lat:40.455,lon:-106.76,elev:3000},
- {name:'Aspen Snowmass',lat:39.19,lon:-106.965,elev:3400},
- {name:'Crested Butte',lat:38.89,lon:-106.95,elev:3300},
- {name:'Telluride',lat:37.92,lon:-107.835,elev:3500}]},
-tahoe:{label:'Sierra (Tahoe + Mammoth)',tz:'America/Los_Angeles',resorts:[
- {name:'Palisades Tahoe',lat:39.19,lon:-120.265,elev:2500},
- {name:'Northstar',lat:39.255,lon:-120.13,elev:2400},
- {name:'Heavenly',lat:38.92,lon:-119.915,elev:2900},
- {name:'Kirkwood',lat:38.67,lon:-120.075,elev:2700},
- {name:'Sugar Bowl',lat:39.298,lon:-120.345,elev:2400},
- {name:'Mt. Rose',lat:39.32,lon:-119.885,elev:2800},
- {name:'Mammoth Mountain',lat:37.64,lon:-119.035,elev:3200}]},
-};
-// resort websites, used for each card's icon and link
-const SITES={'Alta':'alta.com','Snowbird':'snowbird.com','Brighton':'brightonresort.com','Solitude':'solitudemountain.com','Park City':'parkcitymountain.com','Deer Valley':'deervalley.com','Snowbasin':'snowbasin.com','Powder Mountain':'powdermountain.com','Sundance':'sundanceresort.com','Beaver Mountain':'skithebeav.com','Brian Head':'brianhead.com','Jackson Hole':'jacksonhole.com','Grand Targhee':'grandtarghee.com','Big Sky':'bigskyresort.com','Bridger Bowl':'bridgerbowl.com','Whitefish':'skiwhitefish.com','Vail':'vail.com','Beaver Creek':'beavercreek.com','Breckenridge':'breckenridge.com','Keystone':'keystoneresort.com','Arapahoe Basin':'arapahoebasin.com','Copper Mountain':'coppercolorado.com','Winter Park':'winterparkresort.com','Steamboat':'steamboat.com','Aspen Snowmass':'aspensnowmass.com','Crested Butte':'skicb.com','Telluride':'tellurideskiresort.com','Palisades Tahoe':'palisadestahoe.com','Northstar':'northstarcalifornia.com','Heavenly':'skiheavenly.com','Kirkwood':'kirkwood.com','Sugar Bowl':'sugarbowl.com','Mt. Rose':'skirose.com','Mammoth Mountain':'mammothmountain.com'};
-// backcountry spots (approximate points, separate tab)
-const backcountry={label:'Utah',tz:'America/Denver',resorts:[
- {name:"Catherine's Bowl",lat:40.580,lon:-111.605,elev:3100},
- {name:"Bob's Knob area",lat:40.375,lon:-111.620,elev:2750},
- {name:'Peak 10420',lat:40.600,lon:-111.558,elev:3150},
- {name:'USA Bowl',lat:40.638,lon:-111.575,elev:3000},
- {name:'Mount Timpanogos',lat:40.391,lon:-111.646,elev:3400},
- {name:'Alpine Loop',lat:40.431,lon:-111.620,elev:2450},
- {name:'Gold Basin (La Sals)',lat:38.48,lon:-109.26,elev:3200}]};
-const STATES={UT:'Utah',WY:'Wyoming',MT:'Montana',CO:'Colorado',CA:'California',NV:'Nevada'};
-const AREA={wasatch:'Utah',north:'WY / MT',colorado:'Colorado',tahoe:'California / Nevada'};
-const hue=n=>[...n].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
-const initials=n=>n.replace(/\(.*\)/,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+const $=id=>document.getElementById(id);
 const ADS=new URLSearchParams(location.search).get('ads')==='preview'; // ad slots only show once ads are switched on
 const adSlot=()=>ADS?'<aside class="ad" aria-label="Advertisement">Ad space</aside>':'';
-const f=v=>v==null?'–':v.toFixed(1);
+const POPULAR=['Alta','Snowbird','Brighton','Park City','Jackson Hole','Big Sky','Vail','Breckenridge','Mammoth Mountain','Palisades Tahoe','Whistler Blackcomb','Stevens Pass'];
+const hue=n=>[...n].reduce((a,c)=>a*31+c.charCodeAt(0),7)%360;
+const initials=n=>n.replace(/\(.*\)/,'').trim().split(/\s+/).slice(0,2).map(w=>w[0]).join('').toUpperCase();
 const sum=v=>v.some(x=>x!=null)?v.reduce((a,b)=>a+(b||0),0):null;
 const inch=v=>v==null?'–':Math.round(v)+'"';
 const heat=v=>v==null||v<1?'':v<4?' h1':v<8?' h2':v<12?' h3':v<18?' h4':' h5';
-const wk=t=>{const d=new Date(t+'T12:00');return 'SMTWTFS'[d.getDay()]+d.getDate()};
-// 15 days as three groups of 5, each with its total and one coloured cell per day
-function groups(days,names,todayD){
-  return `<div class="groups">${names.map((n,k)=>{const x=days.slice(k*5,k*5+5),t=sum(x.map(d=>d.s));
-    return `<div><div class="gh"><span>${n}</span><b>${inch(t)}</b></div><div class="cells">${x.map(d=>`<div class="cell${heat(d.s)}${d.d===todayD?' today':''}"><b>${d.s==null?'–':Math.round(d.s)}</b><i>${wk(d.d)}</i></div>`).join('')}</div></div>`}).join('')}</div>`;
+const dayLabel=t=>{const d=new Date(t+'T12:00');return 'SMTWTFS'[d.getDay()]+d.getDate()};
+const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+let P=[],byId={},F=null,fav=[],tIdx=15,measured={};
+const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+
+function groups(days,vals,names,today){
+  return `<div class="groups">${names.map((n,k)=>{const x=vals.slice(k*5,k*5+5),t=sum(x);
+    return `<div><div class="gh"><span>${n}</span><b>${inch(t)}</b></div><div class="cells">${x.map((y,i)=>`<div class="cell${heat(y)}${days[k*5+i]===today?' today':''}"><b>${y==null?'–':Math.round(y)}</b><i>${dayLabel(days[k*5+i])}</i></div>`).join('')}</div></div>`}).join('')}</div>`;
 }
-let data;
-const pick=document.getElementById('region');
-let shown=[];
-function show(key){
-  const region=key==='backcountry'?backcountry:regions[key],out=document.getElementById('out');
-  shown=region.resorts.map(r=>{
-    const p=data.places[key+'|'+r.name];
-    if(!p)return null;
-    const todayD=p.days[15].d,past=p.days.slice(0,15),fc=p.days.slice(15);
-    const next5=sum(fc.slice(0,5).map(d=>d.s)),peak=Math.max(...fc.slice(0,5).map(d=>d.s||0));
-    const sub=`${Math.round(r.elev*3.28084).toLocaleString()} ft forecast point · ${r.state||(key==='backcountry'?'Utah':AREA[key])}`;
-    const rows=`<tr><th>Model</th>${fc.map(d=>`<th>${wk(d.d)}</th>`).join('')}</tr><tr class="avg"><td>Blend</td>${fc.map(d=>`<td>${f(d.s)}</td>`).join('')}</tr><tr><td>NBM</td>${fc.map(d=>`<td>${f(d.nbm)}</td>`).join('')}</tr><tr><td>GFS</td>${fc.map(d=>`<td>${f(d.gfs)}</td>`).join('')}</tr>`;
-    const el=`<section class="card"><div class="top"><span class="badge" style="background:hsl(${hue(r.name)} 55% 42%)">${initials(r.name)}</span>
-<div class="nm"><h2>${r.name}</h2><small>${sub}</small></div>
-<div class="big"><span>Next 5 days</span><strong>${inch(next5)}</strong>${peak>=8?'<em>Powder alert</em>':''}</div></div>
-<div class="facts"><span>Yesterday <b>${inch(past[14].s)}</b></span><span>Past 5 days <b>${inch(sum(past.slice(10).map(d=>d.s)))}</b></span><span>Past 15 days <b>${inch(sum(past.map(d=>d.s)))}</b></span></div>
-${groups(fc,['Days 1–5','Days 6–10','Days 11–15'],todayD)}
-<details><summary>Past 15 days and model details</summary>
-<p><small>Past days are the forecast model's own estimate of what fell, not a measurement.</small></p>
-${groups(past,['11–15 days ago','6–10 days ago','1–5 days ago'],todayD)}
-<p><small>Forecast by model, inches per day</small></p><div class="tablewrap"><table>${rows}</table></div></details></section>`;
-    return {el,name:r.name,next5:next5??-1};
-  }).filter(Boolean);
-  draw();
+const series=id=>{const a=F.p[id];return a?a.map(x=>x==null?null:x/10):null};
+const win=(a,from,n)=>Array.from({length:n},(_,i)=>a[from+i]??null);
+const where=p=>p.k==='s'?'SNOTEL station':p.k==='z'?'Backcountry zone':'Ski area';
+const sub=p=>`${where(p)}${p.e?` · ${p.e.toLocaleString()} ft`:''}${p.st?` · ${p.st}`:''}`;
+const cur=p=>{const a=series(p.id);if(!a)return null;const fc=win(a,tIdx,15),n5=sum(fc.slice(0,5));
+  return {a,fc,n5,peak:Math.max(0,...fc.slice(0,5).map(x=>x||0))}};
+
+function card(p){
+  const c=cur(p);if(!c)return null;
+  const m=measured[p.id],days=F.dates,today=days[tIdx];
+  const fcDays=Array.from({length:15},(_,i)=>{const d=new Date(today+'T12:00');d.setDate(d.getDate()+i);return d.toISOString().slice(0,10)});
+  const pastDays=Array.from({length:15},(_,i)=>{const d=new Date(today+'T12:00');d.setDate(d.getDate()+i-15);return d.toISOString().slice(0,10)});
+  const past=m?m.past:win(c.a,tIdx-15,15);
+  const modelPast=win(c.a,tIdx-15,15);
+  const note=m?'Measured by the station (snow depth gains, which understate the true snowfall as snow settles).':'Past days are the forecast model’s own estimate of what fell, not a measurement.';
+  const depth=m&&m.depth!=null?`<span>Snow depth <b>${Math.round(m.depth)}"</b></span>`:'';
+  const badge=p.k==='s'?`<span class="badge snb">S</span>`:`<span class="badge" style="background:hsl(${hue(p.name||p.n)} 55% 42%)">${initials(p.n)}</span>`;
+  return {id:p.id,name:p.n,next5:c.n5??-1,html:`<section class="card"><div class="top">${badge}
+<div class="nm"><h2><a href="${p.k==='r'?`snow/${p.id}.html`:'#'}" ${p.k==='r'?'':'onclick="return false"'}>${esc(p.n)}</a></h2><small>${sub(p)}</small></div>
+<div class="big"><span>Next 5 days</span><strong>${inch(c.n5)}</strong>${c.peak>=8?'<em>Powder alert</em>':''}</div><button class="x" data-rm="${p.id}" title="Remove" aria-label="Remove ${esc(p.n)}">×</button></div>
+<div class="facts"><span>Yesterday <b>${inch(past[14])}</b></span><span>Past 5 days <b>${inch(sum(past.slice(10)))}</b></span><span>Past 15 days <b>${inch(sum(past))}</b></span>${depth}</div>
+${groups(fcDays,c.fc,['Days 1–5','Days 6–10','Days 11–15'],today)}
+<details><summary>Past 15 days</summary><p><small>${note}</small></p>
+${groups(pastDays,past,['11–15 days ago','6–10 days ago','1–5 days ago'],today)}
+${m?`<p><small>Model estimate for the same days</small></p>${groups(pastDays,modelPast,['11–15 days ago','6–10 days ago','1–5 days ago'],today)}`:''}</details></section>`};
 }
-function draw(){
-  const mode=document.getElementById('sort').value,list=[...shown];
-  list.sort(mode==='name'?(a,b)=>a.name.localeCompare(b.name):(a,b)=>b.next5-a.next5);
-  document.getElementById('out').innerHTML=list.map((x,i)=>x.el+((i+1)%4===0?adSlot():'')).join('')||'No data';
-  const top=[...shown].sort((a,b)=>b.next5-a.next5).filter(x=>x.next5>=1).slice(0,3);
-  document.getElementById('picks').innerHTML=top.length?'<span class="lead">Most snow, next 5 days:</span>'+top.map(x=>`<span>${x.name} <b>${Math.round(x.next5)}"</b></span>`).join(''):'';
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+// ---- favorites ----
+function saveFav(){store.set('fav',JSON.stringify(fav))}
+function add(id){if(byId[id]&&!fav.includes(id)){fav.push(id);saveFav();render();fetchMeasured(id)}}
+function remove(id){fav=fav.filter(x=>x!==id);saveFav();render()}
+document.addEventListener('click',e=>{
+  const a=e.target.closest('[data-add]'),r=e.target.closest('[data-rm]');
+  if(a){add(a.dataset.add);hideRes()}if(r)remove(r.dataset.rm);
+});
+
+// ---- search ----
+function search(q){
+  q=norm(q.trim());if(!q)return [];
+  const words=q.split(/\s+/);
+  return P.map(p=>{const n=norm(p.n),full=n+' '+(p.st||'').toLowerCase();
+    if(!words.every(w=>full.includes(w)))return null;
+    return {p,s:(words.includes((p.st||'').toLowerCase())?1.5:0)+(n.startsWith(q)?3:n.split(/\s+/).some(w=>w.startsWith(words[0]))?2:1)+(p.k==='r'?.5:0)}}).filter(Boolean)
+    .sort((a,b)=>b.s-a.s||a.p.n.localeCompare(b.p.n)).slice(0,14).map(x=>x.p);
 }
-for(const [k,v] of Object.entries(regions))pick.add(new Option(v.label,k));
-let saved;try{saved=localStorage.getItem('region')}catch{}
-const qr=new URLSearchParams(location.search).get('region');
-pick.value=regions[qr]?qr:regions[saved]?saved:'wasatch';
-document.getElementById('sort').onchange=()=>{try{localStorage.setItem('sort',document.getElementById('sort').value)}catch{}draw()};
-try{const sv=localStorage.getItem('sort');if(sv)document.getElementById('sort').value=sv}catch{}
-pick.onchange=()=>{try{localStorage.setItem('region',pick.value)}catch{}show(pick.value)};
-function tab(name){
-  const bc=name==='backcountry';
-  pick.hidden=bc;document.getElementById('warn').hidden=!bc;
-  for(const b of document.querySelectorAll('#tabs button'))b.className=b.dataset.tab===name?'on':'';
-  show(bc?'backcountry':pick.value);
+function rowHtml(p){const on=fav.includes(p.id);
+  return `<div class="row"><div class="t"><b>${esc(p.n)}<span class="kind">${p.k==='s'?'SNOTEL':p.k==='z'?'Backcountry':'Ski area'}</span></b><small>${sub(p)}</small></div>${on?'<span class="pill on">Added</span>':`<button class="pill" data-add="${p.id}">+ Add</button>`}</div>`}
+const hideRes=()=>{$('res').hidden=true};
+$('q').addEventListener('input',()=>{const r=search($('q').value);$('res').innerHTML=r.length?r.map(rowHtml).join(''):'<div class="row"><small>No matches. Try part of a name, or a state like “UT”.</small></div>';$('res').hidden=!$('q').value.trim()});
+$('q').addEventListener('keydown',e=>{if(e.key==='Escape')hideRes();if(e.key==='Enter'){const f=$('res').querySelector('[data-add]');if(f){add(f.dataset.add);hideRes();$('q').value=''}}});
+document.addEventListener('click',e=>{if(!e.target.closest('.search'))hideRes()});
+
+// ---- SNOTEL measurements (NRCS, public domain) ----
+async function fetchMeasured(id){
+  const p=byId[id];if(!p||p.k!=='s'||measured[id]||!F)return;
+  const today=F.dates[tIdx],day=(t,n)=>{const d=new Date(t+'T12:00');d.setDate(d.getDate()+n);return d.toISOString().slice(0,10)};
+  try{
+    const ac=new AbortController();setTimeout(()=>ac.abort(),8000);
+    const r=await fetch(`https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data?stationTriplets=${encodeURIComponent(p.tri)}&elements=SNWD&duration=DAILY&beginDate=${day(today,-17)}&endDate=${day(today,1)}`,{signal:ac.signal});
+    const v=(await r.json())[0].data[0].values,depth=Object.fromEntries(v.map(x=>[x.date,x.value]));
+    const gain=t=>depth[t]==null||depth[day(t,-1)]==null?null:Math.max(0,depth[t]-depth[day(t,-1)]);
+    const last=v.filter(x=>x.value!=null).at(-1);
+    measured[id]={past:Array.from({length:15},(_,i)=>gain(day(today,i-15))),depth:last?last.value:null};
+    render();
+  }catch{}
 }
-// Cookie consent: nothing ad- or analytics-related loads until the visitor accepts.
-function consent(){try{return localStorage.getItem('consent')}catch{}}
+
+// ---- views ----
+function share(){const u=location.origin+location.pathname+'?p='+fav.join(',');
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$('sh').textContent='Link copied'},()=>{prompt('Copy this link',u)})}
+function render(){
+  const sort=store.get('sort')||'snow';
+  let cards=fav.map(id=>byId[id]&&card(byId[id])).filter(Boolean);
+  const order=sort==='name'?(a,b)=>a.name.localeCompare(b.name):sort==='added'?()=>0:(a,b)=>b.next5-a.next5;
+  cards.sort(order);
+  $('warn').hidden=!fav.some(id=>byId[id]&&byId[id].k==='z');
+  if(cards.length){
+    $('mine').innerHTML=`<div class="bar"><h2>My places</h2><div class="r"><button class="link" id="sh">Share list</button><select id="sort" aria-label="Sort"><option value="snow">Most snow, next 5 days</option><option value="name">Name</option><option value="added">Order added</option></select></div></div>
+<div class="legend">Inches per day <i style="background:var(--h0)"></i>&lt;1 <i style="background:var(--h1)"></i>1-3 <i style="background:var(--h2)"></i>4-7 <i style="background:var(--h3)"></i>8-11 <i style="background:var(--h4)"></i>12-17 <i style="background:var(--h5)"></i>18+</div>`
+      +cards.map((x,i)=>x.html+((i+1)%4===0?adSlot():'')).join('');
+    $('sort').value=sort;$('sort').onchange=()=>{store.set('sort',$('sort').value);render()};$('sh').onclick=share;
+    const top=[...cards].sort((a,b)=>b.next5-a.next5).filter(x=>x.next5>=1).slice(0,3);
+    $('picks').innerHTML=top.length?'<span class="lead">Your most snow, next 5 days:</span>'+top.map(x=>`<span>${esc(x.name)} <b>${Math.round(x.next5)}"</b></span>`).join(''):'';
+  }else{
+    $('mine').innerHTML=`<div class="empty"><h2>Pick your places</h2><p>Search for any US or Canada ski area or SNOTEL snow station, add it, and it stays on this device. Or start with a few:</p>
+<div class="chips">${POPULAR.map(n=>P.find(p=>p.n===n&&p.k==='r')).filter(Boolean).map(p=>`<button class="pill" data-add="${p.id}">+ ${esc(p.n)}</button>`).join('')}</div></div>`;
+    $('picks').innerHTML='';
+  }
+  // snowiest right now, among ski areas not already added
+  const top=P.filter(p=>p.k==='r'&&!fav.includes(p.id)).map(p=>({p,v:cur(p)&&cur(p).n5})).filter(x=>x.v>=1).sort((a,b)=>b.v-a.v).slice(0,8);
+  $('more').innerHTML=top.length?`<h3 class="sec">Snowiest ski areas, next 5 days</h3><div class="card" style="padding:4px 0">${top.map(x=>`<div class="row"><div class="t"><b>${esc(x.p.n)}</b><small>${sub(x.p)}</small></div><b style="color:var(--brand);font-size:18px">${Math.round(x.v)}"</b><button class="pill" data-add="${x.p.id}">+ Add</button></div>`).join('')}</div>`:'';
+}
+
+// ---- cookie consent: nothing ad- or analytics-related loads until the visitor accepts ----
+const consent=()=>store.get('consent');
 function enableAds(){/* After ad-network approval, load the ad script here (only runs once visitor accepts). */}
-const bar=document.getElementById('cookie');
+const bar=$('cookie');
 if(!consent())bar.hidden=false;else if(consent()==='yes')enableAds();
-document.getElementById('ok').onclick=()=>{try{localStorage.setItem('consent','yes')}catch{}bar.hidden=true;enableAds()};
-document.getElementById('no').onclick=()=>{try{localStorage.setItem('consent','no')}catch{}bar.hidden=true};
-fetch('forecast.json',{cache:'no-cache'}).then(r=>r.json()).then(j=>{
-  data=j;document.getElementById('upd').textContent='Updated '+j.updated.replace('T',' ')+' (model runs '+j.nbm_cycle.slice(5,13).replace('T',' ')+'Z). ';
-  for(const b of document.querySelectorAll('#tabs button'))b.onclick=()=>tab(b.dataset.tab);
-  tab('resorts');
-}).catch(()=>{document.getElementById('out').textContent='Forecast unavailable right now. Please try again shortly.'});
+$('ok').onclick=()=>{store.set('consent','yes');bar.hidden=true;enableAds()};
+$('no').onclick=()=>{store.set('consent','no');bar.hidden=true};
+
+Promise.all([fetch('places.json').then(r=>r.json()),fetch('forecast.json',{cache:'no-cache'}).then(r=>r.json())]).then(([pl,fc])=>{
+  P=pl.places;F=fc;for(const p of P)byId[p.id]=p;
+  const tz=new Date().toLocaleDateString('en-CA',{timeZone:'America/Denver'});
+  tIdx=F.dates.indexOf(tz);if(tIdx<0)tIdx=15;
+  $('upd').textContent='Updated '+F.updated.replace('T',' ')+' (model run '+F.nbm_cycle.slice(5,13).replace('T',' ')+'Z). ';
+  try{fav=JSON.parse(store.get('fav')||'[]').filter(id=>byId[id])}catch{fav=[]}
+  const q=new URLSearchParams(location.search);
+  const shared=(q.get('p')||'').split(',').filter(id=>byId[id]),one=q.get('add');
+  if(one&&byId[one])shared.push(one);
+  for(const id of shared)if(!fav.includes(id))fav.push(id);
+  if(shared.length){saveFav();history.replaceState(null,'',location.pathname)}
+  render();fav.forEach(fetchMeasured);
+}).catch(()=>{$('mine').textContent='Forecast unavailable right now. Please try again shortly.'});
 </script>

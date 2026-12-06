@@ -1,0 +1,31 @@
+name: Update forecast and deploy
+on:
+  schedule:
+    - cron: '25 1,7,13,19 * * *'   # a bit after each NBM/GFS cycle (00/06/12/18Z) is published
+  workflow_dispatch:
+  push:
+    branches: [main]
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+concurrency: {group: pages, cancel-in-progress: false}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Build forecast.json
+        run: python build_forecast.py
+      - name: Save analysis cache
+        run: |
+          git config user.name github-actions; git config user.email actions@github.com
+          git add analysis.json
+          git diff --cached --quiet || (git commit -m "Update analysis cache" && git push)
+      - run: mkdir site && cp index.html about.html terms.html privacy.html forecast.json logo.svg icon.png site/
+      - uses: actions/upload-pages-artifact@v3
+        with: {path: site}
+      - uses: actions/deploy-pages@v4

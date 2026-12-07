@@ -3,6 +3,7 @@
 NBM cycle 2026-12-07 00:00:00+00:00 GFS cycle 2026-12-06 18:00:00+00:00 places 1489
 ECMWF cycle 2026-12-06 12:00:00+00:00 steps 60
 places with NBM coverage: 1393 of 1489
-analysis cycles to fetch: 0
+median elevation gap (m): nbm 5 gfs 99 ecmwf 69
+analysis cycles to fetch: 64
 SNOTEL stations with data: 918 of 919
-wrote forecast.json 1489 places 273 KB
+wrote forecast.json 1489 places 274 KB

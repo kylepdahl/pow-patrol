@@ -107,6 +107,8 @@ class Grid:
             d, i = tree.query(q)
             self.idx = i
             self.dist = d * 6371.0   # km
+            self.cell_lat = np.degrees(lat[i])
+            self.cell_lon = (np.degrees(lon[i]) + 180) % 360 - 180
         return self.idx
 
     def read(self, blob):
@@ -215,6 +217,19 @@ def fetch_ecm(cycle, f):
     return out if {'tp', 't2', 'u', 'v'} <= set(out) else None
 
 
+def fetch_ecm_terrain(cycle):
+    url = ECM.format(d=cycle.strftime('%Y%m%d'), h=cycle.hour, f=0)
+    r = get(url[:-len('grib2')] + 'index')
+    if not r:
+        return None
+    for x in r.text.splitlines():
+        row = json.loads(x)
+        if row.get('param') == 'z' and row.get('levtype') == 'sfc':
+            b = get(url, headers={'Range': f"bytes={row['_offset']}-{row['_offset'] + row['_length'] - 1}"})
+            return b.content if b else None
+    return None
+
+
 def ecm_series(cycle, grid, workers=8):
     """valid_end -> (6-hour liquid mm, deg C, wind m/s) per point. ECMWF precipitation accumulates from step 0."""
     steps = list(range(6, ECM_MAX + 1, 6))
@@ -244,11 +259,15 @@ def latest_ecm_cycle(now):
     return None
 
 
-def nbm_snow(v, tc=None):
-    """NBM snow inches: its own ASNOW where present, else our temperature/wind ratio."""
+def nbm_snow(v, dT, tc=None):
+    """NBM snow inches at the place: its own ASNOW at the grid cell, shifted by what our snow-ratio curve says
+    the cooler (or warmer) temperature at the place's real elevation changes."""
     mm, t, w, asn = v
-    calc = snow_arr(mm, t if tc is None else tc, w)
-    return calc if asn is None else np.where(np.isnan(asn), calc, asn)
+    t = t if tc is None else tc
+    adj = snow_arr(mm, t + dT, w)
+    if asn is None:
+        return adj
+    return np.where(np.isnan(asn), adj, np.maximum(0, asn + adj - snow_arr(mm, t, w)))
 
 
 def snow_arr(mm, tc, wind):
@@ -341,6 +360,41 @@ def main():
     escale = np.where((np.asarray(eb) > 0.5) & nbm_ok, escale, 1.0) if ecm else np.ones(n)
     escale = np.where(np.isnan(escale), 1.0, escale)
 
+    # Elevation adjustment: temperatures are shifted at 6.5 C/km for the gap between a place's real elevation and
+    # the model's terrain height at its grid cell (models smooth mountains, so cells sit below the lifts).
+    def cell_heights():
+        cache_path = os.path.join(HERE, 'cell_elev.json')
+        cache = json.load(open(cache_path)) if os.path.exists(cache_path) else {}
+        import build_places
+        todo = [i for i, p in enumerate(places) if p['id'] not in cache]
+        def one(i):
+            try:
+                return i, build_places.elev_ft(float(nbm_grid.cell_lat[i]), float(nbm_grid.cell_lon[i])) / 3.28084
+            except Exception:
+                return i, None
+        with ThreadPoolExecutor(8) as ex:
+            for i, v in ex.map(one, todo):
+                if v is not None:
+                    cache[places[i]['id']] = round(v)
+        json.dump(cache, open(cache_path, 'w'), separators=(',', ':'))
+        return np.array([cache.get(p['id'], np.nan) for p in places], float)
+    nbm_h = cell_heights()
+    gb = fetch_fields(GFS.format(d=gfs_c.strftime('%Y%m%d'), h=gfs_c.hour, f=0), lambda p: 'h' if p[3] == 'HGT' and p[4] == 'surface' else None)
+    gfs_h = gfs_grid.read(gb['h']) if gb else np.full(n, np.nan)
+    ez = fetch_ecm_terrain(ecm_c) if ecm_c else None
+    ecm_h = ecm_grid.read(ez) / 9.80665 if ez else np.full(n, np.nan)
+    place_h = np.array([(p['e'] / 3.28084) if p['e'] is not None else np.nan for p in places], float)
+    dT = lambda cell: np.where(np.isnan(place_h - cell), 0.0, np.clip(-0.0065 * (place_h - cell), -9.75, 9.75))
+    # Tested on the Dec 7 Utah storm outlook: shifting ECMWF/GFS temperatures to the resort's elevation made days 11-15
+    # about 3x OpenSnow's totals (Brighton 24 in vs 5 in), so only the NBM is adjusted until we have verification data.
+    ELEV_ADJUST = {'nbm': True, 'ecm': False, 'gfs': False}
+    zero = np.zeros(n)
+    dT_nbm = dT(nbm_h) if ELEV_ADJUST['nbm'] else zero
+    dT_gfs = dT(gfs_h) if ELEV_ADJUST['gfs'] else zero
+    dT_ecm = dT(ecm_h) if ELEV_ADJUST['ecm'] else zero
+    gap = lambda c: 'n/a' if np.all(np.isnan(place_h - c)) else int(np.nanmedian(place_h - c))
+    print('median elevation gap (m): nbm', gap(nbm_h), 'gfs', gap(gfs_h), 'ecmwf', gap(ecm_h))
+
     # Past days: the 0-6 h window of earlier runs, stored as snow inches (hundredths) per place
     apath = os.path.join(HERE, 'analysis.json')
     analysis = json.load(open(apath)) if os.path.exists(apath) else {}
@@ -363,8 +417,9 @@ def main():
             if not bn and not bg:
                 print('  missing past cycle', c, file=sys.stderr)
                 continue
-            sn = nbm_snow(decode(nbm_grid, bn, 'nbm')) if bn else np.full(n, np.nan)
-            sg = snow_arr(decode(gfs_grid, bg, 'gfs')[0] * scale, *decode(gfs_grid, bg, 'gfs')[1:]) if bg else np.full(n, np.nan)
+            sn = nbm_snow(decode(nbm_grid, bn, 'nbm'), dT_nbm) if bn else np.full(n, np.nan)
+            gm, gt, gw = decode(gfs_grid, bg, 'gfs') if bg else (None, None, None)
+            sg = snow_arr(gm * scale, gt + dT_gfs, gw) if bg else np.full(n, np.nan)
             use = np.where(nbm_ok & ~np.isnan(sn), sn, sg)
             analysis[c.isoformat()] = [None if np.isnan(x) else int(round(x * 100)) for x in use]
     cutoff = (now - timedelta(days=PAST_DAYS + 3)).isoformat()
@@ -374,26 +429,26 @@ def main():
     # forecast blocks -> snow inches per place
     fblocks = {}
 
-    def model_snow(series, end, sc):
+    def model_snow(series, end, sc, dt):
         if end not in series:
             return None
         m, t, w = series[end]
         prev = series.get(end - timedelta(hours=6))
         if prev is not None:
             t = (t + prev[1]) / 2
-        return snow_arr(m * sc, t, w)
+        return snow_arr(m * sc, t + dt, w)
 
     for end in sorted(set(nbm) | set(gfs) | set(ecm)):
         if end <= nbm_c:
             continue
-        sn = nbm_snow(nbm[end]) if end in nbm else None
+        sn = nbm_snow(nbm[end], dT_nbm) if end in nbm else None
         if sn is not None and nbm[end][3] is None:
             prev = nbm.get(end - timedelta(hours=6))
             if prev is not None:
-                sn = nbm_snow(nbm[end], (nbm[end][1] + prev[1]) / 2)
-        sx = model_snow(ecm, end, escale)            # ECMWF is the second model; GFS stands in if it is missing
+                sn = nbm_snow(nbm[end], dT_nbm, (nbm[end][1] + prev[1]) / 2)
+        sx = model_snow(ecm, end, escale, dT_ecm)            # ECMWF is the second model; GFS stands in if it is missing
         if sx is None:
-            sx = model_snow(gfs, end, scale)
+            sx = model_snow(gfs, end, scale, dT_gfs)
         long = (end - now).days >= 11
         have_n = sn is not None and nbm_ok
         if sn is not None and sx is not None:

@@ -127,6 +127,8 @@ def acc_window(p, hours):
 def want_nbm(p):
     if p[3] == 'APCP' and p[4] == 'surface' and acc_window(p, 6) and p[6] == '':
         return 'apcp'
+    if p[3] == 'ASNOW' and p[4] == 'surface' and acc_window(p, 6) and p[6] == '':
+        return 'asnow'
     if p[3] == 'TMP' and p[4] == '2 m above ground' and p[6] == '':
         return 'tmp'
     if p[3] == 'WIND' and p[4] == '10 m above ground' and p[6] == '':
@@ -152,6 +154,9 @@ def decode(grid, blobs, kind):
     tmp = grid.read(blobs['tmp']) - 273.15
     if kind == 'nbm':
         wind = grid.read(blobs['wind'])
+        # NBM publishes its own snowfall (metres): use it, it handles the rain/snow line better than a temperature ramp
+        asn = grid.read(blobs['asnow']) * 39.3701 if 'asnow' in blobs else None
+        return apcp, tmp, wind, asn
     else:
         wind = np.hypot(grid.read(blobs['u']), grid.read(blobs['v']))
     return apcp, tmp, wind
@@ -188,6 +193,13 @@ def model_series(urlfmt, kind, cycle, maxf, grid, workers=8):
             else:
                 print(f'  missing {kind} f{f:03d}', file=sys.stderr)
     return {cycle + timedelta(hours=f): v for f, v in sorted(res.items())}
+
+
+def nbm_snow(v, tc=None):
+    """NBM snow inches: its own ASNOW where present, else our temperature/wind ratio."""
+    mm, t, w, asn = v
+    calc = snow_arr(mm, t if tc is None else tc, w)
+    return calc if asn is None else np.where(np.isnan(asn), calc, asn)
 
 
 def snow_arr(mm, tc, wind):
@@ -265,9 +277,9 @@ def main():
     a = sum(np.nan_to_num(nbm[t][0]) for t in nbm if t in gfs)
     b = sum(np.nan_to_num(gfs[t][0]) for t in gfs if t in nbm)
     with np.errstate(all='ignore'):
-        scale = np.clip(a / b, 0.8, 3.0)
+        scale = np.clip(a / b, 0.8, 2.0)
     scale = np.where((b > 0.5) & nbm_ok, scale, np.nan)
-    scale = np.where(np.isnan(scale), np.nanmedian(scale) if np.isfinite(np.nanmedian(scale)) else 1.4, scale)
+    scale = np.where(np.isnan(scale), 1.0, scale)   # no NBM to calibrate against (Alaska, far northern Canada): use GFS as is
 
     # Past days: the 0-6 h window of earlier runs, stored as snow inches (hundredths) per place
     apath = os.path.join(HERE, 'analysis.json')
@@ -291,7 +303,7 @@ def main():
             if not bn and not bg:
                 print('  missing past cycle', c, file=sys.stderr)
                 continue
-            sn = snow_arr(*decode(nbm_grid, bn, 'nbm')) if bn else np.full(n, np.nan)
+            sn = nbm_snow(decode(nbm_grid, bn, 'nbm')) if bn else np.full(n, np.nan)
             sg = snow_arr(decode(gfs_grid, bg, 'gfs')[0] * scale, *decode(gfs_grid, bg, 'gfs')[1:]) if bg else np.full(n, np.nan)
             use = np.where(nbm_ok & ~np.isnan(sn), sn, sg)
             analysis[c.isoformat()] = [None if np.isnan(x) else int(round(x * 100)) for x in use]
@@ -304,7 +316,7 @@ def main():
     for end in sorted(set(nbm) | set(gfs)):
         if end <= nbm_c:
             continue
-        sn = snow_arr(*nbm[end]) if end in nbm else None
+        sn = nbm_snow(nbm[end]) if end in nbm else None
         sg = None
         if end in gfs:
             m, t, w = gfs[end]
@@ -314,8 +326,8 @@ def main():
             sg = snow_arr(m * scale, t, w)
         if sn is not None:
             prev = nbm.get(end - timedelta(hours=6))
-            if prev is not None:
-                sn = snow_arr(nbm[end][0], (nbm[end][1] + prev[1]) / 2, nbm[end][2])
+            if prev is not None and nbm[end][3] is None:
+                sn = nbm_snow(nbm[end], (nbm[end][1] + prev[1]) / 2)
         long = (end - now).days >= 11
         if sn is not None and sg is not None:
             blend = (np.where(nbm_ok & ~np.isnan(sn), sn * WEIGHT['nbm'], 0) + np.nan_to_num(sg) * WEIGHT['gfs']) / \

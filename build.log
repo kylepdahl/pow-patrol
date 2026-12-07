@@ -1,7 +1,8 @@
 /Users/kyledahl/western-snow-pro/.venv/lib/python3.9/site-packages/urllib3/__init__.py:35: NotOpenSSLWarning: urllib3 v2 only supports OpenSSL 1.1.1+, currently the 'ssl' module is compiled with 'LibreSSL 2.8.3'. See: https://github.com/urllib3/urllib3/issues/3020
   warnings.warn(
 NBM cycle 2026-12-07 00:00:00+00:00 GFS cycle 2026-12-06 18:00:00+00:00 places 1489
+ECMWF cycle 2026-12-06 12:00:00+00:00 steps 60
 places with NBM coverage: 1393 of 1489
-analysis cycles to fetch: 64
+analysis cycles to fetch: 0
 SNOTEL stations with data: 918 of 919
 wrote forecast.json 1489 places 273 KB

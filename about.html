@@ -6,11 +6,12 @@
 <p>Pow Patrol publishes free, automated 15-day snowfall forecasts for ski areas and backcountry zones in the Mountain West.</p>
 <h2>Where the numbers come from</h2>
 <ul><li><b>NOAA National Blend of Models (NBM)</b>, days 1–11. U.S. government data, public domain. Not available for parts of northern Canada and Alaska.</li>
-<li><b>NOAA Global Forecast System (GFS)</b>, days 1–15, adjusted to match the NBM where both exist. Public domain. It is the only source where the NBM has no coverage.</li>
+<li><b>ECMWF IFS open data</b>, days 1–15, adjusted to match the NBM where both exist. © European Centre for Medium-Range Weather Forecasts, licensed <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. It carries days 11–15, which the NBM does not reach.</li>
+<li><b>NOAA Global Forecast System (GFS)</b>, public domain. Used for past-day estimates and as a backup.</li>
 <li><b>USDA NRCS SNOTEL</b> snow stations. Station locations and measured snow depth are U.S. government data.</li>
 <li><b>OpenStreetMap contributors</b> for ski area names and locations (ODbL license). <a href="https://www.openstreetmap.org/copyright">Copyright</a>.</li>
 <li><b>Terrain tiles</b> (open data on AWS) for place elevations.</li></ul>
-<p>Each forecast is liquid precipitation from the models, converted to snow with a temperature- and wind-based snow-to-liquid ratio, then blended. Values are read at the model grid point nearest each location. Model terrain is smoothed, so mountain forecasts can differ from conditions at a specific lift or slope.</p>
+<p>Each forecast is liquid precipitation from the models, converted to snow with a temperature- and wind-based snow-to-liquid ratio, then blended (NBM weighted 3 to 1 over ECMWF, with days 11–15 cut in half because long-range totals run high). Values are read at the model grid point nearest each location. Model terrain is smoothed, so mountain forecasts can differ from conditions at a specific lift or slope.</p>
 <p>"Past 15 days" for ski areas is the models' own estimate of what fell, not a measurement. For SNOTEL stations it is the measured gain in snow depth, which understates true snowfall because snow settles.</p>
 <p>Forecasts beyond about 7 days are low-skill: use them for trends, not totals. Your saved places stay in your browser; we don't have accounts.</p>
 <h2>Not affiliated</h2>

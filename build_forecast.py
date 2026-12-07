@@ -2,7 +2,8 @@
 """Build forecast.json for Pow Patrol from free, commercially usable sources.
 
   NBM (NOAA National Blend of Models)  public domain  -> days 1-11
-  GFS (NOAA)                           public domain  -> days 1-16, calibrated to NBM
+  ECMWF IFS open data (CC BY 4.0)                     -> days 1-15, calibrated to NBM
+  GFS (NOAA)                           public domain  -> fallback / past days
 Both come from NOAA's open data on AWS. Only the few GRIB fields we need are downloaded
 (byte ranges taken from each file's .idx), then read at the grid point nearest each location.
 
@@ -21,10 +22,11 @@ import eccodes
 HERE = os.path.dirname(os.path.abspath(__file__))
 NBM = 'https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{d}/{h:02d}/core/blend.t{h:02d}z.core.f{f:03d}.co.grib2'
 GFS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{h:02d}/atmos/gfs.t{h:02d}z.pgrb2.0p25.f{f:03d}'
-NBM_MAX, GFS_MAX = 264, 384
+NBM_MAX, GFS_MAX, ECM_MAX = 264, 384, 360
+ECM = 'https://data.ecmwf.int/forecasts/{d}/{h:02d}z/ifs/0p25/oper/{d}{h:02d}0000-{f}h-oper-fc.grib2'
 PAST_DAYS = 16
-WEIGHT = {'nbm': 3.0, 'gfs': 1.0}   # blend weights where both models exist
-LONG_RANGE = 0.8                     # days 12-15 are low-skill: shrink toward zero
+WEIGHT = {'nbm': 3.0, 'ecm': 1.0}   # blend weights where both models exist
+LONG_RANGE = 0.5                     # days 11-15 ran about twice OpenSnow's totals in the hobby build: cut in half
 SESSION = requests.Session()
 
 # Snow-to-liquid ratio by 2 m temperature (F), with a wind cut. Hand-set for Rocky Mountain snow.
@@ -195,6 +197,53 @@ def model_series(urlfmt, kind, cycle, maxf, grid, workers=8):
     return {cycle + timedelta(hours=f): v for f, v in sorted(res.items())}
 
 
+def fetch_ecm(cycle, f):
+    """ECMWF open data (CC BY 4.0): total precipitation, 2 m temperature, 10 m wind at one step."""
+    url = ECM.format(d=cycle.strftime('%Y%m%d'), h=cycle.hour, f=f)
+    r = get(url[:-len('grib2')] + 'index')
+    if not r:
+        return None
+    rows = [json.loads(x) for x in r.text.splitlines() if x.strip()]
+    keymap = {'tp': 'tp', '2t': 't2', '10u': 'u', '10v': 'v'}
+    out = {}
+    for row in rows:
+        if row.get('levtype') == 'sfc' and row['param'] in keymap:
+            b = get(url, headers={'Range': f"bytes={row['_offset']}-{row['_offset'] + row['_length'] - 1}"})
+            if b is None:
+                return None
+            out[keymap[row['param']]] = b.content
+    return out if {'tp', 't2', 'u', 'v'} <= set(out) else None
+
+
+def ecm_series(cycle, grid, workers=8):
+    """valid_end -> (6-hour liquid mm, deg C, wind m/s) per point. ECMWF precipitation accumulates from step 0."""
+    steps = list(range(6, ECM_MAX + 1, 6))
+    with ThreadPoolExecutor(workers) as ex:
+        blobs = list(ex.map(lambda f: fetch_ecm(cycle, f), steps))
+    cum, res = {0: 0.0}, {}
+    for f, bl in zip(steps, blobs):
+        if not bl:
+            print(f'  missing ecmwf step {f}', file=sys.stderr)
+            continue
+        cum[f] = grid.read(bl['tp']) * 1000
+        t = grid.read(bl['t2']) - 273.15
+        w = np.hypot(grid.read(bl['u']), grid.read(bl['v']))
+        if f - 6 in cum:
+            res[f] = (np.clip(cum[f] - cum[f - 6], 0, None), t, w)
+    return {cycle + timedelta(hours=f): v for f, v in res.items()}
+
+
+def latest_ecm_cycle(now):
+    t = now.replace(minute=0, second=0, microsecond=0)
+    t -= timedelta(hours=t.hour % 12)
+    for _ in range(6):
+        url = ECM.format(d=t.strftime('%Y%m%d'), h=t.hour, f=ECM_MAX)
+        if get(url[:-len('grib2')] + 'index'):
+            return t
+        t -= timedelta(hours=12)
+    return None
+
+
 def nbm_snow(v, tc=None):
     """NBM snow inches: its own ASNOW where present, else our temperature/wind ratio."""
     mm, t, w, asn = v
@@ -269,6 +318,10 @@ def main():
 
     nbm = model_series(NBM, 'nbm', nbm_c, NBM_MAX, nbm_grid)
     gfs = model_series(GFS, 'gfs', gfs_c, GFS_MAX, gfs_grid)
+    ecm_c = latest_ecm_cycle(now)
+    ecm_grid = Grid(pts)
+    ecm = ecm_series(ecm_c, ecm_grid) if ecm_c else {}
+    print('ECMWF cycle', ecm_c, 'steps', len(ecm))
     # NBM only counts where the nearest grid cell is close and holds data (Canada/Alaska edges do not)
     nbm_ok = (nbm_grid.dist < 6) & np.all([~np.isnan(v[0]) for v in nbm.values()], axis=0)
     print('places with NBM coverage:', int(nbm_ok.sum()), 'of', n)
@@ -280,6 +333,13 @@ def main():
         scale = np.clip(a / b, 0.8, 2.0)
     scale = np.where((b > 0.5) & nbm_ok, scale, np.nan)
     scale = np.where(np.isnan(scale), 1.0, scale)   # no NBM to calibrate against (Alaska, far northern Canada): use GFS as is
+
+    ea = sum(np.nan_to_num(nbm[t][0]) for t in nbm if t in ecm) if ecm else 0
+    eb = sum(np.nan_to_num(ecm[t][0]) for t in ecm if t in nbm) if ecm else 1
+    with np.errstate(all='ignore'):
+        escale = np.clip(ea / eb, 0.8, 2.0) if ecm else np.ones(n)
+    escale = np.where((np.asarray(eb) > 0.5) & nbm_ok, escale, 1.0) if ecm else np.ones(n)
+    escale = np.where(np.isnan(escale), 1.0, escale)
 
     # Past days: the 0-6 h window of earlier runs, stored as snow inches (hundredths) per place
     apath = os.path.join(HERE, 'analysis.json')
@@ -313,29 +373,39 @@ def main():
 
     # forecast blocks -> snow inches per place
     fblocks = {}
-    for end in sorted(set(nbm) | set(gfs)):
+
+    def model_snow(series, end, sc):
+        if end not in series:
+            return None
+        m, t, w = series[end]
+        prev = series.get(end - timedelta(hours=6))
+        if prev is not None:
+            t = (t + prev[1]) / 2
+        return snow_arr(m * sc, t, w)
+
+    for end in sorted(set(nbm) | set(gfs) | set(ecm)):
         if end <= nbm_c:
             continue
         sn = nbm_snow(nbm[end]) if end in nbm else None
-        sg = None
-        if end in gfs:
-            m, t, w = gfs[end]
-            prev = gfs.get(end - timedelta(hours=6))
-            if prev is not None:
-                t = (t + prev[1]) / 2
-            sg = snow_arr(m * scale, t, w)
-        if sn is not None:
+        if sn is not None and nbm[end][3] is None:
             prev = nbm.get(end - timedelta(hours=6))
-            if prev is not None and nbm[end][3] is None:
+            if prev is not None:
                 sn = nbm_snow(nbm[end], (nbm[end][1] + prev[1]) / 2)
+        sx = model_snow(ecm, end, escale)            # ECMWF is the second model; GFS stands in if it is missing
+        if sx is None:
+            sx = model_snow(gfs, end, scale)
         long = (end - now).days >= 11
-        if sn is not None and sg is not None:
-            blend = (np.where(nbm_ok & ~np.isnan(sn), sn * WEIGHT['nbm'], 0) + np.nan_to_num(sg) * WEIGHT['gfs']) / \
-                    np.where(nbm_ok & ~np.isnan(sn), WEIGHT['nbm'] + WEIGHT['gfs'], WEIGHT['gfs'])
-        elif sg is not None:
-            blend = sg * (LONG_RANGE if long else 1.0)
-        else:
+        have_n = sn is not None and nbm_ok
+        if sn is not None and sx is not None:
+            use = nbm_ok & ~np.isnan(sn)
+            blend = np.where(use, (np.nan_to_num(sn) * WEIGHT['nbm'] + np.nan_to_num(sx) * WEIGHT['ecm']) / (WEIGHT['nbm'] + WEIGHT['ecm']),
+                             sx * (LONG_RANGE if long else 1.0))
+        elif sx is not None:
+            blend = sx * (LONG_RANGE if long else 1.0)
+        elif sn is not None:
             blend = np.where(nbm_ok, sn, np.nan)
+        else:
+            continue
         fblocks[end] = blend
 
     denver = ZoneInfo('America/Denver')

@@ -207,7 +207,7 @@ MAP_BINS = [(1, (207, 227, 255)), (3, (165, 212, 247)), (6, (106, 168, 255)), (1
             (18, (141, 107, 255)), (24, (180, 92, 245)), (36, (217, 70, 239))]
 
 
-def write_snowmap(grid, places, cycle, img=2, space=3):
+def write_snowmap(grid, places, cycle, img=1, space=3):
     """snowmap.png + snowmap.json: NOAA NBM's own 5-day snowfall (ASNOW, public domain) on its CONUS Lambert grid,
     rows flipped so north is up, shrunk `img` times. The map page works in grid cells / `space` (the units of
     map_lines.json, made by tools/make_map_lines.py); snowmap.json gives each place's position in those units
@@ -220,12 +220,12 @@ def write_snowmap(grid, places, cycle, img=2, space=3):
     a = grid.acc.reshape(nj, ni)[::-1] * 39.3701          # metres -> inches, north up
     h, w = nj // img, ni // img
     a = a[:h * img, :w * img].reshape(h, img, w, img).mean(axis=(1, 3))
-    rgba = np.zeros((h, w, 4), np.uint8)
-    for lo, rgb in MAP_BINS:
-        m = a >= lo
-        rgba[m, :3] = rgb
-        rgba[m, 3] = 215
-    Image.fromarray(rgba, 'RGBA').save(os.path.join(HERE, 'snowmap.png'), optimize=True)
+    k = np.zeros((h, w), np.uint8)                       # palette index: 0 = clear, then one per bin
+    for n, (lo, _) in enumerate(MAP_BINS, 1):
+        k[a >= lo] = n
+    im = Image.fromarray(k, 'P')
+    im.putpalette([0, 0, 0] + [c for _, rgb in MAP_BINS for c in rgb])
+    im.save(os.path.join(HERE, 'snowmap.png'), optimize=True, transparency=bytes([0] + [215] * len(MAP_BINS)))
     pts = {}
     for k, p in enumerate(places):
         if grid.dist[k] < 4:

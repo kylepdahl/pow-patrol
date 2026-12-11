@@ -49,7 +49,7 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.regs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin:0 0 10px}.regs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px system-ui,sans-serif;cursor:pointer}'
        '.regs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}'
        '.mapbox{aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:1px solid var(--line);touch-action:manipulation}.mapbox svg{display:block;width:100%;height:100%;cursor:crosshair}'
-       '.sea{fill:#dfe7f2}.land{fill:#fff;stroke:none}.bd{fill:none;stroke:#9aa9c2;stroke-width:.8}.dot{stroke:#14213a;stroke-width:.7}.dz{fill:#fff;stroke:#7b89a3;stroke-width:.7}.sel{fill:none;stroke:#f59e0b;stroke-width:2.5}'
+       '.sea{fill:#dfe7f2}.land{fill:#fff;stroke:none}.bd{fill:none;stroke:#9aa9c2;stroke-width:.8}.dot{stroke:#14213a;stroke-width:1;vector-effect:non-scaling-stroke}.dz{fill:#fff;stroke:#7b89a3;stroke-width:1;vector-effect:non-scaling-stroke}.sel{fill:none;stroke:#f59e0b;stroke-width:2.5}'
        '@media(prefers-color-scheme:dark){.sea{fill:#0a1222}.land{fill:#1b2945}.bd{stroke:#3c4f78}.dot{stroke:#e9eefb}.dz{fill:#1b2945;stroke:#93a3c2}}'
        '.pick{min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}.pick a{font-weight:700;white-space:nowrap}'
        '.lg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute);margin:8px 0 0}.lg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}'
@@ -168,8 +168,9 @@ Days beyond about 7 are low-skill: use them for trends, not totals. The forecast
 
 
 # Map regions: the view frames every ski area in these states/provinces (first one is the default view)
-REGIONS = [('West', 'WA OR CA NV ID MT WY UT CO AZ NM BC AB'), ('Utah', 'UT'), ('Colorado', 'CO'), ('Tahoe & Sierra', 'CA NV'),
-           ('Northwest', 'WA OR ID BC'), ('Northern Rockies', 'MT WY ID AB'), ('Northeast', 'ME NH VT NY MA CT PA QC'), ('All', '')]
+# (US states only where Canada would pull the frame past the north edge of NOAA's grid)
+REGIONS = [('West', 'WA OR CA NV ID MT WY UT CO AZ NM'), ('Utah', 'UT'), ('Colorado', 'CO'), ('Tahoe & Sierra', 'CA NV'),
+           ('Northwest', 'WA OR ID'), ('Northern Rockies', 'MT WY ID'), ('Northeast', 'ME NH VT NY MA CT PA'), ('All', '')]
 
 
 def map_page(fc, places, resorts, sm, ti, upd):
@@ -216,7 +217,7 @@ def map_page(fc, places, resorts, sm, ti, upd):
     lab = [f'{lo}–{bins[i + 1][0]}"' if i + 1 < len(bins) else f'{lo}"+' for i, (lo, _) in enumerate(bins)]
     legend = ''.join(f'<span><i style="background:{c}"></i>{lab[i]}</span>' for i, (_, c) in enumerate(bins))
     b0 = regs[0][1]
-    r = b0[2] / 150
+    r = b0[2] / 210
     circles = ''.join(f'<circle class="{"dot" if col(d[5]) else "dz"}" cx="{d[3]}" cy="{d[4]}" r="{r:.2f}"' + (f' fill="{col(d[5])}"' if col(d[5]) else '') + '/>' for d in sorted(dots, key=lambda d: d[5]))
     inview = sorted([d for d in dots if b0[0] <= d[3] <= b0[0] + b0[2] and b0[1] <= d[4] <= b0[1] + b0[3]], key=lambda d: -d[5])[:10]
     top = ''.join(f'<li><a href="snow/{d[0]}.html">{esc(d[1])}<small>{esc(NAMES.get(d[2], d[2]))}</small></a><span class="chip{heat(d[5] / 2)}">{d[5]}"</span></li>' for d in inview)
@@ -241,7 +242,7 @@ const svg=document.getElementById('map'),dots=document.getElementById('dots').ch
 let box=R[0][1];
 const esc=s=>s.replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
 const heat=v=>v<1?'':v<4?' h1':v<8?' h2':v<12?' h3':v<18?' h4':' h5';
-function view(i,keep){{box=R[i][1];svg.setAttribute('viewBox',box.join(' '));const r=box[2]/150;for(const c of dots)c.setAttribute('r',r.toFixed(2));
+function view(i,keep){{box=R[i][1];svg.setAttribute('viewBox',box.join(' '));const r=box[2]/210;for(const c of dots)c.setAttribute('r',r.toFixed(2));
 document.querySelectorAll('.regs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==i));
 const t=D.filter(d=>d[3]>=box[0]&&d[3]<=box[0]+box[2]&&d[4]>=box[1]&&d[4]<=box[1]+box[3]).sort((a,b)=>b[5]-a[5]).slice(0,10);
 top.innerHTML=t.map(d=>`<li><a href="snow/${{d[0]}}.html">${{esc(d[1])}}<small>${{esc(S[d[2]]||d[2])}}</small></a><span class="chip${{heat(d[5]/2)}}">${{d[5]}}"</span></li>`).join('')||'<li>No ski areas in this view.</li>';

@@ -25,6 +25,7 @@ GFS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{h:02d}/atmos/gfs.t{h:0
 NBM_MAX, GFS_MAX, ECM_MAX = 264, 384, 360
 ECM = 'https://data.ecmwf.int/forecasts/{d}/{h:02d}z/ifs/0p25/oper/{d}{h:02d}0000-{f}h-oper-fc.grib2'
 PAST_DAYS = 16
+ANALYSIS_VERSION = 2
 WEIGHT = {'nbm': 3.0, 'ecm': 1.0}   # blend weights where both models exist
 LONG_RANGE = 0.5                     # days 11-15 ran about twice OpenSnow's totals in the hobby build: cut in half
 SESSION = requests.Session()
@@ -118,6 +119,14 @@ class Grid:
         try:
             idx = self.index(gid)
             vals = eccodes.codes_get_values(gid)
+            # NBM GRIB files use "alternative row scanning": every second row is stored east-to-west. eccodes returns
+            # the values in stored order but the latitudes/longitudes in plain order, so flip those rows back first.
+            # Without this, half of all places read a point mirrored across the continent.
+            if eccodes.codes_is_defined(gid, 'alternativeRowScanning') and eccodes.codes_get(gid, 'alternativeRowScanning') == 1:
+                ni, nj = eccodes.codes_get(gid, 'Ni'), eccodes.codes_get(gid, 'Nj')
+                vals = vals.reshape(nj, ni).copy()
+                vals[1::2] = vals[1::2, ::-1]
+                vals = vals.ravel()
             out = vals[idx].astype(float)
             out[out > 1e10] = np.nan   # GRIB "missing" marker
             return out
@@ -455,8 +464,9 @@ def main():
     # Past days: the 0-6 h window of earlier runs, stored as snow inches (hundredths) per place
     apath = os.path.join(HERE, 'analysis.json')
     analysis = json.load(open(apath)) if os.path.exists(apath) else {}
-    if analysis and len(next(iter(analysis.values()))) != n:
-        analysis = {}                      # places changed: rebuild the cache
+    # version 2: values read with NBM rows in the right order (Dec 2026 fix). Older caches are rebuilt.
+    if analysis.pop('_v', 1) != ANALYSIS_VERSION or (analysis and len(next(iter(analysis.values()))) != n):
+        analysis = {}                      # places or reading changed: rebuild the cache
     start = (now - timedelta(days=PAST_DAYS)).replace(hour=0, minute=0, second=0, microsecond=0)
     want, c = [], start
     while c + timedelta(hours=6) <= nbm_c:
@@ -481,7 +491,7 @@ def main():
             analysis[c.isoformat()] = [None if np.isnan(x) else int(round(x * 100)) for x in use]
     cutoff = (now - timedelta(days=PAST_DAYS + 3)).isoformat()
     analysis = {k: v for k, v in analysis.items() if k >= cutoff}
-    json.dump(analysis, open(apath, 'w'), separators=(',', ':'))
+    json.dump({'_v': ANALYSIS_VERSION, **analysis}, open(apath, 'w'), separators=(',', ':'))
 
     # forecast blocks -> snow inches per place
     fblocks = {}

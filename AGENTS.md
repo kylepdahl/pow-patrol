@@ -1,0 +1,40 @@
+# Working on Pow Patrol (the commercial site)
+
+Free 15-day snow forecasts for any US/Canada ski area and SNOTEL station. Meant to be published, eventually with ads.
+Live at https://kylepdahl.github.io/pow-patrol/ (GitHub Pages), repo `kylepdahl/pow-patrol`.
+**This is the repo to work in. The separate hobby site (`opensource-snow`) is off limits: don't read from it, copy from it, or edit it.**
+
+## The one big rule: only commercially usable data
+Because the site will carry ads, every data source must allow commercial use. Allowed:
+- NOAA NBM, GFS (public domain), ECMWF open data (CC BY 4.0, keep the attribution), NRCS SNOTEL (public domain), OpenStreetMap (ODbL, attribute), Natural Earth (public domain), AWS Terrarium elevation tiles.
+
+**Never add or copy:** OpenSnow numbers, resort-reported snowfall, Open-Meteo (its free tier is non-commercial), scraped data from other forecast sites, or anyone's logos. Check a source's license before adding it, and say which one in the code comment.
+
+## How it works
+- `build_forecast.py` downloads only the needed GRIB fields (byte ranges from each file's `.idx`), reads the grid point nearest each place, and writes `forecast.json`: `{updated, nbm_cycle, gfs_cycle, dates[31], p:{id:[tenths of inches]}, m:{id:{d,g}}}`. NBM's own snowfall (weight 3) is blended with ECMWF (weight 1, liquid scaled to NBM); GFS is the fallback and fills past days; days 11+ without NBM are halved (`LONG_RANGE`); an elevation adjustment applies to NBM only. Past days are cached in `analysis.json` (committed by the workflow). A full rebuild without the cache takes about 5 minutes.
+- `build_places.py` makes `places.json` (about 560 ski areas from OSM, 919 SNOTEL stations, a few backcountry zones). Run it rarely: `python build_places.py fetch` then `build`.
+- `build_pages.py` writes one crawlable page per ski area and state, plus `sitemap.xml` and `robots.txt`, into `site/`.
+- `index.html` is the app: search, favorites (localStorage keys `fav`, `sort`, `consent`), cookie consent, `enableAds()` stub. `about/terms/privacy.html` are drafts that need legal review before launch.
+- `.github/workflows/forecast.yml` rebuilds and deploys four times a day. It also deploys to Cloudflare Pages if the secrets `CLOUDFLARE_API_TOKEN` / `CLOUDFLARE_ACCOUNT_ID` exist (they don't yet). `SITE_URL` sets the canonical address.
+
+## Run it locally
+```bash
+python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
+.venv/bin/python build_forecast.py     # needs internet and eccodes; takes a few minutes
+mkdir -p site && .venv/bin/python build_pages.py && cp about.html terms.html privacy.html forecast.json places.json logo.svg icon.png og-image.png site/
+python3 -m http.server 8000 --directory site
+```
+
+## Rules to keep
+1. `git pull --rebase` before pushing. The workflow commits `analysis.json`.
+2. Ads: nothing ad- or analytics-related may load before the visitor accepts cookies. Ad network code goes only inside `enableAds()`. `?ads=preview` shows empty ad slots.
+3. Snowfall estimates are not avalanche forecasts; keep that wording wherever backcountry spots appear.
+4. The contact address in the legal pages is the owner's; leave it unless told to change it.
+5. No secrets in the repo.
+
+## Gotchas
+- NBM longitudes arrive as 0–360; they're wrapped in the code.
+- NRCS SNOTEL sometimes answers slowly or with 504; the build gives up fast and keeps going.
+- AWS's ECMWF bucket throttles; use `data.ecmwf.int`.
+- Ideas not built yet: NBM snow level/ratio fields to improve days 6–10 at Brighton, Deer Valley and Snowbasin; logging forecasts so accuracy can be scored; a custom domain.
+- On macOS use `sed -i ''` or edit with a script.

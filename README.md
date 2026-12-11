@@ -2,7 +2,7 @@
 
 Free 15-day snow forecasts built only from commercially usable data:
 NOAA NBM + GFS (public domain), fetched straight from NOAA's open AWS buckets.
-No Open-Meteo, OpenSnow, resort or SNOTEL data.
+Also ECMWF open data (CC BY 4.0) and NRCS SNOTEL (public domain). No Open-Meteo, OpenSnow or resort-reported data. See AGENTS.md before changing anything.
 
 - `build_forecast.py` downloads the needed GRIB fields and writes `forecast.json` (+ `analysis.json` cache of past-day estimates).
 - `index.html` is the static site; `about/terms/privacy.html` are drafts to have reviewed.

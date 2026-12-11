@@ -26,6 +26,11 @@ NBM_MAX, GFS_MAX, ECM_MAX = 264, 384, 360
 ECM = 'https://data.ecmwf.int/forecasts/{d}/{h:02d}z/ifs/0p25/oper/{d}{h:02d}0000-{f}h-oper-fc.grib2'
 PAST_DAYS = 16
 ANALYSIS_VERSION = 2
+# NBM probabilistic ("qmd") files: precipitation percentiles over multi-day windows, 00z and 12z runs only.
+# Same NOAA National Blend of Models dataset as above (public domain, NOAA open data on AWS); used only for the
+# low/likely/high range, never for the daily snow amounts.
+QMD = 'https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{d}/{h:02d}/qmd/blend.t{h:02d}z.qmd.f{f:03d}.co.grib2'
+RANGE_PCT = {'10% level': 'lo', '50% level': 'md', '90% level': 'hi'}
 WEIGHT = {'nbm': 3.0, 'ecm': 1.0}   # blend weights where both models exist
 LONG_RANGE = 0.5                     # days 11-15 ran about twice OpenSnow's totals in the hobby build: cut in half
 SESSION = requests.Session()
@@ -324,6 +329,26 @@ def latest_ecm_cycle(now):
     return None
 
 
+def latest_qmd_cycle(now, last_day):
+    """Newest 00z/12z NBM run whose probabilistic file reaches day `last_day` (they post a few hours after the run)."""
+    t = now.replace(minute=0, second=0, microsecond=0)
+    t -= timedelta(hours=t.hour % 12)
+    for _ in range(4):
+        if get(QMD.format(d=t.strftime('%Y%m%d'), h=t.hour, f=24 * last_day) + '.idx'):
+            return t
+        t -= timedelta(hours=12)
+    return None
+
+
+def fetch_qmd_window(cycle, grid, d0, d1):
+    """10th/50th/90th percentile of NBM liquid precipitation (mm) over days d0-d1 after the run, or None."""
+    want = lambda p: RANGE_PCT.get(p[6]) if p[3] == 'APCP' and p[4] == 'surface' and p[5] == f'{d0}-{d1} day acc fcst' else None
+    blobs = fetch_fields(QMD.format(d=cycle.strftime('%Y%m%d'), h=cycle.hour, f=24 * d1), want)
+    if not blobs or set(blobs) != set(RANGE_PCT.values()):
+        return None
+    return {k: grid.read(b) for k, b in blobs.items()}
+
+
 def nbm_snow(v, dT, tc=None):
     """NBM snow inches at the place: its own ASNOW at the grid cell, shifted by what our snow-ratio curve says
     the cooler (or warmer) temperature at the place's real elevation changes."""
@@ -574,6 +599,11 @@ def main():
     write_weather(places, now, nbm_c, dates[15:], nbm, gfs, ecm, nbm_extra, nbm_ok,
                   {'nbm': dT(nbm_h), 'ecm': dT(ecm_h), 'gfs': dT(gfs_h)})
     write_hourly(places, now, nbm_c, hourly_series(nbm_c, nbm_grid), fblocks, nbm_ok, dT(nbm_h))
+    try:   # the range is extra: a failure here must never stop the forecast from publishing
+        write_ranges(places, now, nbm_c, nbm, fblocks, analysis, nbm_ok, dT_nbm, Grid(pts))
+    except Exception as e:
+        print(f'ranges.json skipped: {e!r}', file=sys.stderr)
+        json.dump({'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'windows': [], 'p': {}}, open(os.path.join(HERE, 'ranges.json'), 'w'))
 
 
 def write_hourly(places, now, nbm_c, hrs, fblocks, nbm_ok, dT):
@@ -711,6 +741,73 @@ def write_weather(places, now, nbm_c, fdates, nbm, gfs, ecm, nbm_extra, nbm_ok, 
     path = os.path.join(HERE, 'weather.json')
     json.dump(out, open(path, 'w'), separators=(',', ':'))
     print('wrote weather.json', os.path.getsize(path) // 1024, 'KB')
+
+
+RANGE_DAYS = 3        # each range window is 72 hours
+RANGE_WINDOWS = 2     # two back-to-back windows: about the next 3 days, then the 3 after
+
+
+def write_ranges(places, now, nbm_c, nbm, fblocks, analysis, nbm_ok, dTn, grid):
+    """ranges.json: low / likely / high snowfall for two 72-hour windows at each place with NBM coverage.
+
+    Likely is our usual blended forecast summed over the window. Low and high take their spread from the NBM's own
+    10th, 50th and 90th percentile of liquid precipitation for the window: low = likely x p10/p50 and
+    high = likely x p90/p50. Where the NBM median is dry (under 1 mm), low is 0 and high is the 90th percentile
+    turned into snow with our temperature-based snow ratio at the place's elevation.
+    Values are tenths of an inch, [low, likely, high] per window, null where a window is incomplete.
+    """
+    qc = latest_qmd_cycle(now, RANGE_DAYS * (RANGE_WINDOWS + 1))
+    path = os.path.join(HERE, 'ranges.json')
+    if qc is None:
+        print('no NBM probabilistic run found: ranges.json has no windows', file=sys.stderr)
+        json.dump({'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'windows': [], 'p': {}}, open(path, 'w'))
+        return
+    # windows start on a whole day after the probabilistic run, whichever is closest to our forecast run
+    j = max(0, int(round((nbm_c - qc).total_seconds() / 86400)))
+    n = len(places)
+    wins, cols = [], []
+    for w in range(RANGE_WINDOWS):
+        d0 = j + w * RANGE_DAYS
+        d1 = d0 + RANGE_DAYS
+        a, b = qc + timedelta(days=d0), qc + timedelta(days=d1)
+        q = fetch_qmd_window(qc, grid, d0, d1)
+        if q is None:
+            print(f'  missing NBM percentiles for days {d0}-{d1}', file=sys.stderr)
+            continue
+        ends = [a + timedelta(hours=6 * k) for k in range(1, 4 * RANGE_DAYS + 1)]
+        ours, have = np.zeros(n), np.zeros(n)
+        for e in ends:
+            if e <= nbm_c:              # already happened: what the newest runs analysed
+                v = analysis.get((e - timedelta(hours=6)).isoformat())
+                arr = np.array([np.nan if x is None else x / 100 for x in v], float) if v else np.full(n, np.nan)
+            else:
+                arr = fblocks.get(e, np.full(n, np.nan))
+            ok = ~np.isnan(arr)
+            ours += np.where(ok, arr, 0)
+            have += ok
+        steps = [e for e in ends if e in nbm]
+        if not steps:
+            continue
+        mm = sum(np.nan_to_num(nbm[e][0]) for e in steps)
+        sn = sum(np.nan_to_num(snow_arr(nbm[e][0], nbm[e][1] + dTn, nbm[e][2])) for e in steps)
+        unit = sum(np.nan_to_num(snow_arr(np.ones(n), nbm[e][1] + dTn, nbm[e][2])) for e in steps) / len(steps)
+        with np.errstate(all='ignore'):
+            r = np.where(mm >= 2, sn / mm, unit)              # snow inches per mm of liquid, our ratio curve
+            wet = q['md'] >= 1
+            lo = np.where(wet, ours * q['lo'] / q['md'], 0.0)
+            hi = np.where(wet, ours * q['hi'] / q['md'], np.maximum(ours, q['hi'] * r))
+        valid = nbm_ok & (have == len(ends)) & ~np.isnan(q['lo']) & ~np.isnan(q['hi']) & ~np.isnan(q['md'])
+        wins.append({'start': a.strftime('%Y-%m-%dT%HZ'), 'end': b.strftime('%Y-%m-%dT%HZ')})
+        cols.append((valid, lo, ours, hi))
+    out = {}
+    for i, pl in enumerate(places):
+        row = [[int(round(lo[i] * 10)), int(round(md[i] * 10)), int(round(hi[i] * 10))] if valid[i] else None
+               for valid, lo, md, hi in cols]
+        if any(row):
+            out[pl['id']] = row
+    json.dump({'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'qmd_cycle': qc.strftime('%Y-%m-%dT%HZ'),
+               'windows': wins, 'p': out}, open(path, 'w'), separators=(',', ':'))
+    print('wrote ranges.json', len(out), 'places', len(wins), 'windows', 'from NBM run', qc.strftime('%Y-%m-%d %HZ'))
 
 
 if __name__ == '__main__':

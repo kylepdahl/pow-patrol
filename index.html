@@ -32,7 +32,7 @@ select{font:15px system-ui;padding:8px 12px;border-radius:10px;border:1px solid 
 .nm{flex:1;min-width:0}h2{margin:0;font-size:18px;line-height:1.2}h2 a{color:inherit;text-decoration:none}.nm small{display:block;font-size:12px}
 .big{text-align:right}.big span{display:block;font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.6px}
 .big strong{font-size:30px;line-height:1.1;color:var(--brand)}.big em{display:inline-block;margin-top:2px;font-style:normal;font-size:11px;font-weight:700;color:#fff;background:var(--h5);border-radius:999px;padding:2px 8px}
-.facts{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 4px;font-size:13px;color:var(--mute)}.facts b{color:var(--ink)}
+.facts{display:flex;gap:16px;flex-wrap:wrap;margin:10px 0 4px;font-size:13px;color:var(--mute)}.facts b{color:var(--ink)}.rng{margin-top:0}
 .groups{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:8px}
 .gh{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-bottom:4px}.gh b{color:var(--ink);font-size:13px}
 .cells{display:grid;grid-template-columns:repeat(5,1fr);gap:3px}
@@ -103,7 +103,7 @@ const inch=v=>v==null?'–':Math.round(v)+'"';
 const heat=v=>v==null||v<1?'':v<4?' h1':v<8?' h2':v<12?' h3':v<18?' h4':' h5';
 const dayLabel=t=>{const d=new Date(t+'T12:00');return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]+' '+d.getDate()};
 const norm=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
-let P=[],byId={},F=null,fav=[],tIdx=15;
+let P=[],byId={},F=null,R=null,fav=[],tIdx=15;
 const store={get(k){try{return localStorage.getItem(k)}catch{return null}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
 
 function groups(days,vals,names,today){
@@ -117,6 +117,13 @@ const sub=p=>`${where(p)}${p.e?` · ${p.e.toLocaleString()} ft`:''}${p.st?` · $
 const cur=p=>{const a=series(p.id);if(!a)return null;const fc=win(a,tIdx,15),n5=sum(fc.slice(0,5));
   return {a,fc,n5,peak:Math.max(0,...fc.slice(0,5).map(x=>x||0))}};
 
+const rngTime=(t,tz)=>new Date(t.slice(0,13)+':00:00Z').toLocaleString('en-US',{timeZone:tz||'America/Denver',weekday:'short',hour:'numeric'});
+const tenth=v=>{v/=10;return v<1&&v>0?'<1"':Math.round(v)+'"'};
+function rangeLine(p){
+  const r=R&&R.p&&R.p[p.id];if(!r||!r[0])return '';const [lo,md,hi]=r[0],w=R.windows[0];
+  const when=`${rngTime(w.start,p.tz)} to ${rngTime(w.end,p.tz)}`;
+  return `<div class="facts rng" title="About a 1 in 10 chance of less than the low and a 1 in 10 chance of more than the high"><span>${when} <b>${hi<5?'No snow expected':`${Math.round(lo/10)}–${tenth(hi)}`}</b>${hi<5?'':` likely ${tenth(md)}`}</span></div>`;
+}
 function card(p){
   const c=cur(p);if(!c)return null;
   const mm=F.m&&F.m[p.id],m=mm&&win(mm.g,tIdx-15,15).some(x=>x!=null)?{past:win(mm.g,tIdx-15,15),depth:mm.d}:null,days=F.dates,today=days[tIdx];
@@ -131,6 +138,7 @@ function card(p){
 <div class="nm"><h2><a href="${p.k==='r'?`snow/${p.id}.html`:'#'}" ${p.k==='r'?'':'onclick="return false"'}>${esc(p.n)}</a></h2><small>${sub(p)}</small></div>
 <div class="big"><span>Next 5 days</span><strong>${inch(c.n5)}</strong>${c.peak>=8?'<em>Powder alert</em>':''}</div><button class="x" data-rm="${p.id}" title="Remove" aria-label="Remove ${esc(p.n)}">×</button></div>
 <div class="facts"><span>Yesterday <b>${inch(past[14])}</b></span><span>Past 5 days <b>${inch(sum(past.slice(10)))}</b></span><span>Past 15 days <b>${inch(sum(past))}</b></span>${depth}</div>
+${rangeLine(p)}
 ${groups(fcDays,c.fc,['Days 1–5','Days 6–10','Days 11–15'],today)}
 <details data-hr="${p.id}"><summary>Next 3 days, hour by hour</summary><div class="hr"><small>Loading…</small></div></details>
 <details data-wx="${p.id}"><summary>Daily weather</summary><div class="wx"><small>Loading…</small></div></details>
@@ -212,8 +220,8 @@ if(!consent())bar.hidden=false;else if(consent()==='yes')enableAds();
 $('ok').onclick=()=>{store.set('consent','yes');bar.hidden=true;enableAds()};
 $('no').onclick=()=>{store.set('consent','no');bar.hidden=true};
 
-Promise.all([fetch('places.json').then(r=>r.json()),fetch('forecast.json',{cache:'no-cache'}).then(r=>r.json())]).then(([pl,fc])=>{
-  P=pl.places;F=fc;for(const p of P)byId[p.id]=p;
+Promise.all([fetch('places.json').then(r=>r.json()),fetch('forecast.json',{cache:'no-cache'}).then(r=>r.json()),fetch('ranges.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([pl,fc,rg])=>{
+  P=pl.places;F=fc;R=rg;for(const p of P)byId[p.id]=p;
   const tz=new Date().toLocaleDateString('en-CA',{timeZone:'America/Denver'});
   tIdx=F.dates.indexOf(tz);if(tIdx<0)tIdx=15;
   $('upd').textContent='Updated '+F.updated.replace('T',' ')+' (model run '+F.nbm_cycle.slice(5,13).replace('T',' ')+'Z). ';

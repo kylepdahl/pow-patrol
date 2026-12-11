@@ -35,6 +35,8 @@ Buying a domain, signing up for ad networks or any paid service, legal review, c
 - 2026-12-11: Found the cause of the weak spots at Brighton, Deer Valley and Snowbasin: NBM files store every second grid row east-to-west, and we read those rows backwards, so about half of all places got NBM values from a point mirrored across the continent. Fixed in a pull request because it changes many forecasts (Jackson Hole's next 5 days went from 4" to 16" in a test build). The past-days cache is rebuilt once after the fix.
 - 2026-12-11: Added a low, likely and high snowfall range for the next 3 days (resort pages and home cards), from the spread in NOAA's NBM probabilistic run around our own forecast. Waits on the row-order fix, since it reads the same grid.
 - 2026-12-11: Started logging the forecast once a day (log/, first build of each Denver day, next 7 days plus the snowfall range), so a future accuracy page can score real history against SNOTEL.
+- 2026-12-11: Resort pages show measured snow from up to 3 SNOTEL stations within 25 miles: depth, 3-day change, depth gains since Oct 1, water vs. the station's median, and a season chart (item 2 of Next).
+- 2026-12-11: Snow map (map.html): NOAA NBM 5-day snowfall shading, state lines (Natural Earth), a dot per ski area colored by our own 5-day total, region buttons (West, Utah, Colorado, Tahoe, Northwest, Northern Rockies, Northeast, All), tap for the nearest ski area, and a top-10 list for the current view. Our own SVG, no map tiles or third-party scripts. Next: radar and a SNOTEL station layer (item 4).
 
 ## Working agreement
 - Small steps, each deployed and checked on the live site (desktop and phone width).

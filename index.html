@@ -14,7 +14,7 @@
 a{color:var(--brand)}small{color:var(--mute)}
 .hero{background:linear-gradient(135deg,#0f2b5b,#1b5aa8 55%,#2aa3c9);color:#fff;padding:18px 0 22px}
 .wrap{max-width:980px;margin:auto;padding:0 14px}
-.brand{display:flex;align-items:center;gap:12px}.brand img{border-radius:12px}
+.brand{display:flex;align-items:center;gap:12px}.maplink{display:inline-block;margin-top:12px;background:#ffffff24;border:1px solid #ffffff40;color:#fff;border-radius:999px;padding:7px 14px;text-decoration:none;font-weight:600;font-size:14px}.maplink:hover{background:#ffffff38}.brand img{border-radius:12px}
 h1{margin:0;font-size:28px;letter-spacing:-.5px}.brand p{margin:2px 0 0;opacity:.85;font-size:14px}
 .picks{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px;font-size:13px}
 .picks span{background:#ffffff26;border-radius:999px;padding:5px 12px}.picks b{font-weight:700}
@@ -78,6 +78,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 <header class="hero"><div class="wrap">
  <div class="brand"><img src="logo.svg" alt="" width="46" height="46"><div><h1>Pow Patrol</h1><p>Free 15-day snow forecasts for US and Canada ski areas</p></div></div>
  <div class="picks" id="picks"></div>
+ <a class="maplink" href="map.html">Snow map: where snow is coming in the next 5 days →</a>
 </div></header>
 <div class="wrap">
  <div class="search"><input id="q" type="search" placeholder="Search ski areas and SNOTEL stations" autocomplete="off" aria-label="Search places"><div class="res" id="res" hidden></div></div>
@@ -86,7 +87,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
  <div id="more"></div>
 </div>
 <!--RESORT_LINKS-->
-<footer><nav><a href="about.html">About &amp; data sources</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; disclaimer</a></nav>
+<footer><nav><a href="map.html">Snow map</a><a href="about.html">About &amp; data sources</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; disclaimer</a></nav>
 <span id="upd"></span> Snowfall forecasts are automated estimates for general interest only, not for avalanche, travel or safety decisions. Ski area and place names only identify locations and belong to their owners; this site is not affiliated with any of them.<br>
 Forecast data: NOAA National Blend of Models and Global Forecast System (public domain); ECMWF IFS open data (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, © European Centre for Medium-Range Weather Forecasts). Snow stations: USDA NRCS SNOTEL. Ski area locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Mountain terrain is smoothed in the models, so point values are approximate.</footer>
 <div class="cookie" id="cookie" hidden><span>We use cookies for ads and to measure traffic. <a href="privacy.html">Details</a></span><button id="no">Decline</button><button class="yes" id="ok">Accept</button></div>

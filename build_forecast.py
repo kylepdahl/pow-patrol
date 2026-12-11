@@ -103,6 +103,8 @@ class Grid:
         self.points = points
         self.idx = None
         self.dist = None
+        self.acc = None        # full-grid running sum for the snow map (NBM only)
+        self.acc_steps = 0
 
     def index(self, gid):
         if self.idx is None:
@@ -119,7 +121,7 @@ class Grid:
             self.cell_lon = (np.degrees(lon[i]) + 180) % 360 - 180
         return self.idx
 
-    def read(self, blob):
+    def read(self, blob, accumulate=False):
         gid = eccodes.codes_new_from_message(blob)
         try:
             idx = self.index(gid)
@@ -132,6 +134,11 @@ class Grid:
                 vals = vals.reshape(nj, ni).copy()
                 vals[1::2] = vals[1::2, ::-1]
                 vals = vals.ravel()
+            if accumulate:
+                full = np.where(vals > 1e10, 0.0, vals).astype(np.float32)
+                self.shape = (eccodes.codes_get(gid, 'Nj'), eccodes.codes_get(gid, 'Ni'))
+                self.acc = full if self.acc is None else self.acc + full
+                self.acc_steps += 1
             out = vals[idx].astype(float)
             out[out > 1e10] = np.nan   # GRIB "missing" marker
             return out
@@ -192,6 +199,42 @@ def decode(grid, blobs, kind):
 def decode_extra(grid, blobs):
     """NBM extras for the daily weather table: gust (m/s), snow level (m above sea level), snow-to-liquid ratio."""
     return {k: grid.read(blobs[k]) for k in ('gust', 'snowlvl', 'slr') if k in blobs}
+
+
+MAP_HOURS = 120   # the snow map shows NBM snowfall for the first 5 days of the run
+# 5-day snowfall bins (inches) and map colours, light to heavy; under the first bin is left clear
+MAP_BINS = [(1, (207, 227, 255)), (3, (165, 212, 247)), (6, (106, 168, 255)), (12, (79, 124, 240)),
+            (18, (141, 107, 255)), (24, (180, 92, 245)), (36, (217, 70, 239))]
+
+
+def write_snowmap(grid, places, cycle, img=2, space=3):
+    """snowmap.png + snowmap.json: NOAA NBM's own 5-day snowfall (ASNOW, public domain) on its CONUS Lambert grid,
+    rows flipped so north is up, shrunk `img` times. The map page works in grid cells / `space` (the units of
+    map_lines.json, made by tools/make_map_lines.py); snowmap.json gives each place's position in those units
+    (places off the grid are left out) and the colour bins, so the page and the picture always match."""
+    from PIL import Image
+    if grid.acc is None:
+        print('snow map skipped: no NBM snowfall', file=sys.stderr)
+        return
+    nj, ni = grid.shape
+    a = grid.acc.reshape(nj, ni)[::-1] * 39.3701          # metres -> inches, north up
+    h, w = nj // img, ni // img
+    a = a[:h * img, :w * img].reshape(h, img, w, img).mean(axis=(1, 3))
+    rgba = np.zeros((h, w, 4), np.uint8)
+    for lo, rgb in MAP_BINS:
+        m = a >= lo
+        rgba[m, :3] = rgb
+        rgba[m, 3] = 215
+    Image.fromarray(rgba, 'RGBA').save(os.path.join(HERE, 'snowmap.png'), optimize=True)
+    pts = {}
+    for k, p in enumerate(places):
+        if grid.dist[k] < 4:
+            i = int(grid.idx[k])
+            pts[p['id']] = [round((i % ni) / space, 1), round((nj - 1 - i // ni) / space, 1)]
+    json.dump({'cycle': cycle.strftime('%Y-%m-%dT%HZ'), 'hours': grid.acc_steps * 6, 'w': round(w * img / space, 2),
+               'h': round(h * img / space, 2), 'bins': [[lo, '#%02x%02x%02x' % rgb] for lo, rgb in MAP_BINS], 'pts': pts},
+              open(os.path.join(HERE, 'snowmap.json'), 'w'), separators=(',', ':'))
+    print('snow map:', w, 'x', h, 'steps', grid.acc_steps, 'places', len(pts))
 
 
 NEED = {'nbm': {'apcp', 'tmp', 'wind'}, 'gfs': {'apcp', 'tmp', 'u', 'v'}}
@@ -256,12 +299,16 @@ def model_series(urlfmt, kind, cycle, maxf, grid, workers=8, extra=None):
     fh = list(range(6, maxf + 1, 6))
     first = fetch_blobs(urlfmt, kind, cycle, fh[0])
     res = {fh[0]: decode(grid, first, kind)}          # first one sets up the grid index
+    if kind == 'nbm' and 'asnow' in first:
+        grid.read(first['asnow'], accumulate=True)
     if extra is not None:
         extra[cycle + timedelta(hours=fh[0])] = decode_extra(grid, first)
     with ThreadPoolExecutor(workers) as ex:
         for f, blobs in zip(fh[1:], ex.map(lambda f: fetch_blobs(urlfmt, kind, cycle, f), fh[1:])):
             if blobs:
                 res[f] = decode(grid, blobs, kind)
+                if kind == 'nbm' and f <= MAP_HOURS and 'asnow' in blobs:
+                    grid.read(blobs['asnow'], accumulate=True)   # full-grid NBM snowfall for the snow map
                 if extra is not None:
                     extra[cycle + timedelta(hours=f)] = decode_extra(grid, blobs)
             else:
@@ -599,6 +646,10 @@ def main():
     write_weather(places, now, nbm_c, dates[15:], nbm, gfs, ecm, nbm_extra, nbm_ok,
                   {'nbm': dT(nbm_h), 'ecm': dT(ecm_h), 'gfs': dT(gfs_h)})
     write_hourly(places, now, nbm_c, hourly_series(nbm_c, nbm_grid), fblocks, nbm_ok, dT(nbm_h))
+    try:   # the map is extra: a failure here must never stop the forecast from publishing
+        write_snowmap(nbm_grid, places, nbm_c)
+    except Exception as e:
+        print(f'snow map skipped: {e!r}', file=sys.stderr)
     try:   # the range is extra: a failure here must never stop the forecast from publishing
         write_ranges(places, now, nbm_c, nbm, fblocks, analysis, nbm_ok, dT_nbm, Grid(pts))
     except Exception as e:

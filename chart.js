@@ -44,13 +44,13 @@
       for (let k = 0; k < p.h; k++) {
         const q = parts(new Date(p.at.getTime() + k * 3600e3), x.tz), X = x0 + k * bw;
         if (q.h === 0) g += `<line x1="${X}" x2="${X}" y1="${T - 18}" y2="${T + PH}" class="dl"/>`;
-        if ((q.h === 0 && X < W - R - 60) || (i === 0 && k === 0 && q.h <= 18)) g += `<text x="${X + 4}" y="${T - 8}" class="dy">${esc(q.wd + ' ' + q.mo + ' ' + q.day)}</text>`;
+        if ((q.h === 0 && X < W - R - 60) || (i === 0 && k === 0 && q.h <= 12)) g += `<text x="${X + 4}" y="${T - 8}" class="dy">${esc(q.wd + ' ' + q.mo + ' ' + q.day)}</text>`;
         if (q.h % 6 === 0) g += `<text x="${X}" y="${T + PH + 16}" text-anchor="middle" class="ax">${short(q.h)}</text>`;
       }
       const s0 = parts(p.at, x.tz), s1 = parts(new Date(p.at.getTime() + p.h * 3600e3), x.tz);
       const tip = `${s0.wd} ${hh(s0.h)}${p.h > 1 ? '–' + hh(s1.h) : ''}: ${p.s.toFixed(2)}" snow` + (p.t != null ? `, ${p.t}°F` : '') + (p.w != null ? `, wind ${p.w} mph` : '') + (p.g != null ? ` (gusts ${p.g})` : '');
       const y = ys(rate[i]);
-      if (p.s > 0) g += `<rect x="${x0 + 1}" y="${y}" width="${w - 2}" height="${Math.max(1, T + PH - y)}" rx="2" class="sb"><title>${esc(tip)}</title></rect>`;
+      if (p.s > 0) g += `<rect x="${x0 + 1}" y="${y}" width="${w - 2}" height="${Math.max(1, T + PH - y)}" rx="2" class="sb"/>`;
       g += `<rect x="${x0}" y="${T}" width="${w}" height="${PH}" fill="transparent"><title>${esc(tip)}</title></rect>`;
       if (p.t != null) { d += (prev != null ? 'L' : 'M') + (x0 + w) + ' ' + yt(p.t); }
       prev = p.t; x0 += w;

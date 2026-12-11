@@ -56,7 +56,8 @@ def shell(title, desc, path, body, depth=1, hero=''):
 <style>{CSS}</style>
 <header class="hero"><div class="wrap"><p class="crumb"><a href="{up}">← Pow Patrol</a></p>{hero}</div></header>
 <main class="wrap">{body}</main>
-<footer class="wrap"><a href="{up}about.html">About and data sources</a> · <a href="{up}privacy.html">Privacy</a> · <a href="{up}terms.html">Terms</a> · Ski area locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>'''
+<footer class="wrap"><a href="{up}about.html">About and data sources</a> · <a href="{up}privacy.html">Privacy</a> · <a href="{up}terms.html">Terms</a> · Ski area locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
+<script>document.querySelectorAll('time.upd').forEach(e=>{{const d=new Date(e.getAttribute('datetime'));if(!isNaN(d))e.textContent=d.toLocaleString([],{{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}})}})</script>'''
 
 
 def heat(v):
@@ -72,7 +73,8 @@ def main():
     wx = json.load(open(wpath)) if os.path.exists(wpath) else None   # daily weather; pages still build without it
     os.makedirs(os.path.join(OUT, 'snow'), exist_ok=True)
     os.makedirs(os.path.join(OUT, 'state'), exist_ok=True)
-    upd = fc['updated'].replace('T', ' ')
+    # shown in UTC for crawlers; the footer script rewrites it in the visitor's own time zone
+    upd = f"<time class=\"upd\" datetime=\"{esc(fc['updated'])}\">{esc(fc['updated'].replace('T', ' '))}</time>"
     resorts = []
     for p in places:
         if p['k'] != 'r' or p['id'] not in fc['p']:

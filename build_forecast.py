@@ -193,6 +193,40 @@ def fetch_blobs(urlfmt, kind, cycle, f, extras=True):
     return blobs if blobs and NEED[kind] <= set(blobs) else None
 
 
+HOURLY_MAX = 72   # NBM files are hourly out to 48 h, then 3-hourly
+
+
+def want_hourly(p):
+    """Hourly NBM fields for the 3-day hourly view (public domain)."""
+    if p[3] == 'APCP' and p[4] == 'surface' and acc_window(p, 1) and p[6] == '':
+        return 'apcp'
+    if p[3] == 'TMP' and p[4] == '2 m above ground' and p[6] == '':
+        return 'tmp'
+    if p[3] == 'WIND' and p[4] == '10 m above ground' and p[6] == '':
+        return 'wind'
+    if p[3] == 'GUST' and p[4] == '10 m above ground' and p[6] == '':
+        return 'gust'
+    if p[3] == 'SNOWLVL' and p[6] == '':
+        return 'snowlvl'
+    return None
+
+
+def hourly_series(cycle, grid, workers=8):
+    """valid time -> {field: array} for NBM hours 1..HOURLY_MAX. Hours that fail are left out."""
+    def one(f):
+        url = NBM.format(d=cycle.strftime('%Y%m%d'), h=cycle.hour, f=f)
+        b = fetch_fields(url, want_hourly)
+        return f, b if b and {'apcp', 'tmp', 'wind'} <= set(b) else None
+    out = {}
+    with ThreadPoolExecutor(workers) as ex:
+        for f, b in ex.map(one, list(range(1, 49)) + list(range(51, HOURLY_MAX + 1, 3))):   # hourly files, then 3-hourly
+            if b is None:
+                print(f'  missing hourly nbm f{f:03d}', file=sys.stderr)
+                continue
+            out[cycle + timedelta(hours=f)] = {k: grid.read(v) for k, v in b.items()}
+    return out
+
+
 def latest_cycle(urlfmt, maxf, now):
     t = now.replace(minute=0, second=0, microsecond=0)
     t -= timedelta(hours=t.hour % 6)
@@ -529,6 +563,65 @@ def main():
 
     write_weather(places, now, nbm_c, dates[15:], nbm, gfs, ecm, nbm_extra, nbm_ok,
                   {'nbm': dT(nbm_h), 'ecm': dT(ecm_h), 'gfs': dT(gfs_h)})
+    write_hourly(places, now, nbm_c, hourly_series(nbm_c, nbm_grid), fblocks, nbm_ok, dT(nbm_h))
+
+
+def write_hourly(places, now, nbm_c, hrs, fblocks, nbm_ok, dT):
+    """hourly/<id>.json: the next ~3 days in hourly steps (3-hour steps after 48 h, where the NBM switches to
+    3-hourly files), for places the NBM covers.
+
+    Snow per step is our blended 6-hour snow (the same numbers as the daily totals) spread over the block in
+    proportion to the NBM's precipitation, so the steps always add up to the days. After 48 h the 1-hour
+    precipitation at the end of each 3-hour step stands in for that step. Temperature is shifted to the place's
+    elevation (6.5 C/km). Wind and gusts are 10 m mph; snow level is in hundreds of feet.
+    JSON: {t0: start of the first step (UTC), tz, h: step lengths in hours, s: snow (hundredths of an inch),
+    t: temperature F, w: wind mph, g: gust mph, l: snow level (100s of ft)}; values are at the end of each step."""
+    outdir = os.path.join(HERE, 'hourly')
+    os.makedirs(outdir, exist_ok=True)
+    for f in os.listdir(outdir):
+        if f.endswith('.json'):
+            os.remove(os.path.join(outdir, f))
+    start = now.replace(minute=0, second=0, microsecond=0)
+    steps = []                     # (end time, hours, weight hours used for the spread)
+    snow = {}
+    for e in sorted(fblocks):
+        if all(e - timedelta(hours=k) in hrs for k in range(6)):
+            ends, dur = [e - timedelta(hours=5 - k) for k in range(6)], 1
+        elif e in hrs and e - timedelta(hours=3) in hrs:
+            ends, dur = [e - timedelta(hours=3), e], 3
+        else:
+            break                  # keep the steps contiguous
+        mm = [np.nan_to_num(hrs[t]['apcp']) for t in ends]
+        tot = sum(mm)
+        for t, m in zip(ends, mm):
+            share = np.where(tot > 0.1, m / np.where(tot > 0.1, tot, 1), 1 / len(ends))
+            snow[t] = np.nan_to_num(fblocks[e]) * share
+            steps.append((t, dur))
+    steps = [(t, d) for t, d in steps if t - timedelta(hours=d) >= start]
+    if not steps:
+        print('hourly: nothing to write')
+        return
+    n = len(places)
+    times = [t for t, _ in steps]
+    def col(fn):
+        return np.array([fn(hrs[t]) for t in times])   # steps x places
+    tf = col(lambda h: (h['tmp'] - 273.15 + dT) * 9 / 5 + 32)
+    wi = col(lambda h: h['wind'] * 2.237)
+    gu = col(lambda h: h['gust'] * 2.237 if 'gust' in h else np.full(n, np.nan))
+    sl = col(lambda h: h['snowlvl'] / 0.3048 / 100 if 'snowlvl' in h else np.full(n, np.nan))
+    sn = np.array([snow[t] for t in times]) * 100   # hundredths of an inch
+    ints = lambda a: [None if np.isnan(x) else int(round(x)) for x in a]
+    t0 = (steps[0][0] - timedelta(hours=steps[0][1])).strftime('%Y-%m-%dT%H:%MZ')
+    hs = [d for _, d in steps]
+    count = 0
+    for i, p in enumerate(places):
+        if not nbm_ok[i]:
+            continue
+        rec = {'t0': t0, 'tz': p['tz'], 'h': hs, 's': ints(sn[:, i]), 't': ints(tf[:, i]), 'w': ints(wi[:, i]),
+               'g': ints(gu[:, i]), 'l': [None if x is None or x < 0 else x for x in ints(sl[:, i])]}
+        json.dump(rec, open(os.path.join(outdir, p['id'] + '.json'), 'w'), separators=(',', ':'))
+        count += 1
+    print('wrote hourly files:', count, 'steps:', len(steps), 'hours:', sum(hs))
 
 
 def write_weather(places, now, nbm_c, fdates, nbm, gfs, ecm, nbm_extra, nbm_ok, dT):

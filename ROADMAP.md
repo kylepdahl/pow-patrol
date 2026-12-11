@@ -30,6 +30,7 @@ Buying a domain, signing up for ad networks or any paid service, legal review, c
 
 ## Progress
 - 2026-12-11: Resort pages and home-page cards show each day's high/low (°F at the spot's elevation), wind and gusts, snow level and snow ratio (`weather.json`). Next in item 1: 3-day hourly view, then a low/likely/high range, then the days 6–10 fix (pull request, it changes numbers).
+- 2026-12-11: 3-day hourly chart (snow bars + temperature line, 3-hour table) on resort pages and home cards. Resort and state pages restyled to match the app (header with 5/10/15-day totals, cards, colored snow amounts); clearer day labels (Thu 10, not T10). Next in item 1: low/likely/high range (NBM publishes snowfall percentiles), then the days 6–10 fix.
 - Suggested next after item 1: start logging every forecast now, so the accuracy page has history to score when we build it.
 
 ## Working agreement

@@ -14,21 +14,38 @@ NAMES = {'AL': 'Alabama', 'AK': 'Alaska', 'AZ': 'Arizona', 'AR': 'Arkansas', 'CA
  'WV': 'West Virginia', 'ND': 'North Dakota', 'NE': 'Nebraska', 'KS': 'Kansas', 'OK': 'Oklahoma', 'NT': 'Northwest Territories', 'YT': 'Yukon', 'PE': 'Prince Edward Island', 'DE': 'Delaware', 'FL': 'Florida', 'HI': 'Hawaii', 'LA': 'Louisiana', 'MS': 'Mississippi', 'SC': 'South Carolina', 'TX': 'Texas', 'WI': 'Wisconsin', 'WY': 'Wyoming', 'AB': 'Alberta', 'BC': 'British Columbia', 'MB': 'Manitoba',
  'NB': 'New Brunswick', 'NL': 'Newfoundland and Labrador', 'NS': 'Nova Scotia', 'ON': 'Ontario', 'QC': 'Quebec', 'SK': 'Saskatchewan'}
 esc = html.escape
-CSS = ('body{font:16px/1.55 system-ui,-apple-system,sans-serif;margin:0;color:#14213a;background:#f1f5fb}'
-       'main{max-width:760px;margin:0 auto;padding:20px 16px}a{color:#2f6df6}h1{letter-spacing:-.5px;margin:.2em 0}'
-       'table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:6px 8px;border-bottom:1px solid #e1e8f3;text-align:right}'
-       'th:first-child,td:first-child{text-align:left;white-space:nowrap}.tw{overflow-x:auto}td{white-space:nowrap}'
-       '@media(max-width:480px){table{font-size:13px}th,td{padding:5px 4px}}'
-       '.s{font-weight:700}.mut{color:#5d6b85;font-size:13px}.near a{display:inline-block;margin:0 10px 6px 0}'
-       '.btn{display:inline-block;background:#2f6df6;color:#fff;border-radius:999px;padding:8px 16px;text-decoration:none;font-weight:600}'
-       '@media(prefers-color-scheme:dark){body{background:#0c1426;color:#e9eefb}th,td{border-color:#233253}a{color:#6d9bff}.mut{color:#93a3c2}}')
+CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8f3;--brand:#2f6df6;--h0:#edf1f8;--h1:#cfe3ff;--h2:#8fd3f4;--h3:#6aa8ff;--h4:#8d6bff;--h5:#d946ef;--h0t:#8a97ad;--h1t:#27507f;--h2t:#0a4a66;--h3t:#fff;--h4t:#fff;--h5t:#fff}'
+       '@media(prefers-color-scheme:dark){:root{--bg:#0c1426;--card:#142038;--ink:#e9eefb;--mute:#93a3c2;--line:#233253;--brand:#6d9bff;--h0:#1a2846;--h1:#24467a;--h2:#1f7fa6;--h3:#3f77e0;--h4:#7a58f0;--h0t:#5f7096;--h1t:#cfe3ff;--h2t:#e8fbff}}'
+       '*{box-sizing:border-box}body{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}'
+       'a{color:var(--brand)}small{color:var(--mute)}'
+       '.hero{background:linear-gradient(135deg,#0f2b5b,#1b5aa8 55%,#2aa3c9);color:#fff;padding:14px 0 20px}.hero a{color:#fff}'
+       '.wrap{max-width:820px;margin:0 auto;padding:0 14px}.crumb{font-size:14px;opacity:.9;margin:0 0 10px}.crumb a{text-decoration:none}'
+       'h1{letter-spacing:-.5px;margin:0;font-size:30px;line-height:1.15}.sub{opacity:.85;margin:4px 0 0;font-size:14px}'
+       '.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 0}.stat{background:#ffffff1f;border-radius:14px;padding:10px 12px}'
+       '.stat span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.6px;opacity:.85}.stat b{font-size:28px;line-height:1.1}'
+       '.btn{display:inline-block;background:#fff;color:#1b4fb8!important;border-radius:999px;padding:8px 16px;text-decoration:none;font-weight:700;margin-top:14px}'
+       '.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0;box-shadow:0 1px 2px #0000000d}'
+       '.card h2{margin:0 0 4px;font-size:18px}.lead{margin:0 0 4px;color:var(--mute);font-size:14px}'
+       'table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:7px 6px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}'
+       'th:first-child,td:first-child{text-align:left}th{font-size:12px;color:var(--mute);font-weight:600}.tablewrap,.tw{overflow-x:auto}'
+       '.chip{display:inline-block;min-width:46px;text-align:center;border-radius:8px;padding:2px 6px;font-weight:700;background:var(--h0);color:var(--h0t)}'
+       '.h1{background:var(--h1);color:var(--h1t)}.h2{background:var(--h2);color:var(--h2t)}.h3{background:var(--h3);color:var(--h3t)}.h4{background:var(--h4);color:var(--h4t)}.h5{background:var(--h5);color:var(--h5t)}'
+       'tr.today td{background:var(--h0)}details{margin-top:10px}summary{cursor:pointer;color:var(--brand);font-size:14px}'
+       '.hc{overflow-x:auto;margin:6px 0}.hc svg{display:block}.gl{stroke:var(--line)}.ax{font:11px system-ui,sans-serif;fill:var(--mute)}.tt{fill:#d97706}'
+       '.dy{font:600 12px system-ui,sans-serif;fill:var(--ink)}.dl{stroke:var(--mute);stroke-dasharray:2 3;opacity:.6}.frz{stroke:#d97706;stroke-dasharray:4 4;opacity:.6}'
+       '.sb{fill:var(--h3)}.tl{fill:none;stroke:#f59e0b;stroke-width:2;stroke-linejoin:round}'
+       '.hk{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:8px 0 0}.hk b{color:var(--ink)}'
+       '.hk i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}.ks{background:var(--h3)}.kt{background:#f59e0b;height:3px!important;vertical-align:3px!important}'
+       '.ht .dr th{text-align:left;background:var(--h0);font-size:12px;color:var(--ink)}.sv{font-weight:700}'
+       '.mut{color:var(--mute);font-size:13px}.near a{display:inline-block;margin:0 12px 6px 0}footer{color:var(--mute);font-size:13px;padding:6px 0 30px}'
+       '@media(max-width:560px){h1{font-size:25px}.stat b{font-size:22px}.stat{padding:8px 10px}table{font-size:13px}th,td{padding:6px 4px}}')
 
 
 def wk(d):
     return date.fromisoformat(d).strftime('%a %b %-d')
 
 
-def shell(title, desc, path, body, depth=1):
+def shell(title, desc, path, body, depth=1, hero=''):
     up = '../' * depth
     return f'''<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
@@ -37,8 +54,13 @@ def shell(title, desc, path, body, depth=1):
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website">
 <meta property="og:url" content="{SITE}/{path}"><meta property="og:image" content="{SITE}/og-image.png"><meta name="twitter:card" content="summary_large_image">
 <style>{CSS}</style>
-<main><p><a href="{up}">← Pow Patrol</a></p>{body}
-<p class="mut"><a href="{up}about.html">About and data sources</a> · <a href="{up}privacy.html">Privacy</a> · <a href="{up}terms.html">Terms</a> · Ski area locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></p></main>'''
+<header class="hero"><div class="wrap"><p class="crumb"><a href="{up}">← Pow Patrol</a></p>{hero}</div></header>
+<main class="wrap">{body}</main>
+<footer class="wrap"><a href="{up}about.html">About and data sources</a> · <a href="{up}privacy.html">Privacy</a> · <a href="{up}terms.html">Terms</a> · Ski area locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>'''
+
+
+def heat(v):
+    return '' if v is None or v < 1 else ' h1' if v < 4 else ' h2' if v < 8 else ' h3' if v < 12 else ' h4' if v < 18 else ' h5'
 
 
 def main():
@@ -72,26 +94,32 @@ def main():
         near = sorted([(q, w) for q, w in by_state_all(resorts, p['st']) if q['id'] != p['id']], key=lambda t: (t[0]['la'] - p['la']) ** 2 + (t[0]['lo'] - p['lo']) ** 2)[:8]
         nl = ''.join(f'<a href="{q["id"]}.html">{esc(q["n"])}</a>' for q, _ in near)
         elev = f'{p["e"]:,} ft ' if p['e'] else ''
-        body = f'''<h1>{esc(p["n"])} snow forecast</h1>
-<p>{esc(p["n"])} ({elev}forecast point, {esc(st)}) is forecast to get about <b>{n5}"</b> of snow in the next 5 days, <b>{n10}"</b> over 10 days and <b>{n15}"</b> over 15 days. The biggest day is {wk(dates[ti + k])} at {days[k] or 0:.1f}".</p>
-<p><a class="btn" href="../?add={p["id"]}">+ Add to my places</a></p>
+        hero = f'''<h1>{esc(p["n"])} snow forecast</h1>
+<p class="sub">{elev}forecast point · {esc(st)} · updated {upd}</p>
+<div class="stats"><div class="stat"><span>Next 5 days</span><b>{n5}"</b></div><div class="stat"><span>Next 10 days</span><b>{n10}"</b></div><div class="stat"><span>Next 15 days</span><b>{n15}"</b></div></div>
+<a class="btn" href="../?add={p["id"]}">+ Add to my places</a>'''
+        body = f'''<p>{esc(p["n"])} is forecast to get about <b>{n5}"</b> of snow in the next 5 days and <b>{n15}"</b> over 15 days. The biggest day is {wk(dates[ti + k])} at {days[k] or 0:.1f}".</p>
+<section class="card"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
+<section class="card"><h2>15-day forecast</h2><p class="lead">Snow, snow quality and weather for each day.</p>
 <div class="tw"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>{rows}</table></div>
 <p class="mut">Snow is inches per day, converted from model liquid precipitation with a temperature-based snow ratio. Ratio is inches of snow per inch of water (higher is lighter, drier snow).
 Temperatures are °F at the forecast point's elevation, from 6-hourly model values, so highs and lows are approximate. Wind is the strongest 10 m wind in mph, with gusts in brackets.
-Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out. Updated {upd} UTC.
-Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p>
-<p class="near">More in <a href="../state/{p["st"].lower()}.html">{esc(st)}</a>: {nl}</p>'''
-        open(os.path.join(OUT, 'snow', p['id'] + '.html'), 'w').write(shell(title, desc, f'snow/{p["id"]}.html', body))
+Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.
+Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
+<p class="near">More in <a href="../state/{p["st"].lower()}.html">{esc(st)}</a>: {nl}</p>
+<script src="../chart.js"></script><script>ppHourly(document.getElementById('hourly'),'../hourly/{p["id"]}.json')</script>'''
+        open(os.path.join(OUT, 'snow', p['id'] + '.html'), 'w').write(shell(title, desc, f'snow/{p["id"]}.html', body, hero=hero))
         urls.append(f'{SITE}/snow/{p["id"]}.html')
     for st, lst in by_state.items():
         name = NAMES.get(st, st)
         lst.sort(key=lambda t: -sm(t[1][ti:ti + 5]))
-        rows = ''.join('<tr><td><a href="../snow/%s.html">%s</a></td><td class="s">%d"</td><td>%d"</td></tr>' % (
-            p['id'], esc(p['n']), round(sm(v[ti:ti + 5])), round(sm(v[ti:ti + 15]))) for p, v in lst)
+        rows = ''.join('<tr><td><a href="../snow/%s.html">%s</a></td><td><span class="chip%s">%d"</span></td><td>%d"</td></tr>' % (
+            p['id'], esc(p['n']), heat(sm(v[ti:ti + 5]) / 2), round(sm(v[ti:ti + 5])), round(sm(v[ti:ti + 15]))) for p, v in lst)
         title = f'{name} Ski Area Snow Forecasts: 15-Day Snowfall | Pow Patrol'
         desc = f'Free 15-day snowfall forecasts for {len(lst)} ski areas in {name}, ranked by the most snow in the next 5 days.'
-        body = f'<h1>{esc(name)} snow forecasts</h1><p>Ski areas in {esc(name)} ranked by forecast snowfall over the next 5 days.</p><table><tr><th>Ski area</th><th>Next 5 days</th><th>Next 15 days</th></tr>{rows}</table><p class="mut">Updated {upd} UTC. Automated estimates, not for avalanche or safety decisions.</p>'
-        open(os.path.join(OUT, 'state', st.lower() + '.html'), 'w').write(shell(title, desc, f'state/{st.lower()}.html', body))
+        body = f'<section class="card"><table><tr><th>Ski area</th><th>Next 5 days</th><th>Next 15 days</th></tr>{rows}</table></section><p class="mut">Automated estimates, not for avalanche or safety decisions.</p>'
+        hero = f'<h1>{esc(name)} snow forecasts</h1><p class="sub">{len(lst)} ski areas ranked by snow in the next 5 days · updated {upd}</p>'
+        open(os.path.join(OUT, 'state', st.lower() + '.html'), 'w').write(shell(title, desc, f'state/{st.lower()}.html', body, hero=hero))
         urls.append(f'{SITE}/state/{st.lower()}.html')
     day = fc['updated'][:10]
     open(os.path.join(OUT, 'sitemap.xml'), 'w').write(
@@ -119,8 +147,8 @@ def day_row(d, snow, w):
     hi, lo, wind, gust, sl, r = w if w else [None] * 6
     temp = dash if hi is None or lo is None else f'{hi}° / {lo}°'
     wtxt = dash if wind is None else f'{wind}' + (f' ({gust})' if gust is not None else '')
-    return ('<tr><td>%s</td><td class="s">%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-        wk(d), dash if snow is None else '%.1f"' % snow, dash if r is None else f'{r}:1', temp, wtxt,
+    return ('<tr><td>%s</td><td><span class="chip%s">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+        wk(d), heat(snow), dash if snow is None else '%.1f"' % snow, dash if r is None else f'{r}:1', temp, wtxt,
         dash if sl is None else f"{sl * 100:,} ft"))
 
 

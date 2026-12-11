@@ -7,3 +7,4 @@ places_build.log
 nohup.out
 ne_admin1.geojson
 weather.json
+hourly/

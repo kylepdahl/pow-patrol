@@ -217,7 +217,7 @@ def map_page(fc, places, resorts, sm, ti, upd):
     lab = [f'{lo}–{bins[i + 1][0]}"' if i + 1 < len(bins) else f'{lo}"+' for i, (lo, _) in enumerate(bins)]
     legend = ''.join(f'<span><i style="background:{c}"></i>{lab[i]}</span>' for i, (_, c) in enumerate(bins))
     b0 = regs[0][1]
-    r = b0[2] / 210
+    r = b0[2] ** .7 / 25   # dots grow a little when zoomed in, so they stay easy to see
     circles = ''.join(f'<circle class="{"dot" if col(d[5]) else "dz"}" cx="{d[3]}" cy="{d[4]}" r="{r:.2f}"' + (f' fill="{col(d[5])}"' if col(d[5]) else '') + '/>' for d in sorted(dots, key=lambda d: d[5]))
     inview = sorted([d for d in dots if b0[0] <= d[3] <= b0[0] + b0[2] and b0[1] <= d[4] <= b0[1] + b0[3]], key=lambda d: -d[5])[:10]
     top = ''.join(f'<li><a href="snow/{d[0]}.html">{esc(d[1])}<small>{esc(NAMES.get(d[2], d[2]))}</small></a><span class="chip{heat(d[5] / 2)}">{d[5]}"</span></li>' for d in inview)
@@ -242,7 +242,7 @@ const svg=document.getElementById('map'),dots=document.getElementById('dots').ch
 let box=R[0][1];
 const esc=s=>s.replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
 const heat=v=>v<1?'':v<4?' h1':v<8?' h2':v<12?' h3':v<18?' h4':' h5';
-function view(i,keep){{box=R[i][1];svg.setAttribute('viewBox',box.join(' '));const r=box[2]/210;for(const c of dots)c.setAttribute('r',r.toFixed(2));
+function view(i,keep){{box=R[i][1];svg.setAttribute('viewBox',box.join(' '));const r=box[2]**.7/25;for(const c of dots)c.setAttribute('r',r.toFixed(2));
 document.querySelectorAll('.regs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==i));
 const t=D.filter(d=>d[3]>=box[0]&&d[3]<=box[0]+box[2]&&d[4]>=box[1]&&d[4]<=box[1]+box[3]).sort((a,b)=>b[5]-a[5]).slice(0,10);
 top.innerHTML=t.map(d=>`<li><a href="snow/${{d[0]}}.html">${{esc(d[1])}}<small>${{esc(S[d[2]]||d[2])}}</small></a><span class="chip${{heat(d[5]/2)}}">${{d[5]}}"</span></li>`).join('')||'<li>No ski areas in this view.</li>';

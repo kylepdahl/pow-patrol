@@ -4,6 +4,8 @@ Free 15-day snow forecasts for any US/Canada ski area and SNOTEL station. Meant 
 Live at https://kylepdahl.github.io/pow-patrol/ (GitHub Pages), repo `kylepdahl/pow-patrol`.
 **This is the repo to work in. The separate hobby site (`opensource-snow`) is off limits: don't read from it, copy from it, or edit it.**
 
+**What we're building and in what order: see `ROADMAP.md`.** Read it before starting new work.
+
 ## The one big rule: only commercially usable data
 Because the site will carry ads, every data source must allow commercial use. Allowed:
 - NOAA NBM, GFS (public domain), ECMWF open data (CC BY 4.0, keep the attribution), NRCS SNOTEL (public domain), OpenStreetMap (ODbL, attribute), Natural Earth (public domain), AWS Terrarium elevation tiles.

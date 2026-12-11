@@ -1,0 +1,34 @@
+# Pow Patrol roadmap: a legit alternative to OpenSnow
+
+Goal: a free, fast, trustworthy snow forecast site and app with the same kinds of features as OpenSnow, or better, built on our own work and on data we're allowed to use commercially.
+
+## How to compete legitimately (read first)
+- **Build the same *kinds* of features, never the same stuff.** Don't copy OpenSnow's code, text, design assets, brand, logos, layout details that are distinctive, forecaster writing, photos or data. Similar categories (forecasts, maps, alerts) are fine; look-alike branding is not. Pow Patrol needs its own name, look and voice.
+- **Data comes only from sources that allow commercial use** (see AGENTS.md). No scraping of OpenSnow or other forecast sites. If a feature needs licensed data (resort lift status, webcam feeds, resort-reported snowfall), either link out to the resort or skip it until there's a written agreement.
+- **Don't fake it.** No invented reviews, forecasters, testimonials or accuracy claims. Any accuracy number shown must come from our own scoring against measured data.
+- **Be honest about uncertainty.** Say when the models disagree. This is where we can be better than the incumbents.
+
+## Where we're ahead or can get ahead
+1. **Show our accuracy.** Log every forecast, score it against SNOTEL snow depth, publish a public "how accurate are we" page. Nobody else does this well. (Needs: forecast logging, a scorer, a page.)
+2. **Show the range, not one number.** ECMWF ensemble open data (51 members) and NBM percentiles give low/likely/high for each resort. Display "6–14 in, likely 9".
+3. **Every place, not just ~500 resorts:** SNOTEL stations, backcountry zones (already searchable). Add trailheads and passes.
+
+## Feature list (roughly in this order)
+1. **Better resort pages:** hourly forecast for 3 days, temperature, wind, snow level, snow-to-liquid ratio ("powder quality" from our own ratio model), 15-day bars with range. Fix known weak spots (days 6–10 at Brighton, Deer Valley, Snowbasin via NBM snow level/ratio fields).
+2. **Snow history & season totals:** SNOTEL depth and snowfall, percent of normal, last 24/48/72 h.
+3. **"Where's the best snow?" views:** rank resorts by next 5 days, this weekend, nearest to me (browser location, nothing stored).
+4. **Maps:** snowfall forecast map from our NBM data, NWS/MRMS radar (public domain), SNOTEL station map. Use an open map style (check the tile provider's license and attribution).
+5. **Alerts:** "tell me when my resort is forecast ≥ X in". Web push first (PWA), email second. Needs consent, an unsubscribe, and the privacy policy updated. No accounts at first (store the choice and an anonymous token).
+6. **Installable app:** PWA (home screen, offline cache) first; a native iOS wrapper later if traffic justifies it.
+7. **Avalanche links:** link each backcountry area to its official center (avalanche.org). Never summarize or replace avalanche forecasts.
+8. **Compare & share:** compare two resorts; nice share cards (the OG-image generator exists).
+9. **Plain-language daily outlook per region**, written by our own pipeline from model data, clearly labelled as automated. Not written as if by a human forecaster.
+10. **Revenue:** ads after consent (see `enableAds()`), then affiliate links (lodging, gear) and an optional paid tier later. Needs a real domain, reviewed legal pages, an ad network account.
+
+## Needs the owner (don't try to do these)
+Buying a domain, signing up for ad networks or any paid service, legal review, creating accounts or API keys, paying for anything, anything that publishes under the owner's name beyond what's already live.
+
+## Working agreement
+- Small steps, each deployed and checked on the live site (desktop and phone width).
+- Prefer pull requests for risky changes (new data sources, legal text, anything touching ads, consent or privacy); ship routine UI and forecast improvements directly.
+- Update this file when something is done or the plan changes.

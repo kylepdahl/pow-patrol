@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Generate crawlable static pages (one per ski area, one per state/province), sitemap.xml and robots.txt."""
-import html, json, os
+import hashlib, html, json, os
 from datetime import date
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -74,6 +74,8 @@ def main():
     os.makedirs(os.path.join(OUT, 'snow'), exist_ok=True)
     os.makedirs(os.path.join(OUT, 'state'), exist_ok=True)
     # shown in UTC for crawlers; the footer script rewrites it in the visitor's own time zone
+    # cache-buster so visitors get the new chart.js right after a deploy instead of a stale copy
+    ver = hashlib.sha1(open(os.path.join(HERE, 'chart.js'), 'rb').read()).hexdigest()[:8]
     upd = f"<time class=\"upd\" datetime=\"{esc(fc['updated'])}\">{esc(fc['updated'].replace('T', ' '))}</time>"
     resorts = []
     for p in places:
@@ -109,7 +111,7 @@ Temperatures are °F at the forecast point's elevation, from 6-hourly model valu
 Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.
 Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
 <p class="near">More in <a href="../state/{p["st"].lower()}.html">{esc(st)}</a>: {nl}</p>
-<script src="../chart.js"></script><script>ppHourly(document.getElementById('hourly'),'../hourly/{p["id"]}.json')</script>'''
+<script src="../chart.js?v={ver}"></script><script>ppHourly(document.getElementById('hourly'),'../hourly/{p["id"]}.json')</script>'''
         open(os.path.join(OUT, 'snow', p['id'] + '.html'), 'w').write(shell(title, desc, f'snow/{p["id"]}.html', body, hero=hero))
         urls.append(f'{SITE}/snow/{p["id"]}.html')
     for st, lst in by_state.items():
@@ -132,6 +134,7 @@ Days beyond about 7 are low-skill: use them for trends, not totals. The forecast
     idx = open(os.path.join(HERE, 'index.html')).read()
     idx = idx.replace('<!--RESORT_LINKS-->', f'<nav class="all" aria-label="Ski areas by state"><b>Ski areas by state or province:</b> {links}</nav>')
     idx = idx.replace('https://powpatrol.pages.dev', SITE)
+    idx = idx.replace('src="chart.js"', f'src="chart.js?v={ver}"')
     open(os.path.join(OUT, 'index.html'), 'w').write(idx)
     print('pages:', len(resorts), 'states:', len(by_state))
 

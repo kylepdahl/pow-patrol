@@ -28,6 +28,10 @@ Goal: a free, fast, trustworthy snow forecast site and app with the same kinds o
 ## Needs the owner (don't try to do these)
 Buying a domain, signing up for ad networks or any paid service, legal review, creating accounts or API keys, paying for anything, anything that publishes under the owner's name beyond what's already live.
 
+## Progress
+- 2026-12-11: Resort pages and home-page cards show each day's high/low (°F at the spot's elevation), wind and gusts, snow level and snow ratio (`weather.json`). Next in item 1: 3-day hourly view, then a low/likely/high range, then the days 6–10 fix (pull request, it changes numbers).
+- Suggested next after item 1: start logging every forecast now, so the accuracy page has history to score when we build it.
+
 ## Working agreement
 - Small steps, each deployed and checked on the live site (desktop and phone width).
 - Prefer pull requests for risky changes (new data sources, legal text, anything touching ads, consent or privacy); ship routine UI and forecast improvements directly.

@@ -33,7 +33,7 @@ jobs:
         run: |
           mkdir site
           python build_pages.py
-          cp about.html terms.html privacy.html forecast.json places.json logo.svg icon.png og-image.png site/
+          cp about.html terms.html privacy.html forecast.json weather.json places.json logo.svg icon.png og-image.png site/
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - name: Deploy to Cloudflare Pages

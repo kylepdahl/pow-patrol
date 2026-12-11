@@ -14,6 +14,7 @@ Because the site will carry ads, every data source must allow commercial use. Al
 
 ## How it works
 - `build_forecast.py` downloads only the needed GRIB fields (byte ranges from each file's `.idx`), reads the grid point nearest each place, and writes `forecast.json`: `{updated, nbm_cycle, gfs_cycle, dates[31], p:{id:[tenths of inches]}, m:{id:{d,g}}}`. NBM's own snowfall (weight 3) is blended with ECMWF (weight 1, liquid scaled to NBM); GFS is the fallback and fills past days; days 11+ without NBM are halved (`LONG_RANGE`); an elevation adjustment applies to NBM only. Past days are cached in `analysis.json` (committed by the workflow). A full rebuild without the cache takes about 5 minutes.
+- `build_forecast.py` also writes `weather.json` (not committed): `{updated, dates[16], keys, p:{id:[high_f[], low_f[], wind_mph[], gust_mph[], snow_level_100ft[], snow_ratio[]]}}` per forecast day. Display only, it never changes snow numbers. Gust, snow level and ratio are NBM fields (`GUST`, `SNOWLVL`, `SNOWLR`); if one fails to download the snow fields still go through. The home page loads it only when someone opens "Daily weather"; resort pages embed it.
 - `build_places.py` makes `places.json` (about 560 ski areas from OSM, 919 SNOTEL stations, a few backcountry zones). Run it rarely: `python build_places.py fetch` then `build`.
 - `build_pages.py` writes one crawlable page per ski area and state, plus `sitemap.xml` and `robots.txt`, into `site/`.
 - `index.html` is the app: search, favorites (localStorage keys `fav`, `sort`, `consent`), cookie consent, `enableAds()` stub. `about/terms/privacy.html` are drafts that need legal review before launch.
@@ -23,7 +24,7 @@ Because the site will carry ads, every data source must allow commercial use. Al
 ```bash
 python3 -m venv .venv && .venv/bin/pip install -r requirements.txt
 .venv/bin/python build_forecast.py     # needs internet and eccodes; takes a few minutes
-mkdir -p site && .venv/bin/python build_pages.py && cp about.html terms.html privacy.html forecast.json places.json logo.svg icon.png og-image.png site/
+mkdir -p site && .venv/bin/python build_pages.py && cp about.html terms.html privacy.html forecast.json weather.json places.json logo.svg icon.png og-image.png site/
 python3 -m http.server 8000 --directory site
 ```
 

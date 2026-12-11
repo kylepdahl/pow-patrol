@@ -17,7 +17,9 @@ esc = html.escape
 CSS = ('body{font:16px/1.55 system-ui,-apple-system,sans-serif;margin:0;color:#14213a;background:#f1f5fb}'
        'main{max-width:760px;margin:0 auto;padding:20px 16px}a{color:#2f6df6}h1{letter-spacing:-.5px;margin:.2em 0}'
        'table{border-collapse:collapse;width:100%;font-size:15px}th,td{padding:6px 8px;border-bottom:1px solid #e1e8f3;text-align:right}'
-       'th:first-child,td:first-child{text-align:left}.s{font-weight:700}.mut{color:#5d6b85;font-size:13px}.near a{display:inline-block;margin:0 10px 6px 0}'
+       'th:first-child,td:first-child{text-align:left;white-space:nowrap}.tw{overflow-x:auto}td{white-space:nowrap}'
+       '@media(max-width:480px){table{font-size:13px}th,td{padding:5px 4px}}'
+       '.s{font-weight:700}.mut{color:#5d6b85;font-size:13px}.near a{display:inline-block;margin:0 10px 6px 0}'
        '.btn{display:inline-block;background:#2f6df6;color:#fff;border-radius:999px;padding:8px 16px;text-decoration:none;font-weight:600}'
        '@media(prefers-color-scheme:dark){body{background:#0c1426;color:#e9eefb}th,td{border-color:#233253}a{color:#6d9bff}.mut{color:#93a3c2}}')
 
@@ -44,6 +46,8 @@ def main():
     places = json.load(open(os.path.join(HERE, 'places.json')))['places']
     dates = fc['dates']
     ti = 15
+    wpath = os.path.join(HERE, 'weather.json')
+    wx = json.load(open(wpath)) if os.path.exists(wpath) else None   # daily weather; pages still build without it
     os.makedirs(os.path.join(OUT, 'snow'), exist_ok=True)
     os.makedirs(os.path.join(OUT, 'state'), exist_ok=True)
     upd = fc['updated'].replace('T', ' ')
@@ -64,15 +68,17 @@ def main():
         st = NAMES.get(p['st'], p['st'])
         title = f'{p["n"]} Snow Forecast: 15-Day Snowfall | Pow Patrol'
         desc = f'Free 15-day snow forecast for {p["n"]}, {st}: about {n5}" in the next 5 days and {n15}" over 15 days. Updated several times a day from NOAA models.'
-        rows = ''.join('<tr><td>%s</td><td class="s">%s</td></tr>' % (wk(dates[ti + i]), '–' if days[i] is None else '%.1f"' % days[i]) for i in range(15) if ti + i < len(dates))
+        rows = ''.join(day_row(dates[ti + i], days[i], wx_day(wx, p['id'], dates[ti + i])) for i in range(15) if ti + i < len(dates))
         near = sorted([(q, w) for q, w in by_state_all(resorts, p['st']) if q['id'] != p['id']], key=lambda t: (t[0]['la'] - p['la']) ** 2 + (t[0]['lo'] - p['lo']) ** 2)[:8]
         nl = ''.join(f'<a href="{q["id"]}.html">{esc(q["n"])}</a>' for q, _ in near)
         elev = f'{p["e"]:,} ft ' if p['e'] else ''
         body = f'''<h1>{esc(p["n"])} snow forecast</h1>
 <p>{esc(p["n"])} ({elev}forecast point, {esc(st)}) is forecast to get about <b>{n5}"</b> of snow in the next 5 days, <b>{n10}"</b> over 10 days and <b>{n15}"</b> over 15 days. The biggest day is {wk(dates[ti + k])} at {days[k] or 0:.1f}".</p>
 <p><a class="btn" href="../?add={p["id"]}">+ Add to my places</a></p>
-<table><tr><th>Day</th><th>Snow</th></tr>{rows}</table>
-<p class="mut">Inches of snow per day, converted from model liquid precipitation with a temperature-based snow ratio. Updated {upd} UTC.
+<div class="tw"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>{rows}</table></div>
+<p class="mut">Snow is inches per day, converted from model liquid precipitation with a temperature-based snow ratio. Ratio is inches of snow per inch of water (higher is lighter, drier snow).
+Temperatures are °F at the forecast point's elevation, from 6-hourly model values, so highs and lows are approximate. Wind is the strongest 10 m wind in mph, with gusts in brackets.
+Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out. Updated {upd} UTC.
 Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p>
 <p class="near">More in <a href="../state/{p["st"].lower()}.html">{esc(st)}</a>: {nl}</p>'''
         open(os.path.join(OUT, 'snow', p['id'] + '.html'), 'w').write(shell(title, desc, f'snow/{p["id"]}.html', body))
@@ -98,6 +104,24 @@ Days beyond about 7 are low-skill: use them for trends, not totals. The forecast
     idx = idx.replace('https://powpatrol.pages.dev', SITE)
     open(os.path.join(OUT, 'index.html'), 'w').write(idx)
     print('pages:', len(resorts), 'states:', len(by_state))
+
+
+def wx_day(wx, pid, d):
+    """(high, low, wind, gust, snow level in 100s of ft, ratio) for one place and day, or None."""
+    if not wx or pid not in wx['p'] or d not in wx['dates']:
+        return None
+    k = wx['dates'].index(d)
+    return [col[k] for col in wx['p'][pid]]
+
+
+def day_row(d, snow, w):
+    dash = '–'
+    hi, lo, wind, gust, sl, r = w if w else [None] * 6
+    temp = dash if hi is None or lo is None else f'{hi}° / {lo}°'
+    wtxt = dash if wind is None else f'{wind}' + (f' ({gust})' if gust is not None else '')
+    return ('<tr><td>%s</td><td class="s">%s</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
+        wk(d), dash if snow is None else '%.1f"' % snow, dash if r is None else f'{r}:1', temp, wtxt,
+        dash if sl is None else f"{sl * 100:,} ft"))
 
 
 def by_state_all(resorts, st):

@@ -84,6 +84,8 @@ def fetch_fields(url, want):
         end = rows[i + 1][0] - 1 if i + 1 < len(rows) else ''
         r = get(url, headers={'Range': f'bytes={off}-{end}'})
         if r is None:
+            if key in EXTRA:       # a missing weather extra must never cost us the snow fields
+                continue
             return None
         out[key] = r.content
     return out
@@ -137,6 +139,13 @@ def want_nbm(p):
         return 'tmp'
     if p[3] == 'WIND' and p[4] == '10 m above ground' and p[6] == '':
         return 'wind'
+    # extras for the daily weather table (not used for snow amounts)
+    if p[3] == 'GUST' and p[4] == '10 m above ground' and p[6] == '':
+        return 'gust'
+    if p[3] == 'SNOWLVL' and p[6] == '':
+        return 'snowlvl'
+    if p[3] == 'SNOWLR' and p[4] == 'surface' and p[6] == '':
+        return 'slr'
     return None
 
 
@@ -166,12 +175,21 @@ def decode(grid, blobs, kind):
     return apcp, tmp, wind
 
 
+def decode_extra(grid, blobs):
+    """NBM extras for the daily weather table: gust (m/s), snow level (m above sea level), snow-to-liquid ratio."""
+    return {k: grid.read(blobs[k]) for k in ('gust', 'snowlvl', 'slr') if k in blobs}
+
+
 NEED = {'nbm': {'apcp', 'tmp', 'wind'}, 'gfs': {'apcp', 'tmp', 'u', 'v'}}
 
 
-def fetch_blobs(urlfmt, kind, cycle, f):
+EXTRA = {'gust', 'snowlvl', 'slr'}
+
+
+def fetch_blobs(urlfmt, kind, cycle, f, extras=True):
     url = urlfmt.format(d=cycle.strftime('%Y%m%d'), h=cycle.hour, f=f)
-    blobs = fetch_fields(url, want_nbm if kind == 'nbm' else want_gfs)
+    want = want_gfs if kind != 'nbm' else want_nbm if extras else (lambda p: None if want_nbm(p) in EXTRA else want_nbm(p))
+    blobs = fetch_fields(url, want)
     return blobs if blobs and NEED[kind] <= set(blobs) else None
 
 
@@ -185,15 +203,19 @@ def latest_cycle(urlfmt, maxf, now):
     raise SystemExit('no complete cycle found for ' + urlfmt)
 
 
-def model_series(urlfmt, kind, cycle, maxf, grid, workers=8):
-    """valid_end -> decoded arrays, for one model run, 6-hourly."""
+def model_series(urlfmt, kind, cycle, maxf, grid, workers=8, extra=None):
+    """valid_end -> decoded arrays, for one model run, 6-hourly. If `extra` is a dict, NBM extras are put in it by valid time."""
     fh = list(range(6, maxf + 1, 6))
     first = fetch_blobs(urlfmt, kind, cycle, fh[0])
     res = {fh[0]: decode(grid, first, kind)}          # first one sets up the grid index
+    if extra is not None:
+        extra[cycle + timedelta(hours=fh[0])] = decode_extra(grid, first)
     with ThreadPoolExecutor(workers) as ex:
         for f, blobs in zip(fh[1:], ex.map(lambda f: fetch_blobs(urlfmt, kind, cycle, f), fh[1:])):
             if blobs:
                 res[f] = decode(grid, blobs, kind)
+                if extra is not None:
+                    extra[cycle + timedelta(hours=f)] = decode_extra(grid, blobs)
             else:
                 print(f'  missing {kind} f{f:03d}', file=sys.stderr)
     return {cycle + timedelta(hours=f): v for f, v in sorted(res.items())}
@@ -335,7 +357,8 @@ def main():
     pts = [{'la': p['la'], 'lo': p['lo']} for p in places]
     nbm_grid, gfs_grid = Grid(pts), Grid(pts)
 
-    nbm = model_series(NBM, 'nbm', nbm_c, NBM_MAX, nbm_grid)
+    nbm_extra = {}
+    nbm = model_series(NBM, 'nbm', nbm_c, NBM_MAX, nbm_grid, extra=nbm_extra)
     gfs = model_series(GFS, 'gfs', gfs_c, GFS_MAX, gfs_grid)
     ecm_c = latest_ecm_cycle(now)
     ecm_grid = Grid(pts)
@@ -409,7 +432,7 @@ def main():
     print('analysis cycles to fetch:', len(want))
 
     def past_one(c):
-        bn = fetch_blobs(NBM, 'nbm', c, 6)
+        bn = fetch_blobs(NBM, 'nbm', c, 6, extras=False)   # past days need no weather extras
         bg = fetch_blobs(GFS, 'gfs', c, 6)
         return c, bn, bg
     with ThreadPoolExecutor(6) as ex:
@@ -503,6 +526,88 @@ def main():
            'm': snotel_measured(places, dates)}
     json.dump(out, open(os.path.join(HERE, 'forecast.json'), 'w'), separators=(',', ':'))
     print('wrote forecast.json', len(out_places), 'places', os.path.getsize(os.path.join(HERE, 'forecast.json')) // 1024, 'KB')
+
+    write_weather(places, now, nbm_c, dates[15:], nbm, gfs, ecm, nbm_extra, nbm_ok,
+                  {'nbm': dT(nbm_h), 'ecm': dT(ecm_h), 'gfs': dT(gfs_h)})
+
+
+def write_weather(places, now, nbm_c, fdates, nbm, gfs, ecm, nbm_extra, nbm_ok, dT):
+    """weather.json: daily high/low temperature, wind, gust, snow level and snow ratio for each forecast day.
+
+    Display only: nothing here changes the snow amounts in forecast.json. Same sources and licenses as above
+    (NBM and GFS public domain, ECMWF open data CC BY 4.0). Days 1-11 come from the NBM where it covers the place,
+    later days from ECMWF (GFS if ECMWF is missing). Temperatures from every model are shifted to the place's
+    elevation at 6.5 C/km, since people want the temperature at the lifts, not at the smoothed model cell.
+    Highs and lows come from 6-hourly values, so they are approximate. Snow level and ratio are NBM only and are
+    averaged over the hours with precipitation, weighted by the amount; days with almost none get no value."""
+    n, nd = len(places), len(fdates)
+    fi = {d: i for i, d in enumerate(fdates)}
+    hi, lo, wmax, gmax = (np.full((n, nd), np.nan) for _ in range(4))
+    cnt = np.zeros((n, nd))
+    slw, sls, rw, rs = (np.zeros((n, nd)) for _ in range(4))
+    tzs = [p['tz'] for p in places]
+    cache = {}
+
+    def day_index(end):
+        ks = []
+        for tz in tzs:
+            key = (tz, end)
+            if key not in cache:
+                cache[key] = fi.get(end.astimezone(ZoneInfo(tz)).date().isoformat(), -1)
+            ks.append(cache[key])
+        return np.array(ks)
+
+    for end in sorted(set(nbm) | set(ecm) | set(gfs)):
+        if end <= nbm_c or end < now:
+            continue
+        t = w = None
+        for src, series in (('gfs', gfs), ('ecm', ecm), ('nbm', nbm)):   # later sources win where they have data
+            if end not in series:
+                continue
+            tt, ww = series[end][1] + dT[src], series[end][2]
+            ok = ~np.isnan(tt) & (nbm_ok if src == 'nbm' else True)
+            t = np.where(ok, tt, np.nan if t is None else t)
+            w = np.where(ok, ww, np.nan if w is None else w)
+        if t is None:
+            continue
+        ks = day_index(end)
+        rows = np.where(ks >= 0)[0]
+        if not len(rows):
+            continue
+        cols = ks[rows]
+        tf, mph = t[rows] * 9 / 5 + 32, w[rows] * 2.237
+        hi[rows, cols] = np.fmax(hi[rows, cols], tf)
+        lo[rows, cols] = np.fmin(lo[rows, cols], tf)
+        cnt[rows, cols] += ~np.isnan(tf)
+        wmax[rows, cols] = np.fmax(wmax[rows, cols], mph)
+        ex = nbm_extra.get(end)
+        if ex and end in nbm:
+            use = nbm_ok[rows]
+            if 'gust' in ex:
+                g = np.where(use, ex['gust'][rows] * 2.237, np.nan)
+                gmax[rows, cols] = np.fmax(gmax[rows, cols], g)
+            mm = np.where(use, np.nan_to_num(nbm[end][0][rows]), 0.0)   # 6-hour liquid ending at this time
+            for key, wsum, vsum in (('snowlvl', slw, sls), ('slr', rw, rs)):
+                if key in ex:
+                    v = ex[key][rows]
+                    good = (mm > 0) & ~np.isnan(v) & (v >= 0)
+                    wsum[rows, cols] += np.where(good, mm, 0.0)
+                    vsum[rows, cols] += np.where(good, mm * np.nan_to_num(v), 0.0)
+    with np.errstate(all='ignore'):
+        sl = np.where(slw >= 1.0, sls / slw / 0.3048 / 100, np.nan)   # hundreds of feet
+        r = np.where(rw >= 1.0, rs / rw, np.nan)
+    hi[cnt < 2] = np.nan     # one reading (late today, or the last day) is not a high and a low
+    lo[cnt < 2] = np.nan
+
+    def ints(a):
+        return [None if np.isnan(x) else int(round(x)) for x in a]
+    out = {'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'dates': fdates,
+           'keys': ['high_f', 'low_f', 'wind_mph', 'gust_mph', 'snow_level_100ft', 'snow_ratio'],
+           'p': {p['id']: [ints(hi[i]), ints(lo[i]), ints(wmax[i]), ints(gmax[i]), ints(sl[i]), ints(r[i])]
+                 for i, p in enumerate(places)}}
+    path = os.path.join(HERE, 'weather.json')
+    json.dump(out, open(path, 'w'), separators=(',', ':'))
+    print('wrote weather.json', os.path.getsize(path) // 1024, 'KB')
 
 
 if __name__ == '__main__':

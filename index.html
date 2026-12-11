@@ -40,7 +40,7 @@ select{font:15px system-ui;padding:8px 12px;border-radius:10px;border:1px solid 
 .h1{background:var(--h1);color:var(--h1t)}.h2{background:var(--h2);color:var(--h2t)}.h3{background:var(--h3);color:var(--h3t)}.h4{background:var(--h4);color:var(--h4t)}.h5{background:var(--h5);color:var(--h5t)}
 .cell.today{outline:2px solid var(--brand);outline-offset:1px}
 details{margin-top:12px;border-top:1px solid var(--line);padding-top:8px}summary{cursor:pointer;color:var(--brand);font-size:14px}
-.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}.avg{font-weight:700}
+.tablewrap{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th:first-child,td:first-child{text-align:left}.avg{font-weight:700}
 .ad{margin:0 0 12px;min-height:100px;border:1px dashed var(--line);border-radius:12px;display:grid;place-items:center;color:var(--mute);font-size:12px}
 footer{max-width:980px;margin:18px auto;padding:0 14px;color:var(--mute);font-size:12px}
 @media(max-width:700px){.groups{grid-template-columns:1fr;gap:10px}h1{font-size:23px}.big strong{font-size:26px}.cell b{font-size:16px}.cell{padding:6px 0 4px}}
@@ -126,10 +126,23 @@ function card(p){
 <div class="big"><span>Next 5 days</span><strong>${inch(c.n5)}</strong>${c.peak>=8?'<em>Powder alert</em>':''}</div><button class="x" data-rm="${p.id}" title="Remove" aria-label="Remove ${esc(p.n)}">×</button></div>
 <div class="facts"><span>Yesterday <b>${inch(past[14])}</b></span><span>Past 5 days <b>${inch(sum(past.slice(10)))}</b></span><span>Past 15 days <b>${inch(sum(past))}</b></span>${depth}</div>
 ${groups(fcDays,c.fc,['Days 1–5','Days 6–10','Days 11–15'],today)}
+<details data-wx="${p.id}"><summary>Daily weather</summary><div class="wx"><small>Loading…</small></div></details>
 <details><summary>Past 15 days</summary><p><small>${note}</small></p>
 ${groups(pastDays,past,['11–15 days ago','6–10 days ago','1–5 days ago'],today)}
 ${m?`<p><small>Model estimate for the same days</small></p>${groups(pastDays,modelPast,['11–15 days ago','6–10 days ago','1–5 days ago'],today)}`:''}</details></section>`};
 }
+// ---- daily weather (weather.json), loaded only when someone opens "Daily weather" ----
+let W=null;
+const loadW=()=>W||(W=fetch('weather.json',{cache:'no-cache'}).then(r=>r.json()));
+function wxTable(id,w){
+  const a=w.p[id],s=series(id);if(!a)return '<small>No weather data for this place yet.</small>';
+  const d='–',rows=w.dates.slice(0,15).map((t,k)=>{const [hi,lo,wi,gu,sl,r]=a.map(c=>c[k]),sn=s?s[F.dates.indexOf(t)]:null;
+    return `<tr><td>${dayLabel(t)}</td><td class="avg">${sn==null?d:sn.toFixed(1)+'"'}</td><td>${r==null?d:r+':1'}</td><td>${hi==null||lo==null?d:hi+'° / '+lo+'°'}</td><td>${wi==null?d:wi+(gu==null?'':' ('+gu+')')}</td><td>${sl==null?d:(sl*100).toLocaleString()+' ft'}</td></tr>`}).join('');
+  return `<div class="tablewrap"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>${rows}</table></div>
+<p><small>°F at this spot's elevation, from 6-hourly model values. Wind is the strongest 10 m wind in mph, gusts in brackets. Ratio is inches of snow per inch of water (higher is lighter snow). Snow level is where rain turns to snow while it's precipitating. Ratio, gusts and snow level run about 10 days out.</small></p>`;
+}
+document.addEventListener('toggle',e=>{const el=e.target;if(!el.open||!el.dataset||!el.dataset.wx||el.dataset.done)return;
+  loadW().then(w=>{el.querySelector('.wx').innerHTML=wxTable(el.dataset.wx,w);el.dataset.done=1}).catch(()=>{W=null;el.querySelector('.wx').innerHTML='<small>Weather details are unavailable right now.</small>'})},true);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ---- favorites ----

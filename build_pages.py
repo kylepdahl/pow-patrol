@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Generate crawlable static pages (one per ski area, one per state/province), sitemap.xml and robots.txt."""
 import hashlib, html, json, os
-from datetime import date
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 SITE = os.environ.get('SITE_URL', 'https://powpatrol.pages.dev').rstrip('/')
@@ -37,6 +38,10 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.hk{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:8px 0 0}.hk b{color:var(--ink)}'
        '.hk i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}.ks{background:var(--h3)}.kt{background:#f59e0b;height:3px!important;vertical-align:3px!important}'
        '.ht .dr th{text-align:left;background:var(--h0);font-size:12px;color:var(--ink)}.sv{font-weight:700}'
+       '.rr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.rr:last-of-type{border-bottom:0}'
+       '.rw{font-size:13px;color:var(--mute)}.rv{font-weight:700;text-align:right}.rv small{font-weight:400}'
+       '.rg{grid-column:1/3;position:relative;height:12px;border-radius:6px;background:var(--h0)}.rg i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--h1)}'
+       '.rg b{position:absolute;top:-3px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--h3)}'
        '.mut{color:var(--mute);font-size:13px}.near a{display:inline-block;margin:0 12px 6px 0}footer{color:var(--mute);font-size:13px;padding:6px 0 30px}'
        '@media(max-width:560px){h1{font-size:25px}.stat b{font-size:22px}.stat{padding:8px 10px}table{font-size:13px}th,td{padding:6px 4px}}')
 
@@ -71,6 +76,8 @@ def main():
     ti = 15
     wpath = os.path.join(HERE, 'weather.json')
     wx = json.load(open(wpath)) if os.path.exists(wpath) else None   # daily weather; pages still build without it
+    rpath = os.path.join(HERE, 'ranges.json')
+    rg = json.load(open(rpath)) if os.path.exists(rpath) else None   # low/likely/high; pages still build without it
     os.makedirs(os.path.join(OUT, 'snow'), exist_ok=True)
     os.makedirs(os.path.join(OUT, 'state'), exist_ok=True)
     # shown in UTC for crawlers; the footer script rewrites it in the visitor's own time zone
@@ -103,6 +110,7 @@ def main():
 <div class="stats"><div class="stat"><span>Next 5 days</span><b>{n5}"</b></div><div class="stat"><span>Next 10 days</span><b>{n10}"</b></div><div class="stat"><span>Next 15 days</span><b>{n15}"</b></div></div>
 <a class="btn" href="../?add={p["id"]}">+ Add to my places</a>'''
         body = f'''<p>{esc(p["n"])} is forecast to get about <b>{n5}"</b> of snow in the next 5 days and <b>{n15}"</b> over 15 days. The biggest day is {wk(dates[ti + k])} at {days[k] or 0:.1f}".</p>
+{range_card(rg, p)}
 <section class="card"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
 <section class="card"><h2>15-day forecast</h2><p class="lead">Snow, snow quality and weather for each day.</p>
 <div class="tw"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>{rows}</table></div>
@@ -137,6 +145,45 @@ Days beyond about 7 are low-skill: use them for trends, not totals. The forecast
     idx = idx.replace('src="chart.js"', f'src="chart.js?v={ver}"')
     open(os.path.join(OUT, 'index.html'), 'w').write(idx)
     print('pages:', len(resorts), 'states:', len(by_state))
+
+
+def inch(x):
+    return '0' if x < 0.5 else f'{x:.0f}' if x >= 1.5 or round(x) == x else f'{x:.1f}'
+
+
+def clock(t):
+    h = t.hour % 12 or 12
+    return 'midnight' if t.hour == 0 and not t.minute else 'noon' if t.hour == 12 and not t.minute else f"{h} {'AM' if t.hour < 12 else 'PM'}"
+
+
+def range_card(rg, p):
+    """'How much could fall' card: low / likely / high for the 72-hour windows in ranges.json, or ''."""
+    rows = (rg or {}).get('p', {}).get(p['id'])
+    if not rows:
+        return ''
+    tz = ZoneInfo(p['tz'])
+    when = lambda s: datetime.strptime(s, '%Y-%m-%dT%HZ').replace(tzinfo=timezone.utc).astimezone(tz)
+    top = max([v[2] / 10 for v in rows if v] + [1.0])
+    out = ''
+    for win, v in zip(rg['windows'], rows):
+        if not v:
+            continue
+        lo, md, hi = (x / 10 for x in v)
+        a, b = when(win['start']), when(win['end'])
+        label = f"{a:%a} {clock(a)} to {b:%a} {clock(b)}"
+        if hi < 0.5:
+            val = 'No snow expected'
+        else:
+            val = f'{inch(lo)}–{inch(hi)}" <small>likely {inch(md)}"</small>'
+        pct = lambda x: round(100 * x / top, 1)
+        out += (f'<div class="rr"><span class="rw">{label}</span><span class="rv">{val}</span>'
+                f'<div class="rg" aria-hidden="true"><i style="left:{pct(lo)}%;width:{max(pct(hi) - pct(lo), 1)}%"></i><b style="left:{pct(md)}%"></b></div></div>')
+    if not out:
+        return ''
+    return (f'<section class="card"><h2>How much could fall</h2><p class="lead">A low, likely and high total for the next few days.</p>{out}'
+            '<p class="mut">There’s roughly a 1 in 10 chance of less snow than the low, and a 1 in 10 chance of more than the high. '
+            'The spread comes from the range of outcomes in NOAA’s National Blend of Models; the likely number is our forecast. '
+            'Times are local to this spot. Not an avalanche forecast.</p></section>')
 
 
 def wx_day(wx, pid, d):

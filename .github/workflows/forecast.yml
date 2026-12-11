@@ -28,7 +28,7 @@ jobs:
         run: |
           git config user.name github-actions; git config user.email actions@github.com
           git add analysis.json
-          git diff --cached --quiet || (git commit -m "Update analysis cache" && git pull --rebase -q && git push)
+          git diff --cached --quiet || (git commit -m "Update analysis cache" && git pull --rebase --autostash -q && git push)
       - name: Build site
         run: |
           mkdir site

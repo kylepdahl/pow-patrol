@@ -46,8 +46,8 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.sng{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.sng div{background:var(--h0);border-radius:10px;padding:6px 8px}.sng span{display:block;font-size:11px;color:var(--mute);line-height:1.2}.sng b{font-size:18px}'
        '.sc{margin:8px 0 2px}.sc svg{display:block;width:100%;height:auto}.sca{fill:var(--h1)}.scl{fill:none;stroke:var(--h3);stroke-width:2}'
        '@media(max-width:560px){.sng{grid-template-columns:repeat(2,1fr)}}'
-       '.regs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;margin:0 0 10px}.regs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px system-ui,sans-serif;cursor:pointer}'
-       '.regs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}'
+       '.regs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.regs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px system-ui,sans-serif;cursor:pointer}'
+       '@media(max-width:560px){.regs button{padding:5px 10px;font-size:13px}}.regs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}'
        '.mapbox{aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:1px solid var(--line);touch-action:manipulation}.mapbox svg{display:block;width:100%;height:100%;cursor:crosshair}'
        '.sea{fill:#dfe7f2}.land{fill:#fff;stroke:none}.bd{fill:none;stroke:#9aa9c2;stroke-width:.8}.dot{stroke:#14213a;stroke-width:1;vector-effect:non-scaling-stroke}.dz{fill:#fff;stroke:#7b89a3;stroke-width:1;vector-effect:non-scaling-stroke}.sel{fill:none;stroke:#f59e0b;stroke-width:2.5}'
        '@media(prefers-color-scheme:dark){.sea{fill:#0a1222}.land{fill:#1b2945}.bd{stroke:#3c4f78}.dot{stroke:#e9eefb}.dz{fill:#1b2945;stroke:#93a3c2}}'
@@ -252,7 +252,7 @@ sel.setAttribute('cx',d[3]);sel.setAttribute('cy',d[4]);sel.setAttribute('r',box
 pick.innerHTML=`<span><b>${{esc(d[1])}}</b>, ${{esc(S[d[2]]||d[2])}} · <b>${{d[5]}}"</b> next 5 days</span><a href="snow/${{d[0]}}.html">Forecast →</a>`}}
 document.querySelectorAll('.regs button').forEach(b=>b.onclick=()=>view(+b.dataset.r));
 svg.addEventListener('click',e=>{{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());
-let best=null,bd=(box[2]/12)**2;for(const d of D){{const k=(d[3]-q.x)**2+(d[4]-q.y)**2;if(k<bd){{bd=k;best=d}}}}show(best)}});
+let best=null,bd=(box[2]/8)**2;for(const d of D){{const k=(d[3]-q.x)**2+(d[4]-q.y)**2;if(k<bd){{bd=k;best=d}}}}show(best)}});
 const h=decodeURIComponent(location.hash.slice(1)),d=D.find(x=>x[0]===h);
 if(d){{let i=R.findIndex((r,k)=>k>0&&r[2].includes(d[2]));if(i<0)i=R[0][2].includes(d[2])?0:R.length-1;view(i,true);show(d)}}else view(0)}})()</script>'''
     title = 'Snow Map: 5-Day Snowfall Forecast for US Ski Areas | Pow Patrol'

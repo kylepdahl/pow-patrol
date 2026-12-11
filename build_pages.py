@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate crawlable static pages (one per ski area, one per state/province), sitemap.xml and robots.txt."""
-import hashlib, html, json, os
-from datetime import date, datetime, timezone
+import hashlib, html, json, math, os
+from datetime import date, datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -42,6 +42,10 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.rw{font-size:13px;color:var(--mute)}.rv{font-weight:700;text-align:right}.rv small{font-weight:400}'
        '.rg{grid-column:1/3;position:relative;height:12px;border-radius:6px;background:var(--h0)}.rg i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--h1)}'
        '.rg b{position:absolute;top:-3px;width:4px;height:18px;margin-left:-2px;border-radius:2px;background:var(--h3)}'
+       '.sn{padding:10px 0;border-bottom:1px solid var(--line)}.sn:last-of-type{border-bottom:0}.snh{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.snh small{white-space:nowrap}'
+       '.sng{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.sng div{background:var(--h0);border-radius:10px;padding:6px 8px}.sng span{display:block;font-size:11px;color:var(--mute);line-height:1.2}.sng b{font-size:18px}'
+       '.sc{margin:8px 0 2px}.sc svg{display:block;width:100%;height:auto}.sca{fill:var(--h1)}.scl{fill:none;stroke:var(--h3);stroke-width:2}'
+       '@media(max-width:560px){.sng{grid-template-columns:repeat(2,1fr)}}'
        '.mut{color:var(--mute);font-size:13px}.near a{display:inline-block;margin:0 12px 6px 0}footer{color:var(--mute);font-size:13px;padding:6px 0 30px}'
        '@media(max-width:560px){h1{font-size:25px}.stat b{font-size:22px}.stat{padding:8px 10px}table{font-size:13px}th,td{padding:6px 4px}}')
 
@@ -78,6 +82,10 @@ def main():
     wx = json.load(open(wpath)) if os.path.exists(wpath) else None   # daily weather; pages still build without it
     rpath = os.path.join(HERE, 'ranges.json')
     rg = json.load(open(rpath)) if os.path.exists(rpath) else None   # low/likely/high; pages still build without it
+    spath = os.path.join(HERE, 'snotel.json')
+    sn = json.load(open(spath)) if os.path.exists(spath) else None   # SNOTEL season history; pages still build without it
+    fresh = (date.today() - timedelta(days=3)).isoformat()   # skip stations that stopped reporting
+    stations = [p for p in places if p['k'] == 's' and sn and (sn['s'].get(p['id']) or {}).get('dt', '') >= fresh]
     os.makedirs(os.path.join(OUT, 'snow'), exist_ok=True)
     os.makedirs(os.path.join(OUT, 'state'), exist_ok=True)
     # shown in UTC for crawlers; the footer script rewrites it in the visitor's own time zone
@@ -111,6 +119,7 @@ def main():
 <a class="btn" href="../?add={p["id"]}">+ Add to my places</a>'''
         body = f'''<p>{esc(p["n"])} is forecast to get about <b>{n5}"</b> of snow in the next 5 days and <b>{n15}"</b> over 15 days. The biggest day is {wk(dates[ti + k])} at {days[k] or 0:.1f}".</p>
 {range_card(rg, p)}
+{snow_card(sn, stations, p)}
 <section class="card"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
 <section class="card"><h2>15-day forecast</h2><p class="lead">Snow, snow quality and weather for each day.</p>
 <div class="tw"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>{rows}</table></div>
@@ -184,6 +193,73 @@ def range_card(rg, p):
             '<p class="mut">There’s roughly a 1 in 10 chance of less snow than the low, and a 1 in 10 chance of more than the high. '
             'The spread comes from the range of outcomes in NOAA’s National Blend of Models; the likely number is our forecast. '
             'Times are local to this spot. Not an avalanche forecast.</p></section>')
+
+
+def miles(a, b):
+    """Great-circle distance in miles between two places."""
+    la1, la2 = math.radians(a['la']), math.radians(b['la'])
+    h = math.sin((la2 - la1) / 2) ** 2 + math.cos(la1) * math.cos(la2) * math.sin(math.radians(b['lo'] - a['lo']) / 2) ** 2
+    return 3958.8 * 2 * math.asin(math.sqrt(h))
+
+
+def season_chart(d, start):
+    """Small SVG area chart of snow depth since the season start; '' if there's too little data."""
+    pts = [(i, v) for i, v in enumerate(d) if v is not None]
+    if len(pts) < 5 or max(v for _, v in pts) < 1:
+        return ''
+    W, H, L, B = 600, 120, 30, 18
+    n = max(len(d) - 1, 1)
+    top = max(12, math.ceil(max(v for _, v in pts) / 12) * 12)
+    x = lambda i: L + (W - L - 4) * i / n
+    y = lambda v: 6 + (H - B - 6) * (1 - v / top)
+    line = ' '.join(f'{x(i):.1f},{y(v):.1f}' for i, v in pts)
+    area = f'{x(pts[0][0]):.1f},{y(0):.1f} {line} {x(pts[-1][0]):.1f},{y(0):.1f}'
+    grid = ''.join(f'<line class="gl" x1="{L}" x2="{W - 4}" y1="{y(t):.1f}" y2="{y(t):.1f}"/><text class="ax" x="{L - 4}" y="{y(t) + 4:.1f}" text-anchor="end">{t}"</text>' for t in (0, top // 2, top))
+    s0 = date.fromisoformat(start)
+    months = ''
+    for k in range(0, 8):
+        m = date(s0.year + (s0.month + k - 1) // 12, (s0.month + k - 1) % 12 + 1, 1)
+        i = (m - s0).days
+        if i > n:
+            break
+        months += f'<text class="ax" x="{x(i):.1f}" y="{H - 4}">{m:%b}</text>'
+    return (f'<div class="sc"><svg viewBox="0 0 {W} {H}" role="img" aria-label="Snow depth since {s0:%B %-d}">{grid}'
+            f'<polygon class="sca" points="{area}"/><polyline class="scl" points="{line}"/>{months}</svg></div>')
+
+
+def snow_card(sn, stations, p, radius=25, most=3):
+    """'Measured snow nearby': up to `most` SNOTEL stations within `radius` miles, or ''."""
+    if not sn or not stations:
+        return ''
+    near = sorted((miles(p, q), q) for q in stations)
+    near = [(m, q) for m, q in near if m <= radius][:most]
+    if not near:
+        return ''
+    out, chart = '', ''
+    for m, q in near:
+        r = sn['s'][q['id']]
+        d, w = r.get('d') or [], r.get('w') or []
+        dn = d[-1] if d else None
+        ch = lambda k: None if len(d) <= k or dn is None or d[-1 - k] is None else dn - d[-1 - k]
+        gains = sum(max(0.0, b - a) for a, b in zip(d, d[1:]) if a is not None and b is not None)
+        wn, wm = (w[-1] if w else None), r.get('wm')
+        pct = f'{round(100 * wn / wm)}%' if wn is not None and wm else '–'
+        c72 = ch(3)
+        fmt = lambda v: '–' if v is None else f'{v:+.0f}"' if v else '0"'
+        when = date.fromisoformat(r['dt']).strftime('%b %-d') if r.get('dt') else ''
+        out += (f'<div class="sn"><div class="snh"><b>{esc(q["n"])}</b><small>{q["e"]:,} ft · {m:.0f} mi away</small></div>'
+                f'<div class="sng"><div><span>Snow depth</span><b>{"–" if dn is None else f"{dn:.0f}"}"</b></div>'
+                f'<div><span>Change, 3 days</span><b>{fmt(c72)}</b></div>'
+                f'<div><span>Depth gains since Oct 1</span><b>{gains:.0f}"</b></div>'
+                f'<div><span>Water vs. normal</span><b>{pct}</b></div></div>')
+        if not chart:
+            chart = season_chart(d, sn['start'])
+            out += chart
+        out += '</div>'
+    return (f'<section class="card"><h2>Measured snow nearby</h2><p class="lead">Readings from SNOTEL stations (USDA NRCS) as of midnight {when}.</p>{out}'
+            '<p class="mut">Snow depth is measured at the station, which can differ from the slopes. Depth gains since Oct 1 add up the daily increases in depth, '
+            'so they understate true snowfall as snow settles. Water vs. normal compares the snow\'s water content with the station\'s median for this date. '
+            'Not an avalanche forecast.</p></section>')
 
 
 def wx_day(wx, pid, d):

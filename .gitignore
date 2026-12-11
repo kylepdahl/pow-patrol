@@ -8,4 +8,5 @@ nohup.out
 ne_admin1.geojson
 weather.json
 ranges.json
+snotel.json
 hourly/

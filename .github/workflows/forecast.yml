@@ -24,6 +24,8 @@ jobs:
       - run: pip install -r requirements.txt
       - name: Build forecast.json
         run: python build_forecast.py
+      - name: SNOTEL season history
+        run: python snotel_history.py
       - name: Save the day's forecast log
         run: python log_forecast.py
       - name: Save analysis cache and forecast log

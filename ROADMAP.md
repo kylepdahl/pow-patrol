@@ -33,6 +33,7 @@ Buying a domain, signing up for ad networks or any paid service, legal review, c
 - 2026-12-11: 3-day hourly chart (snow bars + temperature line, 3-hour table) on resort pages and home cards. Resort and state pages restyled to match the app (header with 5/10/15-day totals, cards, colored snow amounts); clearer day labels (Thu 10, not T10). Next in item 1: low/likely/high range (NBM publishes snowfall percentiles), then the days 6–10 fix.
 - 2026-12-11: Polish: chart day labels no longer overlap, "updated" time shows in the visitor's own time zone, and chart.js links carry a version so a new chart shows right after deploy.
 - 2026-12-11: Found the cause of the weak spots at Brighton, Deer Valley and Snowbasin: NBM files store every second grid row east-to-west, and we read those rows backwards, so about half of all places got NBM values from a point mirrored across the continent. Fixed in a pull request because it changes many forecasts (Jackson Hole's next 5 days went from 4" to 16" in a test build). The past-days cache is rebuilt once after the fix.
+- 2026-12-11: Added a low, likely and high snowfall range for the next 3 days (resort pages and home cards), from the spread in NOAA's NBM probabilistic run around our own forecast. Waits on the row-order fix, since it reads the same grid.
 - Suggested next after item 1: start logging every forecast now, so the accuracy page has history to score when we build it.
 
 ## Working agreement

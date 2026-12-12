@@ -91,13 +91,19 @@ function ppMap(M) {
     let n = 0;
     for (const d of top) {
       if (n >= maxLab) break;
-      const txt = `${d[1]} ${d[k]}″`, tw = (txt.length * 6.6 + 12) * u, th = 20 * u;
-      const lx = d[3] + 6 * u, ly = d[4] - th - 4 * u;
-      if (!free(lx, ly, tw, th)) continue;
+      const txt = `${d[1]} ${d[k]}″`, th = 20 * u;
+      const t = el('text', {'font-size': fs, 'font-weight': 700, dy: '.35em'});
+      t.textContent = txt;
+      gLab.appendChild(t);
+      const tw = (t.getComputedTextLength() || txt.length * 7.4 * u) + 12 * u;   // real text width, so long names fit their pill
+      gLab.removeChild(t);
+      let lx = d[3] + 6 * u, ly = d[4] - th - 4 * u;
+      if (lx + tw > x0 + v.w - 50 * u) lx = d[3] - 6 * u - tw;   // flip to the left near the right edge (and the zoom buttons)
+      if (ly < y0) ly = d[4] + 4 * u;
+      if (!free(lx, ly, tw, th) && !free(lx = d[3] - 6 * u - tw, ly, tw, th)) continue;
       const c = color(d[k]), g = el('g', {class: 'lab', 'data-i': M.d.indexOf(d)});
       g.appendChild(el('rect', {x: lx, y: ly, width: tw, height: th, rx: 10 * u, fill: c}));
-      const t = el('text', {x: lx + 6 * u, y: ly + th / 2, 'font-size': fs, dy: '.35em', fill: dark(c) ? '#fff' : '#0c1a33'});
-      t.textContent = txt;
+      t.setAttribute('x', lx + 6 * u); t.setAttribute('y', ly + th / 2); t.setAttribute('fill', dark(c) ? '#fff' : '#0c1a33');
       g.appendChild(t); gLab.appendChild(g); n++;
     }
     const zoomed = v.w < 260;

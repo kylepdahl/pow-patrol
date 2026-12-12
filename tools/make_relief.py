@@ -59,12 +59,12 @@ def main():
     for (tx, ty), a in tiles.items():
         m = (TX == tx) & (TY == ty)
         z[m] = a[py[m], px[m]]
-    # hillshade, light from the northwest, 45 degrees up; terrain exaggerated 3x so ranges read at this scale
+    # hillshade, light from the northwest, 45 degrees up; terrain exaggerated 6x so ranges read at this scale
     from scipy.ndimage import gaussian_filter
     land = z > 0
-    zs = gaussian_filter(np.where(land, z, 0), 1.0)         # soften the nearest-pixel sampling
+    zs = gaussian_filter(np.where(land, z, 0), 1.3)         # soften the nearest-pixel sampling
     cell = D * F
-    gy, gx = np.gradient(zs * 8, cell)   # 8x vertical exaggeration: at 2.5 km cells real slopes are too gentle to shade
+    gy, gx = np.gradient(zs * 6, cell)   # 6x vertical exaggeration: at 2.5 km cells real slopes are too gentle to shade
     dzde, dzdn = gx, -gy                                   # image rows run south, so north is minus
     nrm = np.sqrt(dzde ** 2 + dzdn ** 2 + 1)
     az, alt = math.radians(315), math.radians(45)          # light from the northwest, 45 degrees up
@@ -76,8 +76,8 @@ def main():
     hi = np.clip((zs - 800) / 2400, 0, 1)[..., None]         # 0 at 800 m and below, 1 at 3200 m and up
     root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     # two opaque versions, so the page can match the visitor's light or dark setting
-    for name, sea, low, high, k in (('relief.webp', (206, 220, 238), (240, 242, 245), (214, 219, 228), .72),
-                                    ('relief-dark.webp', (9, 16, 31), (30, 43, 70), (48, 62, 92), .65)):
+    for name, sea, low, high, k in (('relief.webp', (206, 220, 238), (240, 242, 245), (206, 212, 224), .62),
+                                    ('relief-dark.webp', (9, 16, 31), (30, 43, 70), (48, 62, 92), .58)):
         base = np.array(low, np.float32) * (1 - hi) + np.array(high, np.float32) * hi
         shade = 1 - k * (1 - np.minimum(m, 1))                 # darken shaded slopes
         lit = 1 + .35 * np.maximum(m - 1, 0) / .25             # brighten lit slopes a little

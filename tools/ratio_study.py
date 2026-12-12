@@ -93,6 +93,35 @@ def fit(days):
     return [[0, CURRENT[0][1]]] + cold + [p for p in CURRENT if p[0] > COLD]
 
 
+def fit_compaction(days, pts):
+    """A once-a-day board loses depth on heavy days as the new snow packs down under itself. Factor on the day's
+    snow (as our curve predicts it from the day's water) = measured / predicted, binned by predicted inches on
+    colder days, never above 1 and never rising with more snow."""
+    c = [x for x in days if x['t'] <= COLD]
+    S = np.array([x['swe'] for x in c]) * curve(pts)(np.array([x['t'] for x in c])); D = np.array([x['dep'] for x in c])
+    out = []
+    for lo, hi in ((6, 9), (9, 12), (12, 16), (16, 20), (20, 30)):
+        m = (S >= lo) & (S < hi)
+        if m.sum() >= 20:
+            out.append([round(float(S[m].mean()), 1), min(1.0, round(float(D[m].sum() / S[m].sum()), 2))])
+    for i in range(1, len(out)):
+        out[i][1] = min(out[i][1], out[i - 1][1])
+    return [[out[0][0], 1.0]] + out[1:] if out else []
+
+
+def compaction(S, pts):
+    """Factor from fit_compaction's table for predicted daily snow S (inches): 1 below the first point, flat past the last."""
+    return np.interp(S, [p[0] for p in pts], [p[1] for p in pts]) if pts else np.ones_like(S)
+
+
+def score_compacted(days, pts, comp):
+    a = lambda k: np.array([x[k] for x in days])
+    S = a('swe') * curve(pts)(a('t')); dp = a('dep')
+    p = S * compaction(S, comp)
+    return {'days': len(days), 'bias_in': round(float(np.mean(p - dp)), 2), 'mae_in': round(float(np.mean(abs(p - dp))), 2),
+            'total_pct': round(float(100 * (p.sum() / dp.sum() - 1))), 'measured_in': round(float(dp.mean()), 2)}
+
+
 def main():
     coop = load_coop()
     train = [x for x in coop if x['wy'] <= 2023]
@@ -106,9 +135,11 @@ def main():
            'current': CURRENT, 'new': new, 'binned_train': binned(train), 'binned_test': binned(test),
            'binned_canyons_all_years': binned([x for x in coop if x['name'] in CANYONS]),
            'fit_without_alta_brighton': fit([x for x in train if x['name'] not in CANYONS]), 'test_scores': {}}
+    comp = fit_compaction(train, new)
+    rep['compaction'] = comp
     for g, f in groups.items():
         s = [x for x in test if f(x)]
-        rep['test_scores'][g] = {'current': score(s, CURRENT), 'new': score(s, new)}
+        rep['test_scores'][g] = {'current': score(s, CURRENT), 'new': score(s, new), 'new + big-day': score_compacted(s, new, comp)}
     # SNOTEL: depth gain against the same curves, by how much snow was already on the ground
     sno = load_snotel()
     rep['snotel'] = {'days': len(sno), 'median_ratio': round(float(np.median([x['slr'] for x in sno])), 1),
@@ -131,7 +162,8 @@ def main():
     L = ['# Utah snow-to-liquid ratio study', '', f"Made by tools/ratio_study.py. {rep['coop_days']} snow days at {rep['coop_stations']} NOAA COOP stations "
          f"(boards cleared daily), water years 2016-2026; curve fitted on 2016-2023 ({rep['train_days']} days), scored on 2024-2026 ({rep['test_days']} days).", '',
          '## Curves (temperature F, ratio)', '', f"- current: {CURRENT}", f"- new: {new}",
-         f"- new, fitted without Alta and Brighton: {rep['fit_without_alta_brighton']}", '',
+         f"- new, fitted without Alta and Brighton: {rep['fit_without_alta_brighton']}",
+         f"- big-day factor on the day's snow (inches, factor), fitted on 2016-2023 colder days: {rep['compaction']}", '',
          '## Measured ratio by daily mean temperature (total snow / total water)', '', '| F | train | test | Alta + Brighton, all years |', '|---|---|---|---|']
     tb, sb, cb = ({x[0]: x for x in rep[k]} for k in ('binned_train', 'binned_test', 'binned_canyons_all_years'))
     for k in sorted(set(tb) | set(sb)):
@@ -140,7 +172,7 @@ def main():
     L += ['', '## Held-out winters 2024-2026: snow depth from measured water x ratio, vs measured new snow', '',
           '| days | curve | mean error | typical miss | total | days |', '|---|---|---|---|---|---|']
     for g, v in rep['test_scores'].items():
-        for k in ('current', 'new'):
+        for k in ('current', 'new', 'new + big-day'):
             s = v[k]
             L.append(f"| {g} | {k} | {s['bias_in']:+.2f} in | {s['mae_in']:.2f} in | {s['total_pct']:+d}% | {s['days']} |")
     s = rep['snotel']

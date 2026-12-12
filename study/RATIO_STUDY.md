@@ -7,6 +7,7 @@ Made by tools/ratio_study.py. 4537 snow days at 33 NOAA COOP stations (boards cl
 - current: [[0, 13], [10, 16], [18, 18], [24, 15], [28, 12], [32, 8], [35, 0]]
 - new: [[0, 13], [6.0, 14.2], [10.0, 14.3], [14.0, 14.2], [18.0, 13.3], [22.0, 12.3], [26.0, 11.5], [30.0, 10.3], [32, 8], [35, 0]]
 - new, fitted without Alta and Brighton: [[0, 13], [10.0, 14.9], [14.0, 14.6], [18.0, 13.7], [22.0, 13.3], [26.0, 12.3], [30.0, 11.0], [32, 8], [35, 0]]
+- big-day factor on the day's snow (inches, factor), fitted on 2016-2023 colder days: [[7.3, 1.0], [10.4, 0.89], [13.6, 0.83], [17.6, 0.77], [23.5, 0.76]]
 
 ## Measured ratio by daily mean temperature (total snow / total water)
 
@@ -28,14 +29,19 @@ Made by tools/ratio_study.py. 4537 snow days at 33 NOAA COOP stations (boards cl
 |---|---|---|---|---|---|
 | all days | current | +0.11 in | 2.02 in | +3% | 1007 |
 | all days | new | -0.56 in | 1.74 in | -14% | 1007 |
+| all days | new + big-day | -0.79 in | 1.68 in | -19% | 1007 |
 | days averaging 30 F or colder | current | +1.38 in | 2.07 in | +27% | 592 |
 | days averaging 30 F or colder | new | +0.23 in | 1.58 in | +5% | 592 |
+| days averaging 30 F or colder | new + big-day | -0.15 in | 1.49 in | -3% | 592 |
 | colder days, Alta and Brighton only | current | +2.45 in | 2.87 in | +38% | 238 |
 | colder days, Alta and Brighton only | new | +0.82 in | 1.95 in | +13% | 238 |
+| colder days, Alta and Brighton only | new + big-day | +0.03 in | 1.74 in | +0% | 238 |
 | colder days, other stations | current | +0.67 in | 1.53 in | +16% | 354 |
 | colder days, other stations | new | -0.16 in | 1.33 in | -4% | 354 |
+| colder days, other stations | new + big-day | -0.27 in | 1.33 in | -7% | 354 |
 | colder days, 1" of water or more | current | +8.08 in | 8.49 in | +62% | 50 |
 | colder days, 1" of water or more | new | +4.17 in | 5.15 in | +32% | 50 |
+| colder days, 1" of water or more | new + big-day | +0.60 in | 3.97 in | +5% | 50 |
 
 ## Why not SNOTEL
 

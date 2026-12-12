@@ -91,7 +91,7 @@ def shell(title, desc, path, body, depth=1, hero='', head='', cls=''):
     return f'''<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}">
-<link rel="canonical" href="{SITE}/{path}"><link rel="icon" href="{up}logo.svg">
+<link rel="canonical" href="{SITE}/{path}"><link rel="icon" href="{up}logo.svg"><link rel="manifest" href="{up}manifest.webmanifest"><link rel="apple-touch-icon" href="{up}icon.png"><meta name="theme-color" content="#12365c">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website">
 <meta property="og:url" content="{SITE}/{path}"><meta property="og:image" content="{SITE}/og-image.png"><meta name="twitter:card" content="summary_large_image">
 <style>{CSS}</style>{head}

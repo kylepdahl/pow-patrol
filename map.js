@@ -6,9 +6,10 @@
 //   Label font: fonts/ (Noto Sans, SIL Open Font License 1.1, see fonts/OFL.txt).
 //   Snow colours: snowmap-*.webp (build_forecast.py, NOAA National Blend of Models snowfall, public domain).
 //   Ski area dots: our own forecast; locations from OpenStreetMap (ODbL), credited in the footer.
+//   Snow stations (optional layer): measured depth at USDA NRCS SNOTEL stations (public domain), stations.json from build_pages.py.
 // ppMap(M) gets: d = ski areas [id, name, state, lon, lat, 1-day, 3-day, 5-day inches], r = regions [name, [w,s,e,n]],
 // s = state names, win = {hours: picture url}, b = picture bounds [w,s,e,n], hsb = terrain tile bounds,
-// stops = [[inches, colour]...], geo = map_geo.json url.
+// stops = [[inches, colour]...], geo = map_geo.json url, sn = stations.json url (or absent).
 function ppMap(M) {
   const $ = id => document.getElementById(id);
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
@@ -100,7 +101,7 @@ function ppMap(M) {
 
   map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
   map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution:
-    'Snow: NOAA NBM · Terrain: USGS, NOAA, NRCan, INEGI via AWS Terrain Tiles · Lines: Natural Earth · Ski areas © OpenStreetMap contributors'}), 'bottom-right');
+    'Snow: NOAA NBM · Stations: USDA NRCS SNOTEL · Terrain: USGS, NOAA, NRCan, INEGI via AWS Terrain Tiles · Lines: Natural Earth · Ski areas © OpenStreetMap contributors'}), 'bottom-right');
   // start with the credits folded into the (i) button so they don't sit on the map
   map.once('load', () => document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(el => el.classList.remove('maplibregl-compact-show')));
   map.touchZoomRotate.disableRotation();
@@ -152,34 +153,95 @@ function ppMap(M) {
   function show(d, move) {
     sel = d;
     if (map) map.setFilter('sel', ['==', ['get', 'id'], d[0]]);
+    if (map && map.getLayer('snsel')) map.setFilter('snsel', ['==', ['get', 'id'], '']);
     const v = (lab, x, h) => `<span class="${h === win ? 'on' : ''}"><i>${lab}</i>${x}″</span>`;
     card.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><div class="pn"><b>${esc(d[1])}</b><small>${esc(M.s[d[2]] || d[2])}</small></div>`
       + `<a class="go" href="snow/${d[0]}.html">Full forecast ›</a><div class="pv">${v('24 hours', d[5], 24)}${v('3 days', d[6], 72)}${v('5 days', d[7], 120)}</div>`;
+    delete card.dataset.sn;
     card.hidden = false;
     card.querySelector('.x').onclick = close;
     if (move && map) map.easeTo({center: [d[3], d[4]], zoom: Math.max(map.getZoom(), 7.5), offset: [0, -card.offsetHeight / 2], duration: 700});
   }
   function close() {
     sel = null;
+    delete card.dataset.sn;
     card.hidden = true;
     if (map) map.setFilter('sel', ['==', ['get', 'id'], '']);
+    if (map && map.getLayer('snsel')) map.setFilter('snsel', ['==', ['get', 'id'], '']);
     if (location.hash) history.replaceState(null, '', location.pathname);
   }
   if (map) map.on('click', ev => {
     const p = ev.point, r = 16;
-    const hits = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]], {layers: ['dot', 'lab']});
+    const hits = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]], {layers: snOn ? ['dot', 'lab', 'sndot'] : ['dot', 'lab']});
     if (!hits.length) { if (sel) close(); return; }
     let best = null, bd = 1e12;
     for (const f of hits) {   // the nearest dot wins; a label counts as a direct hit
       const q = map.project(f.geometry.coordinates), dd = f.layer.id === 'lab' ? -1 : (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
       if (dd < bd) { bd = dd; best = f; }
     }
+    if (best.layer.id === 'sndot') { const x = SN.find(q => q[0] === best.properties.id); if (x) showSn(x); return; }
     const d = M.d.find(x => x[0] === best.properties.id);
     if (d) { show(d, false); history.replaceState(null, '', '#' + d[0]); }
   });
-  if (map) for (const l of ['dot', 'lab']) {
+  if (map) for (const l of ['dot', 'lab', 'sndot']) {
     map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
+  }
+
+  // ----- snow stations: measured depth at SNOTEL sites, loaded the first time the layer is switched on -----
+  let SN = null, snOn = false;
+  const snt = $('snt');
+  const DEPTH = [[1, '#a5f3fc'], [12, '#5eead4'], [24, '#14b8a6'], [48, '#0f766e'], [96, '#134e4a']];
+  const dcol = ['step', ['get', 'd'], dark ? '#475569' : '#cbd5e1', ...DEPTH.flat()];
+  function snVis() {
+    snt.setAttribute('aria-pressed', String(snOn));
+    for (const l of ['sndot', 'snlab', 'snsel']) if (map.getLayer(l)) map.setLayoutProperty(l, 'visibility', snOn ? 'visible' : 'none');
+    if (!snOn && card.dataset.sn) close();
+    const lg = $('snlg');
+    if (lg) { lg.hidden = !snOn; lg.innerHTML = '<b>◆ Snow depth</b>' + DEPTH.map(([v, c], i) => `<i style="background:${c}"></i>${v}${i === DEPTH.length - 1 ? '+' : ''}″`).join(''); }
+  }
+  function addSn() {
+    const z = 18, cv = document.createElement('canvas');
+    cv.width = cv.height = z;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(z / 2, 1); g.lineTo(z - 1, z / 2); g.lineTo(z / 2, z - 1); g.lineTo(1, z / 2); g.closePath(); g.fill();
+    if (!map.hasImage('dia')) map.addImage('dia', g.getImageData(0, 0, z, z), {sdf: true});
+    map.addSource('sn', {type: 'geojson', data: {type: 'FeatureCollection', features: SN.map((x, i) => ({type: 'Feature', id: i,
+      properties: {id: x[0], d: x[6]}, geometry: {type: 'Point', coordinates: [x[3], x[4]]}}))}});
+    const size = ['interpolate', ['linear'], ['zoom'], 3, .6, 9, 1.2];
+    map.addLayer({id: 'snsel', type: 'circle', source: 'sn', filter: ['==', ['get', 'id'], ''],
+      paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 9, 9, 15], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#f59e0b', 'circle-stroke-width': 3}}, 'sel');
+    map.addLayer({id: 'sndot', type: 'symbol', source: 'sn',
+      layout: {'icon-image': 'dia', 'icon-size': size, 'icon-allow-overlap': true, 'symbol-sort-key': ['get', 'd']},
+      paint: {'icon-color': dcol, 'icon-halo-color': C.ring, 'icon-halo-width': 1.2}}, 'sel');
+    map.addLayer({id: 'snlab', type: 'symbol', source: 'sn', minzoom: 6.5,
+      layout: {'text-field': ['concat', ['to-string', ['get', 'd']], '″'], 'text-font': ['Noto Sans Medium'], 'text-size': 11,
+        'text-anchor': 'top', 'text-offset': [0, .8], 'text-padding': 2},
+      paint: {'text-color': dark ? '#99f6e4' : '#115e59', 'text-halo-color': C.halo, 'text-halo-width': 1.4}}, 'sel');
+  }
+  function showSn(x) {
+    sel = null;
+    map.setFilter('sel', ['==', ['get', 'id'], '']);
+    map.setFilter('snsel', ['==', ['get', 'id'], x[0]]);
+    const ch = x[7] == null ? '–' : (x[7] > 0 ? '+' : x[7] < 0 ? '−' : '') + Math.abs(x[7]) + '″';
+    const when = x[9] ? new Date(x[9] + 'T12:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'}) : '';
+    card.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><div class="pn"><b>${esc(x[1])}</b>`
+      + `<small>SNOTEL station · ${esc(M.s[x[2]] || x[2])}${x[5] ? ' · ' + Number(x[5]).toLocaleString() + ' ft' : ''}${when ? ' · measured ' + when : ''}</small></div>`
+      + `<a class="go" href="index.html?add=${encodeURIComponent(x[0])}">+ My places</a>`
+      + `<div class="pv sv3"><span><i>Snow depth</i>${x[6]}″</span><span><i>Last 3 days</i>${ch}</span><span><i>Water vs normal</i>${x[8] == null ? '–' : x[8] + '%'}</span></div>`;
+    card.dataset.sn = '1';
+    card.hidden = false;
+    card.querySelector('.x').onclick = close;
+  }
+  if (map && M.sn) {
+    snt.hidden = false;
+    snt.addEventListener('click', () => {
+      snOn = !snOn;
+      if (SN || !snOn) { snVis(); return; }
+      snt.setAttribute('aria-pressed', 'true');
+      fetch(M.sn).then(r => r.json()).then(j => { SN = j.s; if (!map.getSource('sn')) addSn(); snVis(); })
+        .catch(() => { snOn = false; snVis(); });
+    });
   }
 
   // ----- "most snow in this view" -----

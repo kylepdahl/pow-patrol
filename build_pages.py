@@ -55,6 +55,11 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.lgh{display:flex;justify-content:space-between;font-size:12px;color:var(--mute)}.lgh b{color:var(--ink)}'
        '.lgb{height:8px;border-radius:4px;margin:4px 0 1px}.lgt{position:relative;height:15px;font-size:10.5px;color:var(--mute)}.lgt span{position:absolute;transform:translateX(-50%)}.lgt span:first-child{transform:none}.lgt span:last-child{transform:translateX(-100%)}'
        '.pick{position:absolute;left:8px;right:8px;bottom:8px;z-index:3;display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;padding:12px 14px;border-radius:16px;background:var(--card);box-shadow:0 4px 18px #0000004d;max-width:420px;margin:0 auto}'
+       '.snt{position:absolute;left:10px;top:58px;z-index:2;border:0;border-radius:999px;padding:7px 12px 7px 30px;min-height:34px;font:600 13px system-ui,sans-serif;color:var(--ink);background:var(--card);box-shadow:0 1px 5px #0000003a;cursor:pointer}'
+       '.snt:before{content:"";position:absolute;left:11px;top:50%;width:11px;height:11px;margin-top:-6px;border-radius:3px;border:2px solid var(--mute);transform:rotate(45deg) scale(.85)}'
+       '.snt[aria-pressed=true]{background:#0f766e;color:#fff}.snt[aria-pressed=true]:before{border-color:#fff;background:#5eead4}.snt[hidden]{display:none}'
+       '.pv.sv3 span{font-size:18px}'
+       '.snlg[hidden]{display:none}.snlg{display:flex;align-items:center;gap:3px;flex-wrap:wrap;font-size:10.5px;color:var(--mute);padding:3px 0 4px;border-top:1px solid var(--line);margin-top:2px}.snlg b{color:var(--ink);font-weight:600;margin-right:3px}.snlg i{display:inline-block;width:9px;height:9px;transform:rotate(45deg);margin:0 2px 0 5px;border-radius:1px}'
        '.pick[hidden]{display:none}.pick small{display:block}.pn{padding-right:24px}.pn b{font-size:17px}'
        '.pv{display:flex;gap:8px;grid-column:1/3}.pv span{flex:1;font-weight:700;font-size:20px;background:var(--h0);border-radius:10px;padding:4px 8px}.pv span.on{background:var(--h1);color:var(--h1t)}'
        '.pv i{display:block;font-style:normal;font-weight:400;font-size:11px;color:var(--mute)}.pv span.on i{color:inherit}'
@@ -169,7 +174,7 @@ Days beyond about 7 are low-skill: use them for trends, not totals. The forecast
         hero = f'<h1>{esc(name)} snow forecasts</h1><p class="sub">{len(lst)} ski areas ranked by snow in the next 5 days · updated {upd}</p>'
         open(os.path.join(OUT, 'state', st.lower() + '.html'), 'w').write(shell(title, desc, f'state/{st.lower()}.html', body, hero=hero))
         urls.append(f'{SITE}/state/{st.lower()}.html')
-    if map_page(fc, places, resorts, sm, ti, upd):
+    if map_page(fc, places, resorts, sm, ti, upd, sn, stations):
         urls.append(SITE + '/map.html')
     day = fc['updated'][:10]
     open(os.path.join(OUT, 'sitemap.xml'), 'w').write(
@@ -193,7 +198,7 @@ REGIONS = [('West', 'WA OR CA NV ID MT WY UT CO AZ NM'), ('Utah', 'UT'), ('Color
            ('Northwest', 'WA OR ID'), ('Northern Rockies', 'MT WY ID'), ('Northeast', 'ME NH VT NY MA CT PA'), ('All', '')]
 
 
-def map_page(fc, places, resorts, sm, ti, upd):
+def map_page(fc, places, resorts, sm, ti, upd, sn=None, stations=()):
     """map.html: the snow map, drawn by map.js with MapLibre GL JS (vendor/maplibre, BSD-3-Clause). Layers: shaded terrain
     (tiles/hs from tools/make_hillshade_tiles.py, AWS Terrain Tiles), snowfall for the next 24 h / 3 days / 5 days
     (snowmap-*.webp from build_forecast.py, NOAA NBM), land, lines and towns (map_geo.json from tools/make_map_geo.py,
@@ -226,19 +231,35 @@ def map_page(fc, places, resorts, sm, ti, upd):
     win = {k: f"{w['f']}?v={ver(w['f'])}" for k, w in m['win'].items()}
     cfg = {'d': dots, 'r': regs, 's': NAMES, 'win': win, 'b': m['bounds'], 'hsb': HS_BOUNDS, 'stops': stops,
            'geo': f"map_geo.json?v={ver('map_geo.json')}"}
+    # measured snow at SNOTEL stations (USDA NRCS, public domain), a layer the visitor can switch on; its own file so the
+    # map doesn't wait for it: [id, name, state, lon, lat, elevation ft, depth in, 3-day depth change, % of median water, date]
+    rows = []
+    for q in stations:
+        r = sn['s'][q['id']]
+        d, w = r.get('d') or [], r.get('w') or []
+        if not d or d[-1] is None:
+            continue
+        c3 = None if len(d) < 4 or d[-4] is None else round(d[-1] - d[-4])
+        pct = round(100 * w[-1] / r['wm']) if w and w[-1] is not None and r.get('wm') else None
+        rows.append([q['id'], q['n'], q['st'], round(q['lo'], 4), round(q['la'], 4), q['e'], round(d[-1]), c3, pct, r.get('dt')])
+    if rows:
+        blob = json.dumps({'s': rows}, separators=(',', ':'))
+        open(os.path.join(OUT, 'stations.json'), 'w').write(blob)
+        cfg['sn'] = 'stations.json?v=' + hashlib.sha1(blob.encode()).hexdigest()[:8]
     cyc = datetime.strptime(m['cycle'], '%Y-%m-%dT%HZ').replace(tzinfo=timezone.utc).isoformat().replace('+00:00', 'Z')
     hero = '<h1>Snow map</h1><p class="sub">Updated ' + upd + '</p>'
     body = f'''<section class="card mapcard">
 <div class="mapbox" id="mb"><div id="map" role="region" aria-label="Map of forecast snowfall. Use the list below the map for the same numbers."></div>
 <div class="seg mapseg" id="wins" role="group" aria-label="Snowfall for the next"><button type="button" data-w="24" aria-pressed="false">24 hr</button><button type="button" data-w="72" aria-pressed="false">3 days</button><button type="button" data-w="120" aria-pressed="true">5 days</button></div>
-<div class="lgd"><div class="lgh"><b id="lgt">Next 5 days</b><span>inches</span></div><div class="lgb" style="background:linear-gradient(90deg,{grad})"></div><div class="lgt">{ticks}</div></div>
+<div class="lgd"><div class="lgh"><b id="lgt">Next 5 days</b><span>inches</span></div><div class="lgb" style="background:linear-gradient(90deg,{grad})"></div><div class="lgt">{ticks}</div><div class="snlg" id="snlg" hidden></div></div>
+<button type="button" class="snt" id="snt" aria-pressed="false" hidden>Snow stations</button>
 <div class="pick" id="pick" aria-live="polite" hidden></div></div>
 <div class="regs" id="regs" role="group" aria-label="Jump to"></div></section>
 <section class="card"><h2 id="toph">Most snow in this view</h2><p class="lead">From our forecast for each ski area. Move the map and this list follows.</p><ol class="top" id="top"></ol></section>
 <p class="mut">Drag to move, pinch or scroll to zoom, tap a dot or label to see that ski area.
 The colour is snowfall from NOAA's National Blend of Models, run of <time class="upd" datetime="{cyc}">{esc(m['cycle'])}</time>, for the 24, 72 or 120 hours after that run, about 2.5 km across, so it smooths out single peaks.
 Dots and labels are our own forecast for each ski area (today plus the next days), which also uses ECMWF and adjusts for the ski area's elevation, so the two can differ a little.
-Faint stripes mark places outside NOAA's forecast area. Not an avalanche forecast: check your local avalanche center before heading into the backcountry.
+Faint stripes mark places outside NOAA's forecast area. Snow stations shows the snow depth measured this morning at USDA NRCS SNOTEL stations (public domain), with the change over the last 3 days. Not an avalanche forecast: check your local avalanche center before heading into the backcountry.
 Map drawn with <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD licence); labels in Noto Sans (SIL Open Font License). Lines, land and towns: Natural Earth (public domain).
 Terrain: AWS Terrain Tiles, from USGS 3DEP, SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 from NOAA, Canada's CDEM (contains information licensed under the Open Government Licence – Canada) and INEGI Continental relief 2016 (Mexico).</p>
 <script src="vendor/maplibre/maplibre-gl.js?v={ver('vendor/maplibre/maplibre-gl.js')}"></script><script src="map.js?v={ver('map.js')}"></script><script>ppMap({json.dumps(cfg, separators=(',', ':'))})</script>'''

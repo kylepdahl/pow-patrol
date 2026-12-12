@@ -249,6 +249,13 @@
     "mae_in": 1.74,
     "total_pct": -14,
     "measured_in": 4.16
+   },
+   "new + big-day": {
+    "days": 1007,
+    "bias_in": -0.79,
+    "mae_in": 1.68,
+    "total_pct": -19,
+    "measured_in": 4.16
    }
   },
   "days averaging 30 F or colder": {
@@ -264,6 +271,13 @@
     "bias_in": 0.23,
     "mae_in": 1.58,
     "total_pct": 5,
+    "measured_in": 5.05
+   },
+   "new + big-day": {
+    "days": 592,
+    "bias_in": -0.15,
+    "mae_in": 1.49,
+    "total_pct": -3,
     "measured_in": 5.05
    }
   },
@@ -281,6 +295,13 @@
     "mae_in": 1.95,
     "total_pct": 13,
     "measured_in": 6.5
+   },
+   "new + big-day": {
+    "days": 238,
+    "bias_in": 0.03,
+    "mae_in": 1.74,
+    "total_pct": 0,
+    "measured_in": 6.5
    }
   },
   "colder days, other stations": {
@@ -296,6 +317,13 @@
     "bias_in": -0.16,
     "mae_in": 1.33,
     "total_pct": -4,
+    "measured_in": 4.08
+   },
+   "new + big-day": {
+    "days": 354,
+    "bias_in": -0.27,
+    "mae_in": 1.33,
+    "total_pct": -7,
     "measured_in": 4.08
    }
   },
@@ -313,9 +341,38 @@
     "mae_in": 5.15,
     "total_pct": 32,
     "measured_in": 13.09
+   },
+   "new + big-day": {
+    "days": 50,
+    "bias_in": 0.6,
+    "mae_in": 3.97,
+    "total_pct": 5,
+    "measured_in": 13.09
    }
   }
  },
+ "compaction": [
+  [
+   7.3,
+   1.0
+  ],
+  [
+   10.4,
+   0.89
+  ],
+  [
+   13.6,
+   0.83
+  ],
+  [
+   17.6,
+   0.77
+  ],
+  [
+   23.5,
+   0.76
+  ]
+ ],
  "snotel": {
   "days": 27073,
   "median_ratio": 7.1,

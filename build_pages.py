@@ -64,6 +64,7 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.regs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:36px}'
        '.regs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}'
        '.find{flex:none;border:1px solid var(--line);background:var(--card);color:var(--brand);border-radius:999px;padding:4px 10px;font:600 12px system-ui,sans-serif;cursor:pointer}'
+       '#still{display:block;width:100%;height:100%;background:#c9d8ec}@media(prefers-color-scheme:dark){#still{background:#0a1222}}.nogl{position:absolute;left:0;right:0;bottom:0;margin:0;padding:8px 12px;font-size:13px;background:var(--card);color:var(--mute)}'
        '.mapbox .maplibregl-ctrl-group button{width:40px;height:40px}.mapbox .maplibregl-ctrl-top-right{top:4px;right:4px}'
        '.mappage .hero{padding:8px 0 10px}.mappage .hero h1{font-size:22px;display:inline}.mappage .hero .sub{display:inline;margin-left:8px}.mappage .crumb{margin:0 0 2px}'
        '@media(prefers-color-scheme:dark){.mapbox{background:#0a1222}.mapbox .maplibregl-ctrl-group{background:#16223a}.mapbox .maplibregl-ctrl-group button+button{border-top-color:#2a3a5c}'

@@ -34,7 +34,10 @@ function ppMap(M) {
   const labf = k => ['>=', ['get', k], ['step', ['zoom'], 6, 5, 3, 6.5, 1]];
   const towns = ['all', ['==', ['get', 'k'], 'town'], ['any', ['==', ['get', 't'], 1], ['>=', ['zoom'], 5.8]]];
 
-  const map = new maplibregl.Map({
+  // MapLibre needs WebGL; a few browsers have it turned off. Then the page shows the snow picture and the list instead.
+  let map = null, box = M.r[0][1];
+  try {
+  map = new maplibregl.Map({
     container: 'map', bounds: M.r[0][1], fitBoundsOptions: {padding: 16}, minZoom: 2.3, maxZoom: 11,
     maxBounds: [[-170, 5], [-30, 68]], dragRotate: false, pitchWithRotate: false, touchPitch: false,
     attributionControl: false, renderWorldCopies: false, fadeDuration: 150,
@@ -78,7 +81,11 @@ function ppMap(M) {
       ]
     }
   });
-
+  } catch (err) {
+    console.warn('map: interactive map unavailable,', err && err.message);
+    map = null;
+  }
+  if (map) {
   // rounded label background, tinted per label (signed-distance-field image), added when the style first asks for it
   map.on('styleimagemissing', ev => {
     if (ev.id !== 'pill' || map.hasImage('pill')) return;
@@ -98,6 +105,25 @@ function ppMap(M) {
   map.once('load', () => document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(el => el.classList.remove('maplibregl-compact-show')));
   map.touchZoomRotate.disableRotation();
   map.keyboard.disableRotation();
+  } else {
+    // a flat picture: land, the snowfall image and the lines, all in the picture's own web-mercator frame
+    const W = 1000, my = la => Math.log(Math.tan(Math.PI / 4 + la * Math.PI / 360)), H = Math.round(W * (my(n) - my(s)) / ((e - w) * Math.PI / 180));
+    const P = ([lo, la]) => `${((lo - w) / (e - w) * W).toFixed(1)},${((my(n) - my(la)) / (my(n) - my(s)) * H).toFixed(1)}`;
+    $('map').innerHTML = `<svg id="still" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Forecast snowfall"><g id="sl"></g>`
+      + `<image id="stillimg" href="${M.win[win]}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" opacity=".9"/><g id="sb"></g></svg>`
+      + `<p class="nogl">This browser can't draw the moving map (WebGL is turned off), so here is the snowfall picture. The ski area list below still works.</p>`;
+    fetch(M.geo).then(r => r.json()).then(g => {
+      let land = '', lines = '';
+      for (const f of g.features) {
+        const k = f.properties.k, c = f.geometry.coordinates;
+        if (k === 'land') land += c.map(r => 'M' + r.map(P).join('L') + 'Z').join('');
+        else if (k === 'state' || k === 'nation') lines += 'M' + c.map(P).join('L');
+      }
+      $('sl').innerHTML = `<path d="${land}" fill="${C.land}"/>`;
+      $('sb').innerHTML = `<path d="${lines}" fill="none" stroke="${C.line}" stroke-opacity=".5" stroke-width=".6"/>`;
+    }).catch(() => {});
+    for (const el of document.querySelectorAll('#mb .lgd')) el.style.bottom = '58px';
+  }
 
   // ----- the 24 h / 3 day / 5 day switch -----
   function setWin(h) {
@@ -105,6 +131,7 @@ function ppMap(M) {
     const k = KEY[h];
     document.querySelectorAll('#wins button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.w === h)));
     $('lgt').textContent = NAME[h];
+    if (!map) { $('stillimg').setAttribute('href', M.win[h]); list(); return; }
     map.getSource('snow').updateImage({url: M.win[h], coordinates: corners});
     map.setPaintProperty('dot', 'circle-color', col(k));
     map.setPaintProperty('dot', 'circle-radius', rad(k));
@@ -116,28 +143,29 @@ function ppMap(M) {
     if (sel) show(sel, false);
     list();
   }
-  map.on('load', () => document.querySelectorAll('#wins button').forEach(b => b.addEventListener('click', () => setWin(+b.dataset.w))));
+  const wire = () => document.querySelectorAll('#wins button').forEach(b => b.addEventListener('click', () => setWin(+b.dataset.w)));
+  if (map) map.on('load', wire); else wire();
   for (const h of [24, 72]) new Image().src = M.win[h];   // fetch the other pictures early so the switch is instant
 
   // ----- tap a ski area -----
   const card = $('pick');
   function show(d, move) {
     sel = d;
-    map.setFilter('sel', ['==', ['get', 'id'], d[0]]);
+    if (map) map.setFilter('sel', ['==', ['get', 'id'], d[0]]);
     const v = (lab, x, h) => `<span class="${h === win ? 'on' : ''}"><i>${lab}</i>${x}″</span>`;
     card.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><div class="pn"><b>${esc(d[1])}</b><small>${esc(M.s[d[2]] || d[2])}</small></div>`
       + `<a class="go" href="snow/${d[0]}.html">Full forecast ›</a><div class="pv">${v('24 hours', d[5], 24)}${v('3 days', d[6], 72)}${v('5 days', d[7], 120)}</div>`;
     card.hidden = false;
     card.querySelector('.x').onclick = close;
-    if (move) map.easeTo({center: [d[3], d[4]], zoom: Math.max(map.getZoom(), 7.5), offset: [0, -card.offsetHeight / 2], duration: 700});
+    if (move && map) map.easeTo({center: [d[3], d[4]], zoom: Math.max(map.getZoom(), 7.5), offset: [0, -card.offsetHeight / 2], duration: 700});
   }
   function close() {
     sel = null;
     card.hidden = true;
-    map.setFilter('sel', ['==', ['get', 'id'], '']);
+    if (map) map.setFilter('sel', ['==', ['get', 'id'], '']);
     if (location.hash) history.replaceState(null, '', location.pathname);
   }
-  map.on('click', ev => {
+  if (map) map.on('click', ev => {
     const p = ev.point, r = 16;
     const hits = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]], {layers: ['dot', 'lab']});
     if (!hits.length) { if (sel) close(); return; }
@@ -149,15 +177,15 @@ function ppMap(M) {
     const d = M.d.find(x => x[0] === best.properties.id);
     if (d) { show(d, false); history.replaceState(null, '', '#' + d[0]); }
   });
-  for (const l of ['dot', 'lab']) {
+  if (map) for (const l of ['dot', 'lab']) {
     map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
     map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
   }
 
   // ----- "most snow in this view" -----
   function list() {
-    const b = map.getBounds(), i = IDX[win];
-    const t = M.d.filter(d => b.contains([d[3], d[4]]) && d[i] >= 1).sort((x, y) => y[i] - x[i]).slice(0, 10);
+    const i = IDX[win], inView = map ? (b => p => b.contains(p))(map.getBounds()) : p => p[0] >= box[0] && p[1] >= box[1] && p[0] <= box[2] && p[1] <= box[3];
+    const t = M.d.filter(d => inView([d[3], d[4]]) && d[i] >= 1).sort((x, y) => y[i] - x[i]).slice(0, 10);
     $('toph').textContent = 'Most snow in this view, ' + NAME[win].toLowerCase();
     $('top').innerHTML = t.length ? t.map(d => `<li><a href="snow/${d[0]}.html">${esc(d[1])}<small>${esc(M.s[d[2]] || d[2])}</small></a>`
       + `<button type="button" class="find" data-id="${esc(d[0])}" aria-label="Show ${esc(d[1])} on the map">Map</button><span class="chip${heat(d[i] / (win / 48))}">${d[i]}″</span></li>`).join('')
@@ -166,12 +194,12 @@ function ppMap(M) {
   $('top').addEventListener('click', ev => {
     const b = ev.target.closest('.find'), d = b && M.d.find(x => x[0] === b.dataset.id);
     if (!d) return;
-    $('mb').scrollIntoView({behavior: 'smooth', block: 'start'});
+    if (map) $('mb').scrollIntoView({behavior: 'smooth', block: 'start'});
     show(d, true);
     history.replaceState(null, '', '#' + d[0]);
   });
   let lt = 0;
-  map.on('moveend', () => { clearTimeout(lt); lt = setTimeout(list, 60); });
+  if (map) map.on('moveend', () => { clearTimeout(lt); lt = setTimeout(list, 60); });
 
   // ----- regions -----
   const rb = $('regs');
@@ -182,9 +210,10 @@ function ppMap(M) {
     if (!b) return;
     press(b);
     if (sel) close();
-    map.fitBounds(M.r[+b.dataset.r][1], {padding: 20, duration: 700});
+    box = M.r[+b.dataset.r][1];
+    if (map) map.fitBounds(box, {padding: 20, duration: 700}); else list();
   });
-  map.on('dragstart', () => press(null));
+  if (map) map.on('dragstart', () => press(null));
 
   // ----- links to one ski area (map.html#alta-ut) -----
   function fromHash() {
@@ -192,6 +221,7 @@ function ppMap(M) {
     if (d) { press(null); show(d, true); }
   }
   addEventListener('hashchange', fromHash);
+  if (!map) { list(); fromHash(); return; }
   map.on('load', () => { list(); fromHash(); });
   map.on('error', ev => console.warn('map:', ev.error && ev.error.message));
 }

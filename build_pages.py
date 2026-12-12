@@ -119,7 +119,7 @@ def shell(title, desc, path, body, depth=1, hero='', head='', cls=''):
 <body class="{cls}"><header class="hero"><div class="wrap"><p class="crumb"><a href="{up}">← Pow Patrol</a></p>{hero}</div></header>
 <main class="wrap">{body}</main>
 <footer class="wrap"><a href="{up}map.html">Snow map</a> · <a href="{up}about.html">About and data sources</a> · <a href="{up}privacy.html">Privacy</a> · <a href="{up}terms.html">Terms</a> · Ski area locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
-<script>document.querySelectorAll('time.upd').forEach(e=>{{const d=new Date(e.getAttribute('datetime'));if(!isNaN(d))e.textContent=d.toLocaleString([],{{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}})}})</script>'''
+<script>if('serviceWorker'in navigator)navigator.serviceWorker.register('{up}sw.js').catch(()=>{{}});document.querySelectorAll('time.upd').forEach(e=>{{const d=new Date(e.getAttribute('datetime'));if(!isNaN(d))e.textContent=d.toLocaleString([],{{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}})}})</script>'''
 
 
 def heat(v):

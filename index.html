@@ -97,6 +97,7 @@ Forecast data: NOAA National Blend of Models and Global Forecast System (public 
 <div class="cookie" id="cookie" hidden><span>We use cookies for ads and to measure traffic. <a href="privacy.html">Details</a></span><button id="no">Decline</button><button class="yes" id="ok">Accept</button></div>
 <script src="chart.js"></script>
 <script>
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const $=id=>document.getElementById(id);
 const ADS=new URLSearchParams(location.search).get('ads')==='preview'; // ad slots only show once ads are switched on
 const adSlot=()=>ADS?'<aside class="ad" aria-label="Advertisement">Ad space</aside>':'';

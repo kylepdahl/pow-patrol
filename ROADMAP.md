@@ -20,7 +20,7 @@ Goal: a free, fast, trustworthy snow forecast site and app with the same kinds o
 4. **Maps:** snowfall forecast map from our NBM data, NWS/MRMS radar (public domain), SNOTEL station map. Use an open map style (check the tile provider's license and attribution).
 5. **Alerts:** "tell me when my resort is forecast ≥ X in". Web push first (PWA), email second. Needs consent, an unsubscribe, and the privacy policy updated. No accounts at first (store the choice and an anonymous token).
 6. **Installable app:** PWA (home screen, offline cache) first; a native iOS wrapper later if traffic justifies it.
-   - Dec 12: home-screen install done (web app manifest, 192/512 and maskable icons, theme colour, map shortcut). Offline cache (service worker) still to do; it goes in a PR with a privacy-page line, since it stores page copies on the device.
+   - Dec 12: home-screen install done (web app manifest, 192/512 and maskable icons, theme colour, map shortcut). Offline cache (service worker) is in a pull request with a privacy-page line, since it stores page copies on the device.
 7. **Avalanche links:** link each backcountry area to its official center (avalanche.org). Never summarize or replace avalanche forecasts.
    - Dec 12: every ski area page has a "Heading into the backcountry?" box: Utah links the Utah Avalanche Center, Colorado the CAIC, Canada Avalanche Canada's map, and other US states the avalanche.org list of centers (we don't guess which center covers a spot where a state has several). The home page backcountry notice links the same lists.
 8. **Compare & share:** compare two resorts; nice share cards (the OG-image generator exists).

@@ -1,0 +1,333 @@
+{
+ "coop_days": 4537,
+ "coop_stations": 33,
+ "train_days": 3530,
+ "test_days": 1007,
+ "current": [
+  [
+   0,
+   13
+  ],
+  [
+   10,
+   16
+  ],
+  [
+   18,
+   18
+  ],
+  [
+   24,
+   15
+  ],
+  [
+   28,
+   12
+  ],
+  [
+   32,
+   8
+  ],
+  [
+   35,
+   0
+  ]
+ ],
+ "new": [
+  [
+   0,
+   13
+  ],
+  [
+   6.0,
+   14.2
+  ],
+  [
+   10.0,
+   14.3
+  ],
+  [
+   14.0,
+   14.2
+  ],
+  [
+   18.0,
+   13.3
+  ],
+  [
+   22.0,
+   12.3
+  ],
+  [
+   26.0,
+   11.5
+  ],
+  [
+   30.0,
+   10.3
+  ],
+  [
+   32,
+   8
+  ],
+  [
+   35,
+   0
+  ]
+ ],
+ "binned_train": [
+  [
+   6.0,
+   13.5,
+   31
+  ],
+  [
+   10.0,
+   15.0,
+   105
+  ],
+  [
+   14.0,
+   14.5,
+   210
+  ],
+  [
+   18.0,
+   13.0,
+   355
+  ],
+  [
+   22.0,
+   12.3,
+   523
+  ],
+  [
+   26.0,
+   11.7,
+   691
+  ],
+  [
+   30.0,
+   10.4,
+   689
+  ],
+  [
+   34.0,
+   8.9,
+   565
+  ],
+  [
+   38.0,
+   7.5,
+   216
+  ]
+ ],
+ "binned_test": [
+  [
+   14.0,
+   14.1,
+   38
+  ],
+  [
+   18.0,
+   13.1,
+   78
+  ],
+  [
+   22.0,
+   11.3,
+   166
+  ],
+  [
+   26.0,
+   10.8,
+   190
+  ],
+  [
+   30.0,
+   10.4,
+   163
+  ],
+  [
+   34.0,
+   8.2,
+   197
+  ],
+  [
+   38.0,
+   7.3,
+   88
+  ]
+ ],
+ "binned_canyons_all_years": [
+  [
+   10.0,
+   14.8,
+   72
+  ],
+  [
+   14.0,
+   14.7,
+   110
+  ],
+  [
+   18.0,
+   12.3,
+   158
+  ],
+  [
+   22.0,
+   10.8,
+   234
+  ],
+  [
+   26.0,
+   10.0,
+   224
+  ],
+  [
+   30.0,
+   8.8,
+   151
+  ],
+  [
+   34.0,
+   7.2,
+   118
+  ]
+ ],
+ "fit_without_alta_brighton": [
+  [
+   0,
+   13
+  ],
+  [
+   10.0,
+   14.9
+  ],
+  [
+   14.0,
+   14.6
+  ],
+  [
+   18.0,
+   13.7
+  ],
+  [
+   22.0,
+   13.3
+  ],
+  [
+   26.0,
+   12.3
+  ],
+  [
+   30.0,
+   11.0
+  ],
+  [
+   32,
+   8
+  ],
+  [
+   35,
+   0
+  ]
+ ],
+ "test_scores": {
+  "all days": {
+   "current": {
+    "days": 1007,
+    "bias_in": 0.11,
+    "mae_in": 2.02,
+    "total_pct": 3,
+    "measured_in": 4.16
+   },
+   "new": {
+    "days": 1007,
+    "bias_in": -0.56,
+    "mae_in": 1.74,
+    "total_pct": -14,
+    "measured_in": 4.16
+   }
+  },
+  "days averaging 30 F or colder": {
+   "current": {
+    "days": 592,
+    "bias_in": 1.38,
+    "mae_in": 2.07,
+    "total_pct": 27,
+    "measured_in": 5.05
+   },
+   "new": {
+    "days": 592,
+    "bias_in": 0.23,
+    "mae_in": 1.58,
+    "total_pct": 5,
+    "measured_in": 5.05
+   }
+  },
+  "colder days, Alta and Brighton only": {
+   "current": {
+    "days": 238,
+    "bias_in": 2.45,
+    "mae_in": 2.87,
+    "total_pct": 38,
+    "measured_in": 6.5
+   },
+   "new": {
+    "days": 238,
+    "bias_in": 0.82,
+    "mae_in": 1.95,
+    "total_pct": 13,
+    "measured_in": 6.5
+   }
+  },
+  "colder days, other stations": {
+   "current": {
+    "days": 354,
+    "bias_in": 0.67,
+    "mae_in": 1.53,
+    "total_pct": 16,
+    "measured_in": 4.08
+   },
+   "new": {
+    "days": 354,
+    "bias_in": -0.16,
+    "mae_in": 1.33,
+    "total_pct": -4,
+    "measured_in": 4.08
+   }
+  },
+  "colder days, 1\" of water or more": {
+   "current": {
+    "days": 50,
+    "bias_in": 8.08,
+    "mae_in": 8.49,
+    "total_pct": 62,
+    "measured_in": 13.09
+   },
+   "new": {
+    "days": 50,
+    "bias_in": 4.17,
+    "mae_in": 5.15,
+    "total_pct": 32,
+    "measured_in": 13.09
+   }
+  }
+ },
+ "snotel": {
+  "days": 27073,
+  "median_ratio": 7.1,
+  "median_ratio_bare_ground": 6.7,
+  "current_total_pct": 77
+ },
+ "crest_level": {
+  "days": 1404,
+  "corr_resid_t700": -0.12,
+  "corr_resid_wind700": 0.01,
+  "corr_resid_elevation": -0.07,
+  "corr_logratio_station_t": -0.19,
+  "corr_logratio_t700": -0.22
+ }
+}

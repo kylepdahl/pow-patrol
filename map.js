@@ -118,7 +118,7 @@ function ppMap(M) {
       gTown.appendChild(t);
     }
     clearTimeout(listTimer);
-    listTimer = setTimeout(() => list(top), 120);
+    if (!list.done) { list.done = 1; list(top); } else listTimer = setTimeout(() => list(top), 120);
   }
 
   function list(top) {
@@ -218,6 +218,10 @@ function ppMap(M) {
   document.querySelectorAll('#wins button').forEach(b => b.onclick = () => setWin(+b.dataset.w));
   let rt = 0;
   addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(apply, 100); });
+  addEventListener('hashchange', () => {   // a ski area link while the map is already open
+    const d = M.d.find(x => x[0] === decodeURIComponent(location.hash.slice(1)));
+    if (d) { v = {cx: d[3], cy: d[4], w: 140}; apply(); show(d); box.scrollIntoView({block: 'nearest'}); }
+  });
   const want = decodeURIComponent(location.hash.slice(1)), hit = M.d.find(d => d[0] === want);
   if (hit) { v = {cx: hit[3], cy: hit[4], w: 140}; apply(); show(hit); }
   else fit(M.r[0][1]);

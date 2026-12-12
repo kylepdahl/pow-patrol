@@ -22,6 +22,7 @@ Goal: a free, fast, trustworthy snow forecast site and app with the same kinds o
 6. **Installable app:** PWA (home screen, offline cache) first; a native iOS wrapper later if traffic justifies it.
    - Dec 12: home-screen install done (web app manifest, 192/512 and maskable icons, theme colour, map shortcut). Offline cache (service worker) still to do; it goes in a PR with a privacy-page line, since it stores page copies on the device.
 7. **Avalanche links:** link each backcountry area to its official center (avalanche.org). Never summarize or replace avalanche forecasts.
+   - Dec 12: every ski area page has a "Heading into the backcountry?" box: Utah links the Utah Avalanche Center, Colorado the CAIC, Canada Avalanche Canada's map, and other US states the avalanche.org list of centers (we don't guess which center covers a spot where a state has several). The home page backcountry notice links the same lists.
 8. **Compare & share:** compare two resorts; nice share cards (the OG-image generator exists).
 9. **Plain-language daily outlook per region**, written by our own pipeline from model data, clearly labelled as automated. Not written as if by a human forecaster.
 10. **Revenue:** ads after consent (see `enableAds()`), then affiliate links (lodging, gear) and an optional paid tier later. Needs a real domain, reviewed legal pages, an ad network account.

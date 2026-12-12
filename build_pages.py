@@ -78,12 +78,33 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.mappage .hero h1{font-size:20px}.mappage .hero .sub{font-size:12px}.seg button{padding:8px 12px}}'
        '.top{margin:0;padding:0;list-style:none;counter-reset:t}.top li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);counter-increment:t}.top li:last-child{border-bottom:0}'
        '.top li:before{content:counter(t);width:18px;color:var(--mute);font-size:13px;text-align:right}.top a{flex:1;text-decoration:none;font-weight:600}.top small{display:block;font-weight:400}'
-       '.mut{color:var(--mute);font-size:13px}.near a{display:inline-block;margin:0 12px 6px 0}footer{color:var(--mute);font-size:13px;padding:6px 0 30px}'
+       '.avy{border-left:4px solid #e0a400}.avy p{margin-bottom:0}.mut{color:var(--mute);font-size:13px}.near a{display:inline-block;margin:0 12px 6px 0}footer{color:var(--mute);font-size:13px;padding:6px 0 30px}'
        '@media(max-width:560px){h1{font-size:25px}.stat b{font-size:22px}.stat{padding:8px 10px}table{font-size:13px}th,td{padding:6px 4px}}')
 
 
 def wk(d):
     return date.fromisoformat(d).strftime('%a %b %-d')
+
+
+# Official avalanche centers we link to (links only, no data used). Utah and Colorado each have
+# one statewide public center; elsewhere we send people to the national directories rather than
+# guess which center covers a spot.
+CANADA = {'AB', 'BC', 'MB', 'NB', 'NL', 'NS', 'NT', 'NU', 'ON', 'PE', 'QC', 'SK', 'YT'}
+AVY = {'UT': ('Utah Avalanche Center', 'https://utahavalanchecenter.org/'),
+       'CO': ('Colorado Avalanche Information Center', 'https://avalanche.state.co.us/forecasts')}
+
+
+def avy_card(p):
+    st = p.get('st', '')
+    if st in AVY:
+        name, url = AVY[st]
+        how = f'read the official forecast from the <a href="{url}" rel="noopener">{name}</a>'
+    elif st in CANADA:
+        how = 'read the official forecast on <a href="https://avalanche.ca/map" rel="noopener">Avalanche Canada’s map</a>'
+    else:
+        how = 'find the avalanche center for this area in the <a href="https://avalanche.org/us-avalanche-centers/" rel="noopener">list of US avalanche centers</a> and read its forecast'
+    return (f'<section class="card avy"><h2>Heading into the backcountry?</h2><p>Pow Patrol forecasts snowfall, not avalanche danger. '
+            f'Before you leave the ski area boundary, {how}.</p></section>')
 
 
 def shell(title, desc, path, body, depth=1, hero='', head='', cls=''):
@@ -159,6 +180,7 @@ def main():
 Temperatures are °F at the forecast point's elevation, from 6-hourly model values, so highs and lows are approximate. Wind is the strongest 10 m wind in mph, with gusts in brackets.
 Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.
 Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
+{avy_card(p)}
 <p class="near"><a href="../map.html#{p["id"]}"><b>Snow map</b></a> · More in <a href="../state/{p["st"].lower()}.html">{esc(st)}</a>: {nl}</p>
 <script src="../chart.js?v={ver}"></script><script>ppHourly(document.getElementById('hourly'),'../hourly/{p["id"]}.json')</script>'''
         open(os.path.join(OUT, 'snow', p['id'] + '.html'), 'w').write(shell(title, desc, f'snow/{p["id"]}.html', body, hero=hero))

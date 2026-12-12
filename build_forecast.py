@@ -225,7 +225,7 @@ def ramp(a):
 
 
 # Snow map picture area and size, in web mercator (what the map page's MapLibre map uses): lower 48 and southern Canada
-MAP_BOUNDS = (-130.0, 21.0, -60.0, 53.0)   # west, south, east, north
+MAP_BOUNDS = (-130.0, 21.0, -60.0, 57.0)   # west, south, east, north (past the grid on every side, so its edge shows as stripes)
 MAP_W = 2400                                 # about 2.5 km per pixel at 40N, the NBM grid's own spacing
 
 

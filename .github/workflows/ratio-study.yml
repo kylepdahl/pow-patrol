@@ -1,0 +1,26 @@
+name: Ratio study data (Utah SNOTEL)
+# Fetches measured SNOTEL history for checking the snow-to-liquid ratio curve, and commits it to the
+# ratio-utah branch. Runs only on that branch; it never touches main or the live site.
+on:
+  push:
+    branches: [ratio-utah]
+    paths: [tools/ratio_study_fetch.py, .github/workflows/ratio-study.yml]
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12'}
+      - run: pip install requests
+      - run: python tools/ratio_study_fetch.py
+      - name: Commit the data to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add study/
+          git commit -m "Ratio study: Utah SNOTEL daily history" || exit 0
+          git push origin HEAD:ratio-utah

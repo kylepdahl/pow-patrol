@@ -37,6 +37,7 @@ Buying a domain, signing up for ad networks or any paid service, legal review, c
 - 2026-12-11: Started logging the forecast once a day (log/, first build of each Denver day, next 7 days plus the snowfall range), so a future accuracy page can score real history against SNOTEL.
 - 2026-12-11: Resort pages show measured snow from up to 3 SNOTEL stations within 25 miles: depth, 3-day change, depth gains since Oct 1, water vs. the station's median, and a season chart (item 2 of Next).
 - 2026-12-11: Snow map (map.html): NOAA NBM 5-day snowfall shading, state lines (Natural Earth), a dot per ski area colored by our own 5-day total, region buttons (West, Utah, Colorado, Tahoe, Northwest, Northern Rockies, Northeast, All), tap for the nearest ski area, and a top-10 list for the current view. Our own SVG, no map tiles or third-party scripts. Next: radar and a SNOTEL station layer (item 4).
+- 2026-12-12: Snow map v2 after Kyle said the first one was weak: shaded terrain, towns, smooth snowfall colour with a gradient legend, 24 h / 3 day / 5 day toggle, labels for the snowiest ski areas in view instead of a sea of dots, drag/pinch/scroll zoom, a taller map on phones, hatching where NOAA has no forecast, and a pick card with 1/3/5-day totals. Still our own SVG and script, no tiles or third-party code.
 
 ## Working agreement
 - Small steps, each deployed and checked on the live site (desktop and phone width).

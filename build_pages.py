@@ -46,13 +46,27 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.sng{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:6px}.sng div{background:var(--h0);border-radius:10px;padding:6px 8px}.sng span{display:block;font-size:11px;color:var(--mute);line-height:1.2}.sng b{font-size:18px}'
        '.sc{margin:8px 0 2px}.sc svg{display:block;width:100%;height:auto}.sca{fill:var(--h1)}.scl{fill:none;stroke:var(--h3);stroke-width:2}'
        '@media(max-width:560px){.sng{grid-template-columns:repeat(2,1fr)}}'
-       '.regs{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 10px}.regs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 14px system-ui,sans-serif;cursor:pointer}'
-       '@media(max-width:560px){.regs button{padding:5px 10px;font-size:13px}}.regs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}'
-       '.mapbox{aspect-ratio:4/3;border-radius:12px;overflow:hidden;border:1px solid var(--line);touch-action:manipulation}.mapbox svg{display:block;width:100%;height:100%;cursor:crosshair}'
-       '.sea{fill:#dfe7f2}.land{fill:#fff;stroke:none}.bd{fill:none;stroke:#9aa9c2;stroke-width:.8}.dot{stroke:#14213a;stroke-width:1;vector-effect:non-scaling-stroke}.dz{fill:#fff;stroke:#7b89a3;stroke-width:1;vector-effect:non-scaling-stroke}.sel{fill:none;stroke:#f59e0b;stroke-width:2.5}'
-       '@media(prefers-color-scheme:dark){.sea{fill:#0a1222}.land{fill:#1b2945}.bd{stroke:#3c4f78}.dot{stroke:#e9eefb}.dz{fill:#1b2945;stroke:#93a3c2}}'
-       '.pick{min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line);font-size:15px}.pick a{font-weight:700;white-space:nowrap}'
-       '.lg{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:12px;color:var(--mute);margin:8px 0 0}.lg i{display:inline-block;width:14px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}'
+       '.mapcard{padding:0;overflow:hidden}.mapbar{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 12px}'
+       '.seg{display:inline-flex;background:var(--h0);border-radius:999px;padding:3px}.seg button{border:0;background:none;color:var(--ink);border-radius:999px;padding:6px 14px;font:600 14px system-ui,sans-serif;cursor:pointer}'
+       '.seg button[aria-pressed=true]{background:var(--card);color:var(--brand);box-shadow:0 1px 3px #0000002a}'
+       '.mapbox{position:relative;height:min(68vh,620px);min-height:360px;overflow:hidden;border-top:1px solid var(--line);border-bottom:1px solid var(--line);touch-action:none;user-select:none;-webkit-user-select:none}'
+       '.mapbox svg{display:block;width:100%;height:100%;cursor:grab}.mapbox svg:active{cursor:grabbing}'
+       '.zm{position:absolute;right:10px;top:10px;display:flex;flex-direction:column;border-radius:10px;overflow:hidden;box-shadow:0 1px 4px #0003}'
+       '.zm button{width:38px;height:38px;border:0;background:var(--card);color:var(--ink);font:600 22px/1 system-ui,sans-serif;cursor:pointer}.zm button+button{border-top:1px solid var(--line)}'
+       '.sea{fill:#cedcee}.land{fill:#eef1f5}.bd{fill:none;stroke:#5d6b85;stroke-width:.7;stroke-opacity:.55}.snw{opacity:.92}.hxb{fill:#e6ebf2}.hxl{stroke:#c9d2df;stroke-width:1.6}.nod{opacity:.75}'
+       '.dot{stroke:#fff;stroke-width:1.2;vector-effect:non-scaling-stroke}.dz{fill:#5d6b85;fill-opacity:.55;stroke:#fff;stroke-width:.8;vector-effect:non-scaling-stroke}'
+       '.towns circle{fill:#14213a}.towns text{font-family:system-ui,sans-serif;fill:#14213a;stroke:#fff;stroke-opacity:.85;paint-order:stroke;stroke-linejoin:round;font-weight:500}'
+       '.lab{cursor:pointer}.lab rect{stroke:#fff;stroke-width:1;vector-effect:non-scaling-stroke}.lab text{font-family:system-ui,sans-serif;font-weight:700}.sel{fill:none;stroke:#f59e0b;stroke-width:3}'
+       '@media(prefers-color-scheme:dark){.sea{fill:#09101f}.land{fill:#1e2b46}.bd{stroke:#93a3c2;stroke-opacity:.45}.hxb{fill:#111b31}.hxl{stroke:#22304f}.dot,.dz{stroke:#0c1426}.dz{fill:#93a3c2}'
+       '.towns circle{fill:#e9eefb}.towns text{fill:#e9eefb;stroke:#0c1426}.lab rect{stroke:#0c1426}}'
+       '.lgd{padding:10px 12px 4px}.lgh{display:flex;justify-content:space-between;font-size:13px;color:var(--mute)}.lgh b{color:var(--ink)}'
+       '.lgb{height:10px;border-radius:5px;margin:6px 0 2px}.lgt{position:relative;height:16px;font-size:11px;color:var(--mute)}.lgt span{position:absolute;transform:translateX(-50%)}.lgt span:first-child{transform:none}.lgt span:last-child{transform:translateX(-100%)}'
+       '.pick{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;margin:8px 12px 0;padding:10px 12px;border-radius:12px;background:var(--h0)}.pick[hidden]{display:none}.pick small{display:block}'
+       '.pv{display:flex;gap:14px;grid-column:1/3}.pv span{font-weight:700;font-size:18px}.pv i{display:block;font-style:normal;font-weight:400;font-size:11px;color:var(--mute)}'
+       '.go{grid-row:1;grid-column:2;font-weight:700;white-space:nowrap;text-decoration:none}'
+       '.regs{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:10px 12px 12px}.regs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:5px 11px;font:600 13px system-ui,sans-serif;cursor:pointer}'
+       '.regs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}.regs .mut{margin-right:2px}'
+       '@media(max-width:560px){main.wrap .mapcard{margin-left:-14px;margin-right:-14px;border-radius:0;border-left:0;border-right:0}}'
        '.top{margin:0;padding:0;list-style:none;counter-reset:t}.top li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);counter-increment:t}.top li:last-child{border-bottom:0}'
        '.top li:before{content:counter(t);width:18px;color:var(--mute);font-size:13px;text-align:right}.top a{flex:1;text-decoration:none;font-weight:600}.top small{display:block;font-weight:400}'
        '.mut{color:var(--mute);font-size:13px}.near a{display:inline-block;margin:0 12px 6px 0}footer{color:var(--mute);font-size:13px;padding:6px 0 30px}'
@@ -174,20 +188,24 @@ REGIONS = [('West', 'WA OR CA NV ID MT WY UT CO AZ NM'), ('Utah', 'UT'), ('Color
 
 
 def map_page(fc, places, resorts, sm, ti, upd):
-    """map.html: the snow map. Shading is NOAA NBM 5-day snowfall (snowmap.png from build_forecast.py), state lines from
-    map_lines.json (Natural Earth, public domain), dots are our own 5-day total for each ski area. Skipped if the
-    forecast build didn't make the picture."""
+    """map.html: the snow map. Drawn by map.js on NOAA's NBM grid: shaded terrain (relief*.webp from tools/make_relief.py,
+    AWS Terrain Tiles), snowfall for the next 24 h / 3 days / 5 days (snowmap-*.webp from build_forecast.py), state lines and
+    towns from map_lines.json (Natural Earth, public domain), and our own forecast for each ski area. Skipped if the
+    forecast build didn't make the pictures."""
     mpath, lpath = os.path.join(HERE, 'snowmap.json'), os.path.join(HERE, 'map_lines.json')
-    if not (os.path.exists(mpath) and os.path.exists(os.path.join(HERE, 'snowmap.png'))):
+    if not os.path.exists(mpath):
         print('map page skipped: no snowmap.json')
         return False
     m, ln = json.load(open(mpath)), json.load(open(lpath))
+    if not all(os.path.exists(os.path.join(HERE, w['f'])) for w in m.get('win', {}).values()) or not m.get('win'):
+        print('map page skipped: snowmap pictures missing')
+        return False
     W, H = m['w'], m['h']
     dots = []
     for p, v in resorts:
         xy = m['pts'].get(p['id'])
         if xy:
-            dots.append([p['id'], p['n'], p['st'], xy[0], xy[1], round(sm(v[ti:ti + 5]))])
+            dots.append([p['id'], p['n'], p['st'], xy[0], xy[1]] + [round(sm(v[ti:ti + n])) for n in (1, 3, 5)])
     regs = []
     for name, sts in REGIONS:
         pts = [(d[3], d[4]) for d in dots if not sts or d[2] in sts.split()]
@@ -195,68 +213,44 @@ def map_page(fc, places, resorts, sm, ti, upd):
             box = [0, 0, W, H]
         else:
             xs, ys = [x for x, _ in pts], [y for _, y in pts]
-            x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
-            pad = max(x1 - x0, y1 - y0) * .12 + 8
-            x0, x1, y0, y1 = x0 - pad, x1 + pad, y0 - pad, y1 + pad
-            w, h = x1 - x0, y1 - y0
-            if w / h < 4 / 3:   # widen or heighten to the box's 4:3 shape around the centre
-                x0, w = x0 - (h * 4 / 3 - w) / 2, h * 4 / 3
-            else:
-                y0, h = y0 - (w * 3 / 4 - h) / 2, w * 3 / 4
-            box = [round(x0, 1), round(y0, 1), round(w, 1), round(h, 1)]
-        regs.append([name, box, sts.split()])
-    bins = m['bins']
-
-    def col(v):
-        c = None
-        for lo, hexc in bins:
-            if v >= lo:
-                c = hexc
-        return c
-
-    lab = [f'{lo}–{bins[i + 1][0]}"' if i + 1 < len(bins) else f'{lo}"+' for i, (lo, _) in enumerate(bins)]
-    legend = ''.join(f'<span><i style="background:{c}"></i>{lab[i]}</span>' for i, (_, c) in enumerate(bins))
-    b0 = regs[0][1]
-    r = b0[2] ** .7 / 25   # dots grow a little when zoomed in, so they stay easy to see
-    circles = ''.join(f'<circle class="{"dot" if col(d[5]) else "dz"}" cx="{d[3]}" cy="{d[4]}" r="{r:.2f}"' + (f' fill="{col(d[5])}"' if col(d[5]) else '') + '/>' for d in sorted(dots, key=lambda d: d[5]))
-    inview = sorted([d for d in dots if b0[0] <= d[3] <= b0[0] + b0[2] and b0[1] <= d[4] <= b0[1] + b0[3]], key=lambda d: -d[5])[:10]
-    top = ''.join(f'<li><a href="snow/{d[0]}.html">{esc(d[1])}<small>{esc(NAMES.get(d[2], d[2]))}</small></a><span class="chip{heat(d[5] / 2)}">{d[5]}"</span></li>' for d in inview)
-    buttons = ''.join(f'<button type="button" data-r="{i}" aria-pressed="{"true" if i == 0 else "false"}">{esc(n)}</button>' for i, (n, _, _s) in enumerate(regs))
-    ver = hashlib.sha1(open(os.path.join(HERE, 'snowmap.png'), 'rb').read()).hexdigest()[:8]
+            pad = max(max(xs) - min(xs), max(ys) - min(ys)) * .08 + 6
+            box = [round(min(xs) - pad, 1), round(min(ys) - pad, 1), round(max(xs) - min(xs) + 2 * pad, 1), round(max(ys) - min(ys) + 2 * pad, 1)]
+        regs.append([name, box])
+    stops = m['stops']
+    lo, hi = math.log(stops[0][0]), math.log(stops[-1][0])
+    grad = ','.join(f'{c} {100 * (math.log(x) - lo) / (hi - lo):.1f}%' for x, c in stops)
+    ticks = ''.join(f'<span style="left:{100 * (math.log(x) - lo) / (hi - lo):.1f}%">{x}"</span>' for x, _ in stops if x in (1, 3, 6, 12, 24, 60))
+    ver = lambda f: hashlib.sha1(open(os.path.join(HERE, f), 'rb').read()).hexdigest()[:8]
+    win = {k: f"{w['f']}?v={ver(w['f'])}" for k, w in m['win'].items()}
+    rel = [f'{f}?v={ver(f)}' for f in ('relief.webp', 'relief-dark.webp')]
+    cfg = {'d': dots, 'c': ln.get('cities', []), 'r': regs, 's': NAMES, 'w': W, 'h': H, 'win': win, 'rel': rel, 'stops': stops}
+    buttons = ''.join(f'<button type="button" data-r="{i}" aria-pressed="{"true" if i == 0 else "false"}">{esc(n)}</button>' for i, (n, _) in enumerate(regs))
     cyc = datetime.strptime(m['cycle'], '%Y-%m-%dT%HZ').replace(tzinfo=timezone.utc).isoformat().replace('+00:00', 'Z')
-    hero = f'''<h1>Snow map</h1><p class="sub">Snowfall forecast for the next 5 days · updated {upd}</p>'''
-    body = f'''<section class="card"><div class="regs" role="group" aria-label="Zoom the map to">{buttons}</div>
-<div class="mapbox"><svg id="map" viewBox="{' '.join(map(str, b0))}" role="img" aria-label="Map of forecast snowfall for the next 5 days">
-<defs><path id="ln" vector-effect="non-scaling-stroke" d="{ln['d']}"/></defs><rect class="sea" x="-2000" y="-2000" width="5000" height="5000"/><use href="#ln" class="land"/>
-<image href="snowmap.png?v={ver}" x="0" y="0" width="{W}" height="{H}" preserveAspectRatio="none"/>
-<use href="#ln" class="bd"/><g id="dots">{circles}</g><circle id="sel" class="sel" r="0" vector-effect="non-scaling-stroke"/></svg></div>
-<div class="pick" id="pick" aria-live="polite"><span class="mut">Tap the map to see the nearest ski area.</span></div>
-<div class="lg">{legend}</div></section>
-<section class="card"><h2 id="toph">Most snow in this view</h2><p class="lead">Next 5 days, from our forecast for each ski area.</p><ol class="top" id="top">{top}</ol></section>
-<p class="mut">The shading is snowfall from NOAA's National Blend of Models, run of <time class="upd" datetime="{cyc}">{esc(m['cycle'])}</time>, for the {m['hours']} hours after that run.
-Dots are our own 5-day forecast for each ski area, which also uses ECMWF and adjusts for the ski area's elevation, so the two can differ a little.
-The shading is about 5 km across and smooths out single peaks. Lower 48 and southern Canada only. Not an avalanche forecast: check your local avalanche center before heading into the backcountry.
-State and province lines: Natural Earth (public domain).</p>
-<script>(()=>{{const D={json.dumps(dots, separators=(',', ':'))},R={json.dumps(regs, separators=(',', ':'))},S={json.dumps(NAMES, separators=(',', ':'))};
-const svg=document.getElementById('map'),dots=document.getElementById('dots').children,sel=document.getElementById('sel'),pick=document.getElementById('pick'),top=document.getElementById('top');
-let box=R[0][1];
-const esc=s=>s.replace(/[&<>"]/g,c=>({{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}}[c]));
-const heat=v=>v<1?'':v<4?' h1':v<8?' h2':v<12?' h3':v<18?' h4':' h5';
-function view(i,keep){{box=R[i][1];svg.setAttribute('viewBox',box.join(' '));const r=box[2]**.7/25;for(const c of dots)c.setAttribute('r',r.toFixed(2));
-document.querySelectorAll('.regs button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.r==i));
-const t=D.filter(d=>d[3]>=box[0]&&d[3]<=box[0]+box[2]&&d[4]>=box[1]&&d[4]<=box[1]+box[3]).sort((a,b)=>b[5]-a[5]).slice(0,10);
-top.innerHTML=t.map(d=>`<li><a href="snow/${{d[0]}}.html">${{esc(d[1])}}<small>${{esc(S[d[2]]||d[2])}}</small></a><span class="chip${{heat(d[5]/2)}}">${{d[5]}}"</span></li>`).join('')||'<li>No ski areas in this view.</li>';
-document.getElementById('toph').textContent=i==R.length-1?'Most snow anywhere':'Most snow in '+R[i][0];if(!keep)show(null)}}
-function show(d){{if(!d){{sel.setAttribute('r',0);pick.innerHTML='<span class="mut">Tap the map to see the nearest ski area.</span>';return}}
-sel.setAttribute('cx',d[3]);sel.setAttribute('cy',d[4]);sel.setAttribute('r',box[2]/70);
-pick.innerHTML=`<span><b>${{esc(d[1])}}</b>, ${{esc(S[d[2]]||d[2])}} · <b>${{d[5]}}"</b> next 5 days</span><a href="snow/${{d[0]}}.html">Forecast →</a>`}}
-document.querySelectorAll('.regs button').forEach(b=>b.onclick=()=>view(+b.dataset.r));
-svg.addEventListener('click',e=>{{const p=svg.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(svg.getScreenCTM().inverse());
-let best=null,bd=(box[2]/8)**2;for(const d of D){{const k=(d[3]-q.x)**2+(d[4]-q.y)**2;if(k<bd){{bd=k;best=d}}}}show(best)}});
-const h=decodeURIComponent(location.hash.slice(1)),d=D.find(x=>x[0]===h);
-if(d){{let i=R.findIndex((r,k)=>k>0&&r[2].includes(d[2]));if(i<0)i=R[0][2].includes(d[2])?0:R.length-1;view(i,true);show(d)}}else view(0)}})()</script>'''
-    title = 'Snow Map: 5-Day Snowfall Forecast for US Ski Areas | Pow Patrol'
-    desc = 'Free map of forecast snowfall for the next 5 days across the US and southern Canada, with the ski areas getting the most snow. Updated several times a day from NOAA models.'
+    # everything outside NOAA's grid gets a hatch, so "no forecast here" never reads as "no snow"
+    out = f'M-3000 -3000H4000V4000H-3000Z M0 0V{H}H{W}V0Z'
+    hero = '<h1>Snow map</h1><p class="sub">Where the snow is coming · updated ' + upd + '</p>'
+    body = f'''<section class="card mapcard">
+<div class="mapbar"><div class="seg" id="wins" role="group" aria-label="Snowfall for the next"><button type="button" data-w="24">24 hours</button><button type="button" data-w="72">3 days</button><button type="button" data-w="120" aria-pressed="true">5 days</button></div></div>
+<div class="mapbox" id="mb"><svg id="map" viewBox="0 0 {W} {H}" role="img" aria-label="Map of forecast snowfall">
+<defs><path id="ln" vector-effect="non-scaling-stroke" d="{ln['d']}"/><pattern id="hx" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="hxb"/><line y2="6" class="hxl"/></pattern></defs>
+<rect class="sea" x="-3000" y="-3000" width="7000" height="7000"/><use href="#ln" class="land"/>
+<image id="rel" x="0" y="0" width="{W}" height="{H}" preserveAspectRatio="none"/>
+<path d="{out}" fill="url(#hx)" fill-rule="evenodd" class="nod"/>
+<image id="snowimg" x="0" y="0" width="{m['iw']}" height="{m['ih']}" preserveAspectRatio="none" class="snw"/>
+<use href="#ln" class="bd"/><g id="towns" class="towns"></g><g id="dots"></g><g id="labs"></g><circle id="sel" class="sel" r="0" vector-effect="non-scaling-stroke"/></svg>
+<div class="zm"><button type="button" id="zin" aria-label="Zoom in">+</button><button type="button" id="zout" aria-label="Zoom out">−</button></div></div>
+<div class="lgd"><div class="lgh"><b id="lgt">Next 5 days</b><span>Snowfall, inches</span></div><div class="lgb" style="background:linear-gradient(90deg,{grad})"></div><div class="lgt">{ticks}</div></div>
+<div class="pick" id="pick" aria-live="polite" hidden></div>
+<div class="regs" id="regs" role="group" aria-label="Jump to"><span class="mut">Jump to</span>{buttons}</div></section>
+<section class="card"><h2 id="toph">Most snow in this view</h2><p class="lead">From our forecast for each ski area. Drag or zoom the map and this list follows.</p><ol class="top" id="top"></ol></section>
+<p class="mut">Drag to move, pinch or scroll to zoom, tap a dot or label for that ski area.
+The colour is snowfall from NOAA's National Blend of Models, run of <time class="upd" datetime="{cyc}">{esc(m['cycle'])}</time>, for the 24, 72 or 120 hours after that run, about 5 km across, so it smooths out single peaks.
+Dots and labels are our own forecast for each ski area (today plus the next days), which also uses ECMWF and adjusts for the ski area's elevation, so the two can differ a little.
+Hatched areas are outside NOAA's forecast grid. Not an avalanche forecast: check your local avalanche center before heading into the backcountry.
+Lines and towns: Natural Earth (public domain). Terrain: AWS Terrain Tiles, from USGS 3DEP, SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 from NOAA, Canada's CDEM (contains information licensed under the Open Government Licence – Canada) and INEGI Continental relief 2016 (Mexico).</p>
+<script src="map.js?v={ver('map.js')}"></script><script>ppMap({json.dumps(cfg, separators=(',', ':'))})</script>'''
+    title = 'Snow Map: Snowfall Forecast for US Ski Areas | Pow Patrol'
+    desc = 'Free map of forecast snowfall for the next 24 hours, 3 days and 5 days across the US, with shaded terrain and the ski areas getting the most snow. Updated several times a day from NOAA models.'
     open(os.path.join(OUT, 'map.html'), 'w').write(shell(title, desc, 'map.html', body, depth=0, hero=hero))
     print('map page:', len(dots), 'ski areas')
     return True

@@ -2,7 +2,7 @@
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Pow Patrol: free 15-day snow forecasts</title>
 <meta name="description" content="Free 15-day snowfall forecasts for ski areas and backcountry zones across the Mountain West.">
-<link rel="icon" href="logo.svg">
+<link rel="icon" href="logo.svg"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#12365c">
 <link rel="canonical" href="https://powpatrol.pages.dev/">
 <meta property="og:title" content="Pow Patrol: free 15-day snow forecasts"><meta property="og:description" content="Free 15-day snowfall forecasts for ski areas across the Mountain West."><meta property="og:type" content="website"><meta property="og:url" content="https://powpatrol.pages.dev/"><meta property="og:image" content="https://powpatrol.pages.dev/og-image.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="icon.png">
@@ -74,6 +74,10 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 .hk{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:8px 0 0}.hk b{color:var(--ink)}.hk i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}.ks{background:var(--h3)}.kt{background:#f59e0b;height:3px!important;vertical-align:3px!important}
 .ht .dr th{text-align:left;background:var(--h0);font-size:12px}.sv{font-weight:700}
 .legend span{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
+.lb{margin:22px 0 8px}.lbsub{display:block;margin:6px 2px 0}.lbl{padding:4px 0;margin-top:10px}.lbl .row{cursor:default}.lbl .t a{color:inherit;text-decoration:none}.lbl .t a:hover{text-decoration:underline}
+.rk{width:22px;text-align:center;font-weight:700;color:var(--mute);flex:none}.lv{font-size:17px;border-radius:8px;padding:3px 8px;min-width:46px;text-align:center;background:var(--h0);color:var(--h0t)}
+.lv.h1{background:var(--h1);color:var(--h1t)}.lv.h2{background:var(--h2);color:var(--h2t)}.lv.h3{background:var(--h3);color:var(--h3t)}.lv.h4{background:var(--h4);color:var(--h4t)}.lv.h5{background:var(--h5);color:var(--h5t)}
+@media(max-width:700px){.lb select{width:100%}.lbl .row{padding:10px 10px;gap:8px}.seg button{padding:7px 12px}}
 </style>
 <header class="hero"><div class="wrap">
  <div class="brand"><img src="logo.svg" alt="" width="46" height="46"><div><h1>Pow Patrol</h1><p>Free 15-day snow forecasts for US and Canada ski areas</p></div></div>
@@ -82,7 +86,7 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 </div></header>
 <div class="wrap">
  <div class="search"><input id="q" type="search" placeholder="Search ski areas and SNOTEL stations" autocomplete="off" aria-label="Search places"><div class="res" id="res" hidden></div></div>
- <p id="warn" class="notice" hidden>Backcountry zones are snowfall estimates only, not an avalanche forecast. Check your local avalanche center before you go. Spot locations are approximate.</p>
+ <p id="warn" class="notice" hidden>Backcountry zones are snowfall estimates only, not an avalanche forecast. Check your local avalanche center before you go: <a href="https://avalanche.org/us-avalanche-centers/" rel="noopener">US centers</a> · <a href="https://avalanche.ca/map" rel="noopener">Avalanche Canada</a>. Spot locations are approximate.</p>
  <div id="mine"></div>
  <div id="more"></div>
 </div>
@@ -208,9 +212,35 @@ function render(){
 <div class="chips">${POPULAR.map(n=>P.find(p=>p.n===n&&p.k==='r')).filter(Boolean).map(p=>`<button class="pill" data-add="${p.id}">+ ${esc(p.n)}</button>`).join('')}</div></div>`;
     $('picks').innerHTML='';
   }
-  // snowiest right now, among ski areas not already added
-  const top=P.filter(p=>p.k==='r'&&!fav.includes(p.id)).map(p=>({p,v:cur(p)&&cur(p).n5})).filter(x=>x.v>=1).sort((a,b)=>b.v-a.v).slice(0,8);
-  $('more').innerHTML=top.length?`<h3 class="sec">Snowiest ski areas, next 5 days</h3><div class="card" style="padding:4px 0">${top.map(x=>`<div class="row"><div class="t"><b>${esc(x.p.n)}</b><small>${sub(x.p)}</small></div><b style="color:var(--brand);font-size:18px">${Math.round(x.v)}"</b><button class="pill" data-add="${x.p.id}">+ Add</button></div>`).join('')}</div>`:'';
+  board();
+}
+
+// ---- "where's the most snow" board: ranks ski areas by window and region, choice kept on this device ----
+const REGIONS=[['all','All regions',null],['ut','Utah','UT'],['co','Colorado','CO'],['sierra','California & Nevada','CA NV'],['nw','Washington & Oregon','WA OR'],
+ ['nr','Idaho, Montana & Wyoming','ID MT WY'],['sw','Arizona & New Mexico','AZ NM'],['ak','Alaska','AK'],['wc','Western Canada','BC AB SK YT NT'],
+ ['mw','Midwest','IL WI MI MN IA MO ND SD OH IN'],['ne','Northeast','VT NH ME NY MA CT RI NJ PA'],['se','Mid-Atlantic & South','MD WV VA NC TN AL'],['ec','Eastern Canada','ON QC NS NB NL PE']];
+function windows(){
+  const today=F.dates[tIdx],dow=new Date(today+'T12:00').getDay();
+  const sat=dow===0?tIdx-1:tIdx+(6-dow),we=[sat,sat+1].filter(i=>i>=tIdx);
+  const lbl=we.map(i=>dayLabel(F.dates[i])).join(' – ');
+  return {n5:{name:'Next 5 days',idx:[0,1,2,3,4].map(i=>tIdx+i)},we:{name:'This weekend',sub:lbl,idx:we},n10:{name:'Next 10 days',idx:[...Array(10).keys()].map(i=>tIdx+i)}};
+}
+function board(){
+  let st={w:'n5',r:'all'};try{Object.assign(st,JSON.parse(store.get('lb')||'{}'))}catch{}
+  const W=windows();if(!W[st.w])st.w='n5';const reg=REGIONS.find(x=>x[0]===st.r)||REGIONS[0];
+  const sts=reg[2]&&reg[2].split(' ');
+  const rows=P.filter(p=>p.k==='r'&&(!sts||sts.includes(p.st))).map(p=>{const a=series(p.id);if(!a)return null;const v=sum(W[st.w].idx.map(i=>a[i]??null));return v==null?null:{p,v}})
+    .filter(Boolean).sort((a,b)=>b.v-a.v||a.p.n.localeCompare(b.p.n)).slice(0,10);
+  const any=rows.some(x=>x.v>=1);
+  $('more').innerHTML=`<div class="bar lb"><h2 class="sec" style="margin:0">Where's the most snow</h2>
+<select id="lbr" aria-label="Region">${REGIONS.map(x=>`<option value="${x[0]}"${x[0]===reg[0]?' selected':''}>${x[1]}</option>`).join('')}</select></div>
+<div class="seg" role="tablist" aria-label="Time window">${Object.entries(W).map(([k,w])=>`<button role="tab" aria-selected="${k===st.w}" class="${k===st.w?'on':''}" data-lbw="${k}">${w.name}</button>`).join('')}</div>
+${st.w==='we'&&W.we.sub?`<small class="lbsub">${W.we.sub}</small>`:''}
+<div class="card lbl">${any?rows.map((x,i)=>`<div class="row"><span class="rk">${i+1}</span><div class="t"><b><a href="snow/${x.p.id}.html">${esc(x.p.n)}</a></b><small>${x.p.st}${x.p.e?` · ${x.p.e.toLocaleString()} ft`:''}</small></div><b class="lv${heat(x.v/(W[st.w].idx.length>2?2:1))}">${x.v<1&&x.v>0?'<1':Math.round(x.v)}"</b>${fav.includes(x.p.id)?'<span class="pill on">Added</span>':`<button class="pill" data-add="${x.p.id}" aria-label="Add ${esc(x.p.n)}">+ Add</button>`}</div>`).join('')
+  :`<div class="row"><small>No ski area here is forecast to get an inch or more in this window.</small></div>`}</div>`;
+  const save=()=>{store.set('lb',JSON.stringify(st));board()};
+  $('lbr').onchange=()=>{st.r=$('lbr').value;save()};
+  $('more').querySelectorAll('[data-lbw]').forEach(b=>b.onclick=()=>{st.w=b.dataset.lbw;save()});
 }
 
 // ---- cookie consent: nothing ad- or analytics-related loads until the visitor accepts ----

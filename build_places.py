@@ -11,7 +11,7 @@ import requests
 HERE = os.path.dirname(os.path.abspath(__file__))
 UA = {'User-Agent': 'powpatrol-build/1.0'}
 J = lambda p: os.path.join(HERE, p)
-BAD = re.compile(r'terrain park|tubing|biathlon|nordic|cross.?country|\bxc\b|snow ?park|sledd|toboggan|ski jump|ski school|rental|snowshoe trail|trail|\bpark$|skate|ice |non-motorized|recreation (area|site)|demonstration|snowmobile|dog|fat ?bike|training area|avalanche (safety|education)', re.I)
+BAD = re.compile(r'terrain park|tubing|biathlon|nordic|cross.?country|\bxc\b|snow ?park|sledd|toboggan|ski jump|ski school|rental|snowshoe trail|trail|\bpark$|skate|ice |non-motorized|recreation (area|site)|demonstration|snowmobile|dog|fat ?bike|training area|avalanche (safety|education)|golf course|\(closed\)|skeet club|conservation area|snow play|ski de fond|ski touring|outdoor center|stewardship center|environmental center|school forest|^adventure center$|adventure company', re.I)
 
 STATE_ABBR = {'Alabama': 'AL', 'Alaska': 'AK', 'Arizona': 'AZ', 'Arkansas': 'AR', 'California': 'CA', 'Colorado': 'CO', 'Connecticut': 'CT',
  'Delaware': 'DE', 'Florida': 'FL', 'Georgia': 'GA', 'Hawaii': 'HI', 'Idaho': 'ID', 'Illinois': 'IL', 'Indiana': 'IN', 'Iowa': 'IA', 'Kansas': 'KS',

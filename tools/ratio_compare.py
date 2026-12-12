@@ -21,7 +21,7 @@ def main(old_path, new_path):
     ut = sorted([k for k in new['p'] if k in places and places[k].get('st') == 'UT' and places[k]['k'] == 'r' and k in old['p']],
                 key=lambda k: -tot(new, k, 10))
     for k in ut:
-        L.append(f"| {places[k]['n']} | " + ' | '.join(f"{tot(old, k, n):.0f} → {tot(new, k, n):.0f}" for n in (1, 3, 5, 10)) + ' |')
+        L.append(f"| {places[k]['n']} | " + ' | '.join(f"{tot(old, k, n):.1f} → {tot(new, k, n):.1f}" for n in (1, 3, 5, 10)) + ' |')
     ch = []
     for k in new['p']:
         if k in old['p'] and k in places:

@@ -35,8 +35,31 @@ WEIGHT = {'nbm': 3.0, 'ecm': 1.0}   # blend weights where both models exist
 LONG_RANGE = 0.5                     # days 11-15 ran about twice OpenSnow's totals in the hobby build: cut in half
 SESSION = requests.Session()
 
-# Snow-to-liquid ratio by 2 m temperature (F), with a wind cut. Hand-set for Rocky Mountain snow.
-SLR = [[0, 13], [10, 16], [18, 18], [24, 15], [28, 12], [32, 8], [35, 0]]
+# Snow-to-liquid ratio by 2 m temperature (F), with a wind cut. From 6 F to 30 F the values are measured: NOAA COOP
+# snow boards (cleared daily, snow melted for its water) at 33 Utah stations, water years 2016-2023, checked on
+# 2024-2026; see tools/ratio_study.py and study/RATIO_STUDY.md (NOAA GHCN-Daily, public domain). The old hand-set
+# curve peaked at 18 near 18 F and ran 27% high on cold days in the held-out winters; this one runs 5% high.
+# 0 F and the changeover to rain above 30 F are still hand-set (a daily mean temperature can't test them).
+SLR = [[0, 13], [6, 14.2], [10, 14.3], [14, 14.2], [18, 13.3], [22, 12.3], [26, 11.5], [30, 10.3], [32, 8], [35, 0]]
+
+
+# Big days: a snow board read once a day loses depth on heavy days as the new snow packs down under itself. Factor on
+# the day's snow (inches): measured / predicted on the same Utah COOP boards, water years 2016-2023; on the held-out
+# 2024-2026 winters it took days with 1" of water or more from 32% high to 5% high (study/RATIO_STUDY.md).
+COMPACT = [[7.3, 1.0], [10.4, 0.89], [13.6, 0.83], [17.6, 0.77], [23.5, 0.76]]
+
+
+def compact(blocks):
+    """6-hour snow blocks {end: inches per place} -> the same blocks with the big-day factor applied. Each block takes
+    the factor for the 24 hours around it (the block before, itself and the two after), so a day's blocks add up to
+    about what a once-a-day board shows, and the daily totals, hourly chart and 3-day range stay in step."""
+    h6 = timedelta(hours=6)
+    out = {}
+    for e, arr in blocks.items():
+        s24 = sum(np.nan_to_num(blocks[e + k * h6]) for k in (-1, 0, 1, 2) if e + k * h6 in blocks)
+        f = np.interp(s24, [p[0] for p in COMPACT], [p[1] for p in COMPACT])
+        out[e] = arr * f
+    return out
 
 
 def ratio(t, wind):
@@ -646,6 +669,16 @@ def main():
             continue
         fblocks[end] = blend
 
+    # past 6-hour blocks from the analysis cache (kept raw on disk), then the big-day factor over past and future together
+    past = {}
+    for cs, vals in analysis.items():
+        end = datetime.fromisoformat(cs) + timedelta(hours=6)
+        if end <= nbm_c:
+            past[end] = np.array([np.nan if v is None else v / 100 for v in vals], float)
+    both = compact({**past, **fblocks})
+    past = {e: both[e] for e in past}
+    fblocks = {e: both[e] for e in fblocks}
+
     denver = ZoneInfo('America/Denver')
     today0 = now.astimezone(denver).date()
     dates = [(today0 + timedelta(days=k)).isoformat() for k in range(-15, 16)]
@@ -663,13 +696,13 @@ def main():
         tot = [0.0] * len(dates)
         hrs = [0] * len(dates)
         tz = p['tz']
-        for cs, vals in analysis.items():
-            end = datetime.fromisoformat(cs) + timedelta(hours=6)
-            if end > nbm_c or vals[i] is None:
+        for end, arr in past.items():
+            v = arr[i]
+            if np.isnan(v):
                 continue
             k = di.get(local_date(tz, end))
             if k is not None:
-                tot[k] += vals[i] / 100
+                tot[k] += float(v)
                 hrs[k] += 6
         for end, arr in fblocks.items():
             v = arr[i]
@@ -695,7 +728,7 @@ def main():
     except Exception as e:
         print(f'snow map skipped: {e!r}', file=sys.stderr)
     try:   # the range is extra: a failure here must never stop the forecast from publishing
-        write_ranges(places, now, nbm_c, nbm, fblocks, analysis, nbm_ok, dT_nbm, Grid(pts))
+        write_ranges(places, now, nbm_c, nbm, fblocks, past, nbm_ok, dT_nbm, Grid(pts))
     except Exception as e:
         print(f'ranges.json skipped: {e!r}', file=sys.stderr)
         json.dump({'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'windows': [], 'p': {}}, open(os.path.join(HERE, 'ranges.json'), 'w'))
@@ -842,7 +875,7 @@ RANGE_DAYS = 3        # each range window is 72 hours
 RANGE_WINDOWS = 2     # two back-to-back windows: about the next 3 days, then the 3 after
 
 
-def write_ranges(places, now, nbm_c, nbm, fblocks, analysis, nbm_ok, dTn, grid):
+def write_ranges(places, now, nbm_c, nbm, fblocks, past, nbm_ok, dTn, grid):
     """ranges.json: low / likely / high snowfall for two 72-hour windows at each place with NBM coverage.
 
     Likely is our usual blended forecast summed over the window. Low and high take their spread from the NBM's own
@@ -873,8 +906,7 @@ def write_ranges(places, now, nbm_c, nbm, fblocks, analysis, nbm_ok, dTn, grid):
         ours, have = np.zeros(n), np.zeros(n)
         for e in ends:
             if e <= nbm_c:              # already happened: what the newest runs analysed
-                v = analysis.get((e - timedelta(hours=6)).isoformat())
-                arr = np.array([np.nan if x is None else x / 100 for x in v], float) if v else np.full(n, np.nan)
+                arr = past.get(e, np.full(n, np.nan))
             else:
                 arr = fblocks.get(e, np.full(n, np.nan))
             ok = ~np.isnan(arr)

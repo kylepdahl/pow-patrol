@@ -224,33 +224,61 @@ def ramp(a):
     return out
 
 
-def write_snowmap(grid, places, cycle, space=3):
+# Snow map picture area and size, in web mercator (what the map page's MapLibre map uses): lower 48 and southern Canada
+MAP_BOUNDS = (-130.0, 21.0, -60.0, 53.0)   # west, south, east, north
+MAP_W = 2400                                 # about 2.5 km per pixel at 40N, the NBM grid's own spacing
+
+
+def lcc_grid_xy(lat, lon):
+    """lat/lon (deg, arrays) -> fractional (column, row) on NOAA's NBM CONUS grid: Lambert conformal on a sphere of
+    radius 6371200 m, tangent at 25N, centre longitude 265E, 2539.703 m cells, first point 19.229N 233.7234E, rows
+    running south to north (the order Grid reads them)."""
+    R, lat1, lov, d = 6371200.0, math.radians(25), 265.0, 2539.703
+    n = math.sin(lat1)
+    k = math.cos(lat1) * math.tan(math.pi / 4 + lat1 / 2) ** n / n
+
+    def xy(la, lo):
+        rho = R * k / np.tan(np.pi / 4 + np.radians(la) / 2) ** n
+        th = n * np.radians(((lo - lov + 180) % 360) - 180)
+        return rho * np.sin(th), -rho * np.cos(th)
+    x0, y0 = xy(19.229, 233.7234)
+    x, y = xy(lat, lon)
+    return (x - x0) / d, (y - y0) / d
+
+
+def write_snowmap(grid, places, cycle):
     """snowmap-24/72/120.webp + snowmap.json: NOAA NBM's own snowfall (ASNOW, public domain) summed over the next
-    1, 3 and 5 days, on its CONUS Lambert grid averaged to 5 km, rows flipped so north is up. The map page works in grid
-    cells / `space` (the units of map_lines.json and relief.webp, made by tools/); snowmap.json gives each place's
-    position in those units (places off the grid are left out), the hours each picture covers and the colour stops."""
+    1, 3 and 5 days, resampled from its Lambert grid onto web mercator over MAP_BOUNDS so the map page can lay it
+    straight onto its map. snowmap.json gives the run, the bounds, the hours each picture covers and the colour stops."""
     from PIL import Image
+    from scipy.ndimage import map_coordinates
     if not grid.acc_win:
         print('snow map skipped: no NBM snowfall', file=sys.stderr)
         return
     nj, ni = grid.shape
+    w, s, e, n = MAP_BOUNDS
+    merc = lambda la: np.log(np.tan(np.pi / 4 + np.radians(la) / 2))
+    H = int(round(MAP_W * (merc(n) - merc(s)) / np.radians(e - w)))
+    lon = w + (np.arange(MAP_W) + .5) / MAP_W * (e - w)
+    my = merc(n) - (np.arange(H) + .5) / H * (merc(n) - merc(s))
+    lat = np.degrees(2 * np.arctan(np.exp(my)) - np.pi / 2)
+    LON, LAT = np.meshgrid(lon, lat)
+    col, row = lcc_grid_xy(LAT, LON)
+    off = (col < 0) | (col > ni - 1) | (row < 0) | (row > nj - 1)
+    yy, xx = np.mgrid[0:H, 0:MAP_W]
+    stripes = (xx + yy) % 10 < 3
     wins = {}
     for hr, (acc, hours) in sorted(grid.acc_win.items()):
-        a = acc.reshape(nj, ni)[::-1] * 39.3701          # metres -> inches, north up
-        a = a[:nj // 2 * 2, :ni // 2 * 2].reshape(nj // 2, 2, ni // 2, 2).mean(axis=(1, 3))   # 5 km: a third of the bytes
+        a = map_coordinates(acc.reshape(nj, ni) * 39.3701, [row, col], order=1, cval=np.nan, prefilter=False)
+        img = ramp(np.nan_to_num(a, nan=0.0))
+        img[off & stripes] = (110, 122, 145, 70)   # faint hatching outside NOAA's grid: "no forecast here", not "no snow"
         name = f'snowmap-{hr}.webp'
-        Image.fromarray(ramp(a), 'RGBA').save(os.path.join(HERE, name), 'WEBP', quality=82, method=6)
+        Image.fromarray(img, 'RGBA').save(os.path.join(HERE, name), 'WEBP', quality=80, method=4)
         wins[hr] = {'f': name, 'h': hours}
-    pts = {}
-    for k, p in enumerate(places):
-        if grid.dist[k] < 4:
-            i = int(grid.idx[k])
-            pts[p['id']] = [round((i % ni) / space, 1), round((nj - 1 - i // ni) / space, 1)]
-    json.dump({'cycle': cycle.strftime('%Y-%m-%dT%HZ'), 'w': round(ni / space, 2), 'h': round(nj / space, 2),
-               'iw': round(ni // 2 * 2 / space, 2), 'ih': round(nj // 2 * 2 / space, 2), 'win': wins,
-               'stops': [[s, '#%02x%02x%02x' % rgba[:3]] for s, rgba in MAP_STOPS[1:]], 'pts': pts},
+    json.dump({'cycle': cycle.strftime('%Y-%m-%dT%HZ'), 'bounds': list(MAP_BOUNDS), 'win': wins,
+               'stops': [[s_, '#%02x%02x%02x' % rgba[:3]] for s_, rgba in MAP_STOPS[1:]]},
               open(os.path.join(HERE, 'snowmap.json'), 'w'), separators=(',', ':'))
-    print('snow map:', ni, 'x', nj, 'windows', {k: v['h'] for k, v in wins.items()}, 'places', len(pts))
+    print('snow map:', MAP_W, 'x', H, 'windows', {k: v['h'] for k, v in wins.items()})
 
 
 NEED = {'nbm': {'apcp', 'tmp', 'wind'}, 'gfs': {'apcp', 'tmp', 'u', 'v'}}

@@ -37,7 +37,7 @@ jobs:
         run: |
           mkdir site
           python build_pages.py
-          cp about.html terms.html privacy.html forecast.json weather.json ranges.json places.json chart.js logo.svg icon.png og-image.png map.js relief.webp relief-dark.webp site/ && cp -r hourly site/ && for f in snowmap-*.webp; do if [ -f "$f" ]; then cp "$f" site/; fi; done
+          cp about.html terms.html privacy.html forecast.json weather.json ranges.json places.json chart.js logo.svg icon.png og-image.png map.js map_geo.json site/ && cp -r hourly vendor fonts tiles site/ && for f in snowmap-*.webp; do if [ -f "$f" ]; then cp "$f" site/; fi; done
       - uses: actions/upload-pages-artifact@v3
         with: {path: site}
       - name: Deploy to Cloudflare Pages

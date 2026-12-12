@@ -1,230 +1,197 @@
-// Pow Patrol snow map. Plain SVG, no map library or tile server: the page carries the outlines, the terrain and
-// snowfall are pictures on NOAA's NBM grid, and everything here is drawn in that grid's units (cells / 3).
-// Data comes from the page: ppMap({d: ski areas, c: towns, r: regions, w, h, win, rel: [light, dark]}).
+// Pow Patrol snow map (map.html), drawn with MapLibre GL JS (vendor/maplibre, BSD-3-Clause licence, see
+// vendor/maplibre/LICENSE.txt). Everything it loads comes from this site: no outside map tiles, fonts or scripts.
+//   Terrain shading: tiles/hs (tools/make_hillshade_tiles.py, from AWS Terrain Tiles: USGS 3DEP/SRTM/GMTED2010, NOAA ETOPO1,
+//                    Canada CDEM under the Open Government Licence – Canada, INEGI Continental relief 2016).
+//   Land, lines, towns: map_geo.json (tools/make_map_geo.py, Natural Earth, public domain).
+//   Label font: fonts/ (Noto Sans, SIL Open Font License 1.1, see fonts/OFL.txt).
+//   Snow colours: snowmap-*.webp (build_forecast.py, NOAA National Blend of Models snowfall, public domain).
+//   Ski area dots: our own forecast; locations from OpenStreetMap (ODbL), credited in the footer.
+// ppMap(M) gets: d = ski areas [id, name, state, lon, lat, 1-day, 3-day, 5-day inches], r = regions [name, [w,s,e,n]],
+// s = state names, win = {hours: picture url}, b = picture bounds [w,s,e,n], hsb = terrain tile bounds,
+// stops = [[inches, colour]...], geo = map_geo.json url.
 function ppMap(M) {
-  const svg = document.getElementById('map'), box = document.getElementById('mb');
   const $ = id => document.getElementById(id);
-  const NS = 'http://www.w3.org/2000/svg';
-  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  const W = M.w, H = M.h, WK = [24, 72, 120], COL = {24: 5, 72: 6, 120: 7};
-  let win = 120, v = {cx: 0, cy: 0, w: W}, sel = null, moved = false;
+  const heat = x => x < 1 ? '' : x < 4 ? ' h1' : x < 8 ? ' h2' : x < 12 ? ' h3' : x < 18 ? ' h4' : ' h5';
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const KEY = {24: 'a', 72: 'b', 120: 'c'}, IDX = {24: 5, 72: 6, 120: 7};
+  const NAME = {24: 'Next 24 hours', 72: 'Next 3 days', 120: 'Next 5 days'};
+  let win = 120, sel = null;
+  const base = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
+  const [w, s, e, n] = M.b;
+  const corners = [[w, n], [e, n], [e, s], [w, s]];
+  const pts = {type: 'FeatureCollection', features: M.d.map((d, i) => ({type: 'Feature', id: i,
+    properties: {id: d[0], n: d[1], a: d[5], b: d[6], c: d[7]}, geometry: {type: 'Point', coordinates: [d[3], d[4]]}}))};
+  const C = dark
+    ? {sea: '#0a1222', land: '#1a2740', line: '#8fa0c0', nation: '#b9c6de', town: '#e9eefb', halo: '#0a1222', state: '#8a9abb', zero: '#6b7a99', ring: '#0a1222'}
+    : {sea: '#c9d8ec', land: '#eef1f5', line: '#5d6b85', nation: '#3d4a63', town: '#14213a', halo: '#ffffff', state: '#6f7c94', zero: '#8a97ad', ring: '#ffffff'};
+  // colour for an amount: the same stops as the snow pictures and the legend
+  const col = k => ['step', ['get', k], C.zero, ...M.stops.flatMap(([x, c]) => [x, c])];
+  const ink = k => ['step', ['get', k], '#0b1b3a', 6, '#ffffff'];
+  const lbl = k => ['concat', ['get', 'n'], '  ', ['to-string', ['get', k]], '″'];
+  const rad = k => ['interpolate', ['linear'], ['zoom'], 3, ['case', ['>=', ['get', k], 1], 3.4, 2.2], 9, ['case', ['>=', ['get', k], 1], 7.5, 5]];
+  // labels: only the bigger totals when zoomed out, every ski area with an inch or more once zoomed in
+  const labf = k => ['>=', ['get', k], ['step', ['zoom'], 6, 5, 3, 6.5, 1]];
+  const towns = ['all', ['==', ['get', 'k'], 'town'], ['any', ['==', ['get', 't'], 1], ['>=', ['zoom'], 5.8]]];
 
-  // colour for an amount, from the same stops as the pictures
-  const stops = M.stops;
-  function color(x) {
-    if (x < stops[0][0]) return null;
-    let c = stops[0][1];
-    for (const [s, h] of stops) if (x >= s) c = h;
-    return c;
-  }
-  const dark = c => { const n = parseInt(c.slice(1), 16); return (0.299 * (n >> 16) + 0.587 * (n >> 8 & 255) + 0.114 * (n & 255)) < 150; };
-
-  // terrain picture that matches the visitor's light/dark setting
-  const mq = matchMedia('(prefers-color-scheme: dark)');
-  const rel = $('rel'), setRel = () => rel.setAttribute('href', mq.matches ? M.rel[1] : M.rel[0]);
-  setRel(); mq.addEventListener && mq.addEventListener('change', setRel);
-
-  const snow = $('snowimg');
-  function setWin(k) {
-    win = k;
-    snow.setAttribute('href', M.win[k]);
-    document.querySelectorAll('#wins button').forEach(b => b.setAttribute('aria-pressed', +b.dataset.w === k));
-    $('lgt').textContent = {24: 'Next 24 hours', 72: 'Next 3 days', 120: 'Next 5 days'}[k];
-    draw(true);
-    if (sel) show(sel);
-  }
-
-  // ---- view: centre + width in map units; height follows the box's shape
-  const aspect = () => box.clientHeight / Math.max(1, box.clientWidth);
-  function clamp() {
-    v.w = Math.min(Math.max(v.w, 28), W * 1.15);
-    const h = v.w * aspect();
-    v.cx = Math.min(Math.max(v.cx, 0), W);
-    v.cy = Math.min(Math.max(v.cy, 0), H);
-    return h;
-  }
-  function apply() {
-    const h = clamp();
-    svg.setAttribute('viewBox', `${(v.cx - v.w / 2).toFixed(2)} ${(v.cy - h / 2).toFixed(2)} ${v.w.toFixed(2)} ${h.toFixed(2)}`);
-    draw(false);
-  }
-  function fit(b) {   // b = [x, y, w, h]
-    const a = aspect();
-    v.cx = b[0] + b[2] / 2; v.cy = b[1] + b[3] / 2;
-    v.w = Math.max(b[2], b[3] / a);
-    apply();
-  }
-  const upp = () => v.w / Math.max(1, box.clientWidth);   // map units per screen pixel
-
-  // ---- drawing: dots, towns, labels, all sized in screen pixels
-  const gDots = $('dots'), gTown = $('towns'), gLab = $('labs'), ring = $('sel');
-  const dots = M.d.map(d => {
-    const c = el('circle', {cx: d[3], cy: d[4]});
-    gDots.appendChild(c);
-    return c;
+  const map = new maplibregl.Map({
+    container: 'map', bounds: M.r[0][1], fitBoundsOptions: {padding: 16}, minZoom: 2.3, maxZoom: 11,
+    maxBounds: [[-170, 5], [-30, 68]], dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    attributionControl: false, renderWorldCopies: false, fadeDuration: 150,
+    style: {
+      version: 8,
+      glyphs: base + 'fonts/{fontstack}/{range}.pbf',
+      sources: {
+        geo: {type: 'geojson', data: M.geo},
+        hs: {type: 'raster', tiles: [base + 'tiles/hs/{z}/{x}/{y}.webp'], tileSize: 256, minzoom: 3, maxzoom: 7, bounds: M.hsb},
+        snow: {type: 'image', url: M.win[win], coordinates: corners},
+        pts: {type: 'geojson', data: pts}
+      },
+      layers: [
+        {id: 'sea', type: 'background', paint: {'background-color': C.sea}},
+        {id: 'land', type: 'fill', source: 'geo', filter: ['==', ['get', 'k'], 'land'], paint: {'fill-color': C.land}},
+        {id: 'hs', type: 'raster', source: 'hs', paint: {'raster-opacity': dark ? .95 : 1, 'raster-fade-duration': 0}},
+        {id: 'snow', type: 'raster', source: 'snow', paint: {'raster-opacity': .88, 'raster-resampling': 'linear', 'raster-fade-duration': 0}},
+        {id: 'state', type: 'line', source: 'geo', filter: ['==', ['get', 'k'], 'state'],
+          paint: {'line-color': C.line, 'line-opacity': .5, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .5, 8, 1.2]}},
+        {id: 'nation', type: 'line', source: 'geo', filter: ['==', ['get', 'k'], 'nation'],
+          paint: {'line-color': C.nation, 'line-opacity': .6, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .7, 8, 1.6]}},
+        {id: 'statename', type: 'symbol', source: 'geo', minzoom: 4.2, maxzoom: 7.5, filter: ['==', ['get', 'k'], 'statename'],
+          layout: {'text-field': ['get', 'n'], 'text-font': ['Noto Sans Medium'], 'text-size': 11, 'text-letter-spacing': .15, 'text-max-width': 8},
+          paint: {'text-color': C.state, 'text-halo-color': C.halo, 'text-halo-width': 1, 'text-opacity': .75}},
+        {id: 'towndot', type: 'circle', source: 'geo', filter: towns,
+          paint: {'circle-radius': 2, 'circle-color': C.town, 'circle-stroke-color': C.halo, 'circle-stroke-width': 1}},
+        {id: 'town', type: 'symbol', source: 'geo', filter: towns,
+          layout: {'text-field': ['get', 'n'], 'text-font': ['Noto Sans Regular'], 'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10.5, 8, 13],
+            'text-variable-anchor': ['left', 'right'], 'text-radial-offset': .45, 'text-justify': 'auto', 'symbol-sort-key': ['get', 't']},
+          paint: {'text-color': C.town, 'text-halo-color': C.halo, 'text-halo-width': 1.4, 'text-opacity': .85}},
+        {id: 'sel', type: 'circle', source: 'pts', filter: ['==', ['get', 'id'], ''],
+          paint: {'circle-radius': ['interpolate', ['linear'], ['zoom'], 3, 9, 9, 15], 'circle-color': 'rgba(0,0,0,0)', 'circle-stroke-color': '#f59e0b', 'circle-stroke-width': 3}},
+        {id: 'dot', type: 'circle', source: 'pts',
+          paint: {'circle-radius': rad('c'), 'circle-color': col('c'), 'circle-stroke-color': C.ring, 'circle-stroke-width': 1.2}},
+        {id: 'lab', type: 'symbol', source: 'pts', minzoom: 3, filter: labf('c'),
+          layout: {'text-field': lbl('c'), 'text-font': ['Noto Sans Medium'], 'text-size': ['interpolate', ['linear'], ['zoom'], 3, 10.5, 9, 12.5], 'text-max-width': 14,
+            'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': .9, 'text-justify': 'auto',
+            'icon-image': 'pill', 'icon-text-fit': 'both', 'icon-text-fit-padding': [0, 3, 0, 3],
+            'symbol-sort-key': ['-', 0, ['get', 'c']], 'text-padding': 3},
+          paint: {'text-color': ink('c'), 'icon-color': col('c'), 'icon-halo-color': C.ring, 'icon-halo-width': 1}}
+      ]
+    }
   });
-  let listTimer = 0;
-  function draw(full) {
-    const u = upp(), h = v.w * aspect(), x0 = v.cx - v.w / 2, y0 = v.cy - h / 2;
-    const inView = d => d[3] >= x0 && d[3] <= x0 + v.w && d[4] >= y0 && d[4] <= y0 + h;
-    const k = COL[win];
-    if (full || draw.u !== u) {
-      M.d.forEach((d, i) => {
-        const c = color(d[k]), e = dots[i];
-        e.setAttribute('r', ((c ? 3.6 : 2.4) * u).toFixed(3));
-        e.setAttribute('class', c ? 'dot' : 'dz');
-        if (c) e.setAttribute('fill', c); else e.removeAttribute('fill');
-      });
-      draw.u = u;
-    }
-    ring.setAttribute('r', sel ? (9 * u).toFixed(3) : 0);
-    // labels: biggest totals in view first, then towns, skipping anything that would overlap
-    gLab.textContent = ''; gTown.textContent = '';
-    const taken = [];
-    const free = (x, y, w, hh) => {
-      for (const t of taken) if (x < t[0] + t[2] && t[0] < x + w && y < t[1] + t[3] && t[1] < y + hh) return false;
-      taken.push([x, y, w, hh]); return true;
-    };
-    const fs = 12 * u, pad = 5 * u, maxLab = Math.max(4, Math.round(box.clientWidth / 75));
-    const top = M.d.filter(d => inView(d) && d[k] >= 1).sort((a, b) => b[k] - a[k]);
-    let n = 0;
-    for (const d of top) {
-      if (n >= maxLab) break;
-      const txt = `${d[1]} ${d[k]}″`, th = 20 * u;
-      const t = el('text', {'font-size': fs, 'font-weight': 700, dy: '.35em'});
-      t.textContent = txt;
-      gLab.appendChild(t);
-      const tw = (t.getComputedTextLength() || txt.length * 7.4 * u) + 12 * u;   // real text width, so long names fit their pill
-      gLab.removeChild(t);
-      let lx = d[3] + 6 * u, ly = d[4] - th - 4 * u;
-      if (lx + tw > x0 + v.w - 50 * u) lx = d[3] - 6 * u - tw;   // flip to the left near the right edge (and the zoom buttons)
-      if (ly < y0) ly = d[4] + 4 * u;
-      if (!free(lx, ly, tw, th) && !free(lx = d[3] - 6 * u - tw, ly, tw, th)) continue;
-      const c = color(d[k]), g = el('g', {class: 'lab', 'data-i': M.d.indexOf(d)});
-      g.appendChild(el('rect', {x: lx, y: ly, width: tw, height: th, rx: 10 * u, fill: c}));
-      t.setAttribute('x', lx + 6 * u); t.setAttribute('y', ly + th / 2); t.setAttribute('fill', dark(c) ? '#fff' : '#0c1a33');
-      g.appendChild(t); gLab.appendChild(g); n++;
-    }
-    const zoomed = v.w < 260;
-    for (const c of M.c) {
-      if (c[3] === 2 && !zoomed) continue;
-      if (c[1] < x0 || c[1] > x0 + v.w || c[2] < y0 || c[2] > y0 + h) continue;
-      const tw = (c[0].length * 6.2 + 8) * u, th = 14 * u;
-      if (!free(c[1] + 4 * u, c[2] - th / 2, tw, th)) continue;
-      gTown.appendChild(el('circle', {cx: c[1], cy: c[2], r: 2 * u}));
-      const t = el('text', {x: c[1] + 5 * u, y: c[2], dy: '.35em', 'font-size': (c[3] === 1 ? 11.5 : 10.5) * u, 'stroke-width': 3 * u});
-      t.textContent = c[0];
-      gTown.appendChild(t);
-    }
-    clearTimeout(listTimer);
-    if (!list.done) { list.done = 1; list(top); } else listTimer = setTimeout(() => list(top), 120);
-  }
 
-  function list(top) {
-    const k = COL[win];
-    const heat = x => x < 1 ? '' : x < 4 ? ' h1' : x < 8 ? ' h2' : x < 12 ? ' h3' : x < 18 ? ' h4' : ' h5';
-    const t = top.slice(0, 10);
-    $('top').innerHTML = t.map(d => `<li><a href="snow/${d[0]}.html">${esc(d[1])}<small>${esc(M.s[d[2]] || d[2])}</small></a><span class="chip${heat(d[k] / (win / 48))}">${d[k]}″</span></li>`).join('')
-      || '<li class="mut">No snow of an inch or more forecast in this view.</li>';
-    $('toph').textContent = `Most snow in this view, ${$('lgt').textContent.toLowerCase()}`;
-  }
+  // rounded label background, tinted per label (signed-distance-field image), added when the style first asks for it
+  map.on('styleimagemissing', ev => {
+    if (ev.id !== 'pill' || map.hasImage('pill')) return;
+    const r = 8, z = 2 * r + 2, cv = document.createElement('canvas');
+    cv.width = cv.height = z;
+    const g = cv.getContext('2d');
+    g.fillStyle = '#fff'; g.beginPath();
+    g.moveTo(1 + r, 1); g.arcTo(z - 1, 1, z - 1, z - 1, r); g.arcTo(z - 1, z - 1, 1, z - 1, r); g.arcTo(1, z - 1, 1, 1, r); g.arcTo(1, 1, z - 1, 1, r);
+    g.fill();
+    map.addImage('pill', g.getImageData(0, 0, z, z), {sdf: true, stretchX: [[r, r + 2]], stretchY: [[r, r + 2]], content: [3, 3, z - 3, z - 3]});
+  });
 
-  function show(d) {
+  map.addControl(new maplibregl.NavigationControl({showCompass: false}), 'top-right');
+  map.addControl(new maplibregl.AttributionControl({compact: true, customAttribution:
+    'Snow: NOAA NBM · Terrain: USGS, NOAA, NRCan, INEGI via AWS Terrain Tiles · Lines: Natural Earth · Ski areas © OpenStreetMap contributors'}), 'bottom-right');
+  // start with the credits folded into the (i) button so they don't sit on the map
+  map.once('load', () => document.querySelectorAll('.maplibregl-ctrl-attrib.maplibregl-compact-show').forEach(el => el.classList.remove('maplibregl-compact-show')));
+  map.touchZoomRotate.disableRotation();
+  map.keyboard.disableRotation();
+
+  // ----- the 24 h / 3 day / 5 day switch -----
+  function setWin(h) {
+    win = h;
+    const k = KEY[h];
+    document.querySelectorAll('#wins button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.w === h)));
+    $('lgt').textContent = NAME[h];
+    map.getSource('snow').updateImage({url: M.win[h], coordinates: corners});
+    map.setPaintProperty('dot', 'circle-color', col(k));
+    map.setPaintProperty('dot', 'circle-radius', rad(k));
+    map.setFilter('lab', labf(k));
+    map.setLayoutProperty('lab', 'text-field', lbl(k));
+    map.setLayoutProperty('lab', 'symbol-sort-key', ['-', 0, ['get', k]]);
+    map.setPaintProperty('lab', 'text-color', ink(k));
+    map.setPaintProperty('lab', 'icon-color', col(k));
+    if (sel) show(sel, false);
+    list();
+  }
+  map.on('load', () => document.querySelectorAll('#wins button').forEach(b => b.addEventListener('click', () => setWin(+b.dataset.w))));
+  for (const h of [24, 72]) new Image().src = M.win[h];   // fetch the other pictures early so the switch is instant
+
+  // ----- tap a ski area -----
+  const card = $('pick');
+  function show(d, move) {
     sel = d;
-    if (!d) { ring.setAttribute('r', 0); $('pick').hidden = true; return; }
-    ring.setAttribute('cx', d[3]); ring.setAttribute('cy', d[4]); ring.setAttribute('r', 9 * upp());
-    const p = $('pick');
-    p.hidden = false;
-    p.innerHTML = `<div><b>${esc(d[1])}</b><small>${esc(M.s[d[2]] || d[2])}</small></div>
-<div class="pv"><span><i>1 day</i>${d[5]}″</span><span><i>3 days</i>${d[6]}″</span><span><i>5 days</i>${d[7]}″</span></div>
-<a class="go" href="snow/${d[0]}.html">Full forecast</a>`;
+    map.setFilter('sel', ['==', ['get', 'id'], d[0]]);
+    const v = (lab, x, h) => `<span class="${h === win ? 'on' : ''}"><i>${lab}</i>${x}″</span>`;
+    card.innerHTML = `<button type="button" class="x" aria-label="Close">×</button><div class="pn"><b>${esc(d[1])}</b><small>${esc(M.s[d[2]] || d[2])}</small></div>`
+      + `<a class="go" href="snow/${d[0]}.html">Full forecast ›</a><div class="pv">${v('24 hours', d[5], 24)}${v('3 days', d[6], 72)}${v('5 days', d[7], 120)}</div>`;
+    card.hidden = false;
+    card.querySelector('.x').onclick = close;
+    if (move) map.easeTo({center: [d[3], d[4]], zoom: Math.max(map.getZoom(), 7.5), offset: [0, -card.offsetHeight / 2], duration: 700});
   }
-
-  // ---- pan, zoom, tap
-  const pts = new Map();
-  let start = null;
-  const toMap = (x, y) => {
-    const r = box.getBoundingClientRect(), u = upp(), h = v.w * aspect();
-    return [v.cx - v.w / 2 + (x - r.left) * u, v.cy - h / 2 + (y - r.top) * u];
-  };
-  function zoomAt(f, x, y) {
-    const [mx, my] = toMap(x, y), ow = v.w;
-    v.w = Math.min(Math.max(v.w * f, 28), W * 1.15);
-    const s = v.w / ow;
-    v.cx = mx - (mx - v.cx) * s; v.cy = my - (my - v.cy) * s;
-    apply();
+  function close() {
+    sel = null;
+    card.hidden = true;
+    map.setFilter('sel', ['==', ['get', 'id'], '']);
+    if (location.hash) history.replaceState(null, '', location.pathname);
   }
-  box.addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) return;
-    box.setPointerCapture(e.pointerId);
-    pts.set(e.pointerId, [e.clientX, e.clientY]);
-    moved = false;
-    start = {v: {...v}, pts: new Map(pts)};
-  });
-  box.addEventListener('pointermove', e => {
-    if (!pts.has(e.pointerId)) return;
-    pts.set(e.pointerId, [e.clientX, e.clientY]);
-    const a = [...start.pts.values()], b = [...pts.values()];
-    if (a.length === 1 && b.length === 1) {
-      const dx = b[0][0] - a[0][0], dy = b[0][1] - a[0][1];
-      if (Math.abs(dx) + Math.abs(dy) > 6) moved = true;
-      if (!moved) return;
-      const u = start.v.w / box.clientWidth;
-      v.cx = start.v.cx - dx * u; v.cy = start.v.cy - dy * u; v.w = start.v.w;
-      apply();
-    } else if (a.length >= 2 && b.length >= 2) {
-      moved = true;
-      const d0 = Math.hypot(a[0][0] - a[1][0], a[0][1] - a[1][1]), d1 = Math.hypot(b[0][0] - b[1][0], b[0][1] - b[1][1]);
-      const r = box.getBoundingClientRect(), u0 = start.v.w / box.clientWidth, h0 = start.v.w * aspect();
-      const m0 = [(a[0][0] + a[1][0]) / 2 - r.left, (a[0][1] + a[1][1]) / 2 - r.top];
-      const m1 = [(b[0][0] + b[1][0]) / 2 - r.left, (b[0][1] + b[1][1]) / 2 - r.top];
-      const mx = start.v.cx - start.v.w / 2 + m0[0] * u0, my = start.v.cy - h0 / 2 + m0[1] * u0;
-      v.w = Math.min(Math.max(start.v.w * d0 / Math.max(d1, 1), 28), W * 1.15);
-      const u1 = v.w / box.clientWidth, h1 = v.w * aspect();
-      v.cx = mx - m1[0] * u1 + v.w / 2; v.cy = my - m1[1] * u1 + h1 / 2;
-      apply();
+  map.on('click', ev => {
+    const p = ev.point, r = 16;
+    const hits = map.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]], {layers: ['dot', 'lab']});
+    if (!hits.length) { if (sel) close(); return; }
+    let best = null, bd = 1e12;
+    for (const f of hits) {   // the nearest dot wins; a label counts as a direct hit
+      const q = map.project(f.geometry.coordinates), dd = f.layer.id === 'lab' ? -1 : (q.x - p.x) ** 2 + (q.y - p.y) ** 2;
+      if (dd < bd) { bd = dd; best = f; }
     }
+    const d = M.d.find(x => x[0] === best.properties.id);
+    if (d) { show(d, false); history.replaceState(null, '', '#' + d[0]); }
   });
-  const end = e => {
-    if (!pts.has(e.pointerId)) return;
-    pts.delete(e.pointerId);
-    if (!moved && pts.size === 0 && e.type === 'pointerup') tap(e.clientX, e.clientY);
-    start = {v: {...v}, pts: new Map(pts)};
-  };
-  box.addEventListener('pointerup', end);
-  box.addEventListener('pointercancel', end);
-  box.addEventListener('wheel', e => { e.preventDefault(); zoomAt(Math.exp(e.deltaY * 0.0015), e.clientX, e.clientY); }, {passive: false});
-  box.addEventListener('dblclick', e => { if (e.target.closest('button')) return; e.preventDefault(); zoomAt(0.5, e.clientX, e.clientY); });
-  function tap(x, y) {
-    const lab = document.elementFromPoint(x, y);
-    const g = lab && lab.closest && lab.closest('.lab');
-    if (g) return show(M.d[+g.dataset.i]);
-    const [mx, my] = toMap(x, y), u = upp();
-    let best = null, bd = (26 * u) ** 2;
-    for (const d of M.d) { const k = (d[3] - mx) ** 2 + (d[4] - my) ** 2; if (k < bd) { bd = k; best = d; } }
-    show(best);
+  for (const l of ['dot', 'lab']) {
+    map.on('mouseenter', l, () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', l, () => { map.getCanvas().style.cursor = ''; });
   }
-  const mid = f => { const r = box.getBoundingClientRect(); zoomAt(f, r.left + r.width / 2, r.top + r.height / 2); };
-  $('zin').onclick = () => mid(0.5);
-  $('zout').onclick = () => mid(2);
 
-  // ---- regions, windows, resize, deep link
-  document.querySelectorAll('#regs button').forEach(b => b.onclick = () => {
-    document.querySelectorAll('#regs button').forEach(x => x.setAttribute('aria-pressed', x === b));
-    fit(M.r[+b.dataset.r][1]);
-    box.scrollIntoView({block: 'nearest', behavior: 'smooth'});
+  // ----- "most snow in this view" -----
+  function list() {
+    const b = map.getBounds(), i = IDX[win];
+    const t = M.d.filter(d => b.contains([d[3], d[4]]) && d[i] >= 1).sort((x, y) => y[i] - x[i]).slice(0, 10);
+    $('toph').textContent = 'Most snow in this view, ' + NAME[win].toLowerCase();
+    $('top').innerHTML = t.length ? t.map(d => `<li><a href="snow/${d[0]}.html">${esc(d[1])}<small>${esc(M.s[d[2]] || d[2])}</small></a>`
+      + `<button type="button" class="find" data-id="${esc(d[0])}" aria-label="Show ${esc(d[1])} on the map">Map</button><span class="chip${heat(d[i] / (win / 48))}">${d[i]}″</span></li>`).join('')
+      : '<li class="mut">No ski area in this view expects an inch or more.</li>';
+  }
+  $('top').addEventListener('click', ev => {
+    const b = ev.target.closest('.find'), d = b && M.d.find(x => x[0] === b.dataset.id);
+    if (!d) return;
+    $('mb').scrollIntoView({behavior: 'smooth', block: 'start'});
+    show(d, true);
+    history.replaceState(null, '', '#' + d[0]);
   });
-  document.querySelectorAll('#wins button').forEach(b => b.onclick = () => setWin(+b.dataset.w));
-  let rt = 0;
-  addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(apply, 100); });
-  addEventListener('hashchange', () => {   // a ski area link while the map is already open
+  let lt = 0;
+  map.on('moveend', () => { clearTimeout(lt); lt = setTimeout(list, 60); });
+
+  // ----- regions -----
+  const rb = $('regs');
+  rb.innerHTML = M.r.map(([nm], i) => `<button type="button" data-r="${i}" aria-pressed="${i === 0}">${esc(nm)}</button>`).join('');
+  const press = b => rb.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  rb.addEventListener('click', ev => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    press(b);
+    if (sel) close();
+    map.fitBounds(M.r[+b.dataset.r][1], {padding: 20, duration: 700});
+  });
+  map.on('dragstart', () => press(null));
+
+  // ----- links to one ski area (map.html#alta-ut) -----
+  function fromHash() {
     const d = M.d.find(x => x[0] === decodeURIComponent(location.hash.slice(1)));
-    if (d) { v = {cx: d[3], cy: d[4], w: 140}; apply(); show(d); box.scrollIntoView({block: 'nearest'}); }
-  });
-  const want = decodeURIComponent(location.hash.slice(1)), hit = M.d.find(d => d[0] === want);
-  if (hit) { v = {cx: hit[3], cy: hit[4], w: 140}; apply(); show(hit); }
-  else fit(M.r[0][1]);
-  setWin(120);
-  Object.values(M.win).forEach(f => { new Image().src = f; });   // warm the other two pictures so the toggle is instant
+    if (d) { press(null); show(d, true); }
+  }
+  addEventListener('hashchange', fromHash);
+  map.on('load', () => { list(); fromHash(); });
+  map.on('error', ev => console.warn('map:', ev.error && ev.error.message));
 }

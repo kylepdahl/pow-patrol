@@ -28,6 +28,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
+          cp study/ratio_compare.md /tmp/ratio_compare.md
+          git stash -u -q && git pull --rebase -q origin ratio-utah
+          cp /tmp/ratio_compare.md study/ratio_compare.md
           git add study/ratio_compare.md
           git commit -m "Ratio study: forecast before and after the new curve" || exit 0
-          git pull --rebase -q origin ratio-utah && git push origin HEAD:ratio-utah
+          git push origin HEAD:ratio-utah

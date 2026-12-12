@@ -1,0 +1,33 @@
+name: Ratio curve before and after
+# Builds the forecast twice from the same model runs, with main's build_forecast.py and with this branch's, and
+# commits the comparison to study/ratio_compare.md on the ratio-utah branch. Never deploys or touches main.
+on:
+  workflow_dispatch:
+  push:
+    branches: [ratio-utah]
+    paths: [build_forecast.py, tools/ratio_compare.py, .github/workflows/ratio-compare.yml]
+permissions:
+  contents: write
+concurrency: {group: ratio-compare, cancel-in-progress: true}
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with: {fetch-depth: 0}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Forecast with main's ratio curve
+        run: git show origin/main:build_forecast.py > build_forecast_main.py && python build_forecast_main.py && cp forecast.json /tmp/old.json
+      - name: Forecast with this branch's ratio curve
+        run: python build_forecast.py && cp forecast.json /tmp/new.json
+      - run: python tools/ratio_compare.py /tmp/old.json /tmp/new.json
+      - name: Commit the comparison to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add study/ratio_compare.md
+          git commit -m "Ratio study: forecast before and after the new curve" || exit 0
+          git pull --rebase -q origin ratio-utah && git push origin HEAD:ratio-utah

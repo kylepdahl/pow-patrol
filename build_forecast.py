@@ -35,8 +35,12 @@ WEIGHT = {'nbm': 3.0, 'ecm': 1.0}   # blend weights where both models exist
 LONG_RANGE = 0.5                     # days 11-15 ran about twice OpenSnow's totals in the hobby build: cut in half
 SESSION = requests.Session()
 
-# Snow-to-liquid ratio by 2 m temperature (F), with a wind cut. Hand-set for Rocky Mountain snow.
-SLR = [[0, 13], [10, 16], [18, 18], [24, 15], [28, 12], [32, 8], [35, 0]]
+# Snow-to-liquid ratio by 2 m temperature (F), with a wind cut. From 6 F to 30 F the values are measured: NOAA COOP
+# snow boards (cleared daily, snow melted for its water) at 33 Utah stations, water years 2016-2023, checked on
+# 2024-2026; see tools/ratio_study.py and study/RATIO_STUDY.md (NOAA GHCN-Daily, public domain). The old hand-set
+# curve peaked at 18 near 18 F and ran 27% high on cold days in the held-out winters; this one runs 5% high.
+# 0 F and the changeover to rain above 30 F are still hand-set (a daily mean temperature can't test them).
+SLR = [[0, 13], [6, 14.2], [10, 14.3], [14, 14.2], [18, 13.3], [22, 12.3], [26, 11.5], [30, 10.3], [32, 8], [35, 0]]
 
 
 def ratio(t, wind):

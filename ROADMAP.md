@@ -27,6 +27,14 @@ Goal: a free, fast, trustworthy snow forecast site and app with the same kinds o
 9. **Plain-language daily outlook per region**, written by our own pipeline from model data, clearly labelled as automated. Not written as if by a human forecaster.
 10. **Revenue:** ads after consent (see `enableAds()`), then affiliate links (lodging, gear) and an optional paid tier later. Needs a real domain, reviewed legal pages, an ad network account.
 
+## UI overhaul (started Dec 12, Kyle asked for a full site overhaul)
+Quality bar: apps like OpenSnow and PowDay, used only for the common patterns (clear navigation, favourites first, big glanceable numbers, phone-first). Nothing copied: our own colours, layout, icons and words.
+- **Look:** dark "night ink" bars (#0b1726), an "alpenglow" orange (#ff6a3d) for actions and the active tab, our own snow-amount colour scale for numbers, system fonts with heavy tabular numbers. Light and dark mode.
+- **Navigation:** one sticky app bar on every page (logo, Forecasts, Snow map, Best snow, About, search); on phones a bottom tab bar (Home, Map, Best snow, Search). Shared in `chrome.py` and `chrome.css`.
+- **Home:** search in the header, then My places as compact cards (big 24 h and 5-day numbers, a 10-day bar strip, tap for the full page), then the Best snow board, then browse by region.
+- **Ski area page:** header with the three big totals and a star to save it; section tabs (Overview, Hour by hour, 15 days, Snow report); the 15 days as a bar chart first, with the table one tap away.
+- **Steps:** 1 shared chrome (done Dec 12), 2 home page, 3 ski area page, 4 map and state pages, 5 dark-mode and accessibility pass.
+
 ## Needs the owner (don't try to do these)
 Buying a domain, signing up for ad networks or any paid service, legal review, creating accounts or API keys, paying for anything, anything that publishes under the owner's name beyond what's already live.
 

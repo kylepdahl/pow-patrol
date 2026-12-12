@@ -19,7 +19,7 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '@media(prefers-color-scheme:dark){:root{--bg:#0c1426;--card:#142038;--ink:#e9eefb;--mute:#93a3c2;--line:#233253;--brand:#6d9bff;--h0:#1a2846;--h1:#24467a;--h2:#1f7fa6;--h3:#3f77e0;--h4:#7a58f0;--h0t:#5f7096;--h1t:#cfe3ff;--h2t:#e8fbff}}'
        '*{box-sizing:border-box}body{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}'
        'a{color:var(--brand)}small{color:var(--mute)}'
-       '.hero{background:linear-gradient(135deg,#0f2b5b,#1b5aa8 55%,#2aa3c9);color:#fff;padding:14px 0 20px}.hero a{color:#fff}'
+       '.hero{background:linear-gradient(160deg,#0b1726,#132a44 60%,#1b3c5e);color:#fff;padding:18px 0 22px}.hero a{color:#fff}'
        '.wrap{max-width:820px;margin:0 auto;padding:0 14px}.crumb{font-size:14px;opacity:.9;margin:0 0 10px}.crumb a{text-decoration:none}'
        'h1{letter-spacing:-.5px;margin:0;font-size:30px;line-height:1.15}.sub{opacity:.85;margin:4px 0 0;font-size:14px}'
        '.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 0}.stat{background:#ffffff1f;border-radius:14px;padding:10px 12px}'
@@ -74,7 +74,7 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.mappage .hero{padding:8px 0 10px}.mappage .hero h1{font-size:22px;display:inline}.mappage .hero .sub{display:inline;margin-left:8px}.mappage .crumb{margin:0 0 2px}'
        '@media(prefers-color-scheme:dark){.mapbox{background:#0a1222}.mapbox .maplibregl-ctrl-group{background:#16223a}.mapbox .maplibregl-ctrl-group button+button{border-top-color:#2a3a5c}'
        '.mapbox .maplibregl-ctrl button .maplibregl-ctrl-icon{filter:invert(1)}.mapbox .maplibregl-ctrl-attrib{background:#16223acc;color:#c9d3e6}.mapbox .maplibregl-ctrl-attrib a{color:#c9d3e6}}'
-       '@media(max-width:560px){main.wrap .mapcard{margin:0 -14px;border-radius:0;border-left:0;border-right:0;border-top:0}.mapbox{height:calc(100svh - 118px);min-height:340px}'
+       '@media(max-width:560px){main.wrap .mapcard{margin:0 -14px;border-radius:0;border-left:0;border-right:0;border-top:0}.mapbox{height:calc(100svh - 168px - env(safe-area-inset-bottom));min-height:340px}'
        '.mappage .hero h1{font-size:20px}.mappage .hero .sub{font-size:12px}.seg button{padding:8px 12px}}'
        '.top{margin:0;padding:0;list-style:none;counter-reset:t}.top li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);counter-increment:t}.top li:last-child{border-bottom:0}'
        '.top li:before{content:counter(t);width:18px;color:var(--mute);font-size:13px;text-align:right}.top a{flex:1;text-decoration:none;font-weight:600}.top small{display:block;font-weight:400}'
@@ -107,18 +107,23 @@ def avy_card(p):
             f'Before you leave the ski area boundary, {how}.</p></section>')
 
 
-def shell(title, desc, path, body, depth=1, hero='', head='', cls=''):
+import chrome
+CHROME_V = hashlib.sha1(open(os.path.join(HERE, "chrome.css"), "rb").read()).hexdigest()[:8]
+
+
+def shell(title, desc, path, body, depth=1, hero='', head='', cls='', active=''):
     up = '../' * depth or './'
     return f'''<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}">
-<link rel="canonical" href="{SITE}/{path}"><link rel="icon" href="{up}logo.svg"><link rel="manifest" href="{up}manifest.webmanifest"><link rel="apple-touch-icon" href="{up}icon.png"><meta name="theme-color" content="#12365c">
+<link rel="canonical" href="{SITE}/{path}"><link rel="icon" href="{up}logo.svg"><link rel="manifest" href="{up}manifest.webmanifest"><link rel="apple-touch-icon" href="{up}icon.png"><meta name="theme-color" content="#0b1726">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website">
 <meta property="og:url" content="{SITE}/{path}"><meta property="og:image" content="{SITE}/og-image.png"><meta name="twitter:card" content="summary_large_image">
-<style>{CSS}</style>{head}
-<body class="{cls}"><header class="hero"><div class="wrap"><p class="crumb"><a href="{up}">← Pow Patrol</a></p>{hero}</div></header>
+<style>{CSS}</style><link rel="stylesheet" href="{up}chrome.css?v={CHROME_V}">{head}
+<body class="{cls}">{chrome.appbar(up, active)}<header class="hero"><div class="wrap">{hero}</div></header>
 <main class="wrap">{body}</main>
 <footer class="wrap"><a href="{up}map.html">Snow map</a> · <a href="{up}about.html">About and data sources</a> · <a href="{up}privacy.html">Privacy</a> · <a href="{up}terms.html">Terms</a> · Ski area locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a></footer>
+{chrome.tabbar(up, active)}
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('{up}sw.js').catch(()=>{{}});document.querySelectorAll('time.upd').forEach(e=>{{const d=new Date(e.getAttribute('datetime'));if(!isNaN(d))e.textContent=d.toLocaleString([],{{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}})}})</script>'''
 
 
@@ -208,7 +213,11 @@ Days beyond about 7 are low-skill: use them for trends, not totals. The forecast
     idx = idx.replace('<!--RESORT_LINKS-->', f'<nav class="all" aria-label="Ski areas by state"><b>Ski areas by state or province:</b> {links}</nav>')
     idx = idx.replace('https://powpatrol.pages.dev', SITE)
     idx = idx.replace('src="chart.js"', f'src="chart.js?v={ver}"')
+    idx = chrome.fill(idx.replace('chrome.css"', f'chrome.css?v={CHROME_V}"'), './', 'home')
     open(os.path.join(OUT, 'index.html'), 'w').write(idx)
+    for name, act in (('about.html', 'about'), ('terms.html', ''), ('privacy.html', '')):
+        page = open(os.path.join(HERE, name)).read().replace('chrome.css"', f'chrome.css?v={CHROME_V}"')
+        open(os.path.join(OUT, name), 'w').write(chrome.fill(page, './', act))
     print('pages:', len(resorts), 'states:', len(by_state))
 
 
@@ -288,7 +297,7 @@ Terrain: AWS Terrain Tiles, from USGS 3DEP, SRTM and GMTED2010 courtesy of the U
     title = 'Snow Map: Snowfall Forecast for US Ski Areas | Pow Patrol'
     desc = 'Free map of forecast snowfall for the next 24 hours, 3 days and 5 days across the US, with shaded terrain and the ski areas getting the most snow. Updated several times a day from NOAA models.'
     head = f'<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v={ver("vendor/maplibre/maplibre-gl.css")}">'
-    open(os.path.join(OUT, 'map.html'), 'w').write(shell(title, desc, 'map.html', body, depth=0, hero=hero, head=head, cls='mappage'))
+    open(os.path.join(OUT, 'map.html'), 'w').write(shell(title, desc, 'map.html', body, depth=0, hero=hero, head=head, cls='mappage', active='map'))
     print('map page:', len(dots), 'ski areas')
     return True
 

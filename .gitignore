@@ -12,4 +12,5 @@ snotel.json
 hourly/
 snowmap.png
 snowmap-*.webp
+snowmap-*-bands.json
 snowmap.json

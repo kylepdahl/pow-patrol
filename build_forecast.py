@@ -279,6 +279,110 @@ def lcc_grid_xy(lat, lon):
     return (x - x0) / d, (y - y0) / d
 
 
+def lcc_lonlat(col, row):
+    """Inverse of lcc_grid_xy: fractional (column, row) on the NBM CONUS grid -> (lon, lat) in degrees."""
+    R, lat1, lov, d = 6371200.0, math.radians(25), 265.0, 2539.703
+    n = math.sin(lat1)
+    k = math.cos(lat1) * math.tan(math.pi / 4 + lat1 / 2) ** n / n
+    rho0 = R * k / math.tan(math.pi / 4 + math.radians(19.229) / 2) ** n
+    th0 = n * math.radians(((233.7234 - lov + 180) % 360) - 180)
+    x = np.asarray(col, float) * d + rho0 * math.sin(th0)
+    y = np.asarray(row, float) * d - rho0 * math.cos(th0)
+    rho, th = np.hypot(x, -y), np.arctan2(x, -y)
+    lat = np.degrees(2 * np.arctan((R * k / rho) ** (1 / n)) - np.pi / 2)
+    lon = (lov + np.degrees(th / n) + 180) % 360 - 180
+    return lon, lat
+
+
+def _simplify(pts, tol):
+    """Douglas-Peucker on an (n, 2) array, keeping the ends."""
+    if len(pts) < 4:
+        return pts
+    keep = np.zeros(len(pts), bool)
+    keep[0] = keep[-1] = True
+    stack = [(0, len(pts) - 1)]
+    while stack:
+        a, b = stack.pop()
+        if b <= a + 1:
+            continue
+        seg = pts[b] - pts[a]
+        L = np.hypot(*seg)
+        q = pts[a + 1:b] - pts[a]
+        dist = np.abs(seg[0] * q[:, 1] - seg[1] * q[:, 0]) / L if L > 0 else np.hypot(q[:, 0], q[:, 1])
+        i = int(np.argmax(dist))
+        if dist[i] > tol:
+            m = a + 1 + i
+            keep[m] = True
+            stack += [(a, m), (m, b)]
+    return pts[keep]
+
+
+def snow_contours(a, stops, tol=0.15, min_area=1.0, up=2):
+    """Snowfall (inches, NBM grid rows x columns) -> GeoJSON features, one MultiPolygon per colour band, so the map can
+    draw sharp band edges at any zoom instead of stretching a picture. The field is smoothed a little first (about one
+    grid cell) so edges follow the terrain without the grid's stair steps. Display only."""
+    import matplotlib
+    matplotlib.use('Agg')
+    import matplotlib.pyplot as plt
+    from matplotlib.path import Path
+    from scipy.ndimage import gaussian_filter, zoom
+    a = gaussian_filter(np.nan_to_num(a), 0.8)
+    nj0, ni0 = a.shape
+    # contour on a grid `up` times finer (cubic), so band edges come out as smooth curves rather than 2.5 km straight cuts
+    a = zoom(a, up, order=3, prefilter=False).astype(np.float32)
+    sj, si = (nj0 - 1) / (a.shape[0] - 1), (ni0 - 1) / (a.shape[1] - 1)
+    levels = [s_ for s_, _ in stops] + [1e4]
+    fig = plt.figure()
+    cs = plt.contourf(a, levels=levels)
+    feats = []
+    for k, path in enumerate(cs.get_paths()):
+        rings = []
+        for ring in path.to_polygons(closed_only=True):
+            r = _simplify(np.asarray(ring) * (si, sj), tol)   # back to the NBM grid's own (column, row)
+            if len(r) < 4:
+                continue
+            x, y = r[:, 0], r[:, 1]
+            area = 0.5 * abs(np.dot(x, np.roll(y, 1)) - np.dot(y, np.roll(x, 1)))
+            if area < min_area:
+                continue
+            rings.append((area, r))
+        rings.sort(key=lambda t: -t[0])
+        # nest the rings: a ring inside an odd number of others is a hole of its smallest container
+        boxes = [(r[:, 0].min(), r[:, 1].min(), r[:, 0].max(), r[:, 1].max()) for _, r in rings]
+        paths = [Path(r) for _, r in rings]
+        parent, depth = [-1] * len(rings), [0] * len(rings)
+        for i, (_, r) in enumerate(rings):
+            px, py = r[0]
+            for j in range(i - 1, -1, -1):   # smaller containers come later in the sorted list, so walk back
+                b = boxes[j]
+                if b[0] <= px <= b[2] and b[1] <= py <= b[3] and paths[j].contains_point((px, py)):
+                    parent[i], depth[i] = j, depth[j] + 1
+                    break
+        polys = {}
+        for i, (_, r) in enumerate(rings):
+            lon, lat = lcc_lonlat(r[:, 0], r[:, 1])
+            coords = [[round(float(u), 3), round(float(v), 3)] for u, v in zip(lon, lat)]
+            if coords[0] != coords[-1]:
+                coords.append(coords[0])
+            if depth[i] % 2 == 0:
+                polys[i] = [coords]
+            elif parent[i] in polys:
+                polys[parent[i]].append(coords)
+        if polys:
+            feats.append({'type': 'Feature', 'properties': {'v': levels[k], 'c': '#%02x%02x%02x' % stops[k][1][:3]},
+                          'geometry': {'type': 'MultiPolygon', 'coordinates': list(polys.values())}})
+    plt.close(fig)
+    # outside NOAA's grid there is no forecast at all (not "no snow"): a frame around the grid's edge, drawn hatched-grey
+    nj, ni = nj0, ni0
+    edge = np.concatenate([np.c_[np.linspace(0, ni - 1, 80), np.zeros(80)], np.c_[np.full(60, ni - 1), np.linspace(0, nj - 1, 60)],
+                           np.c_[np.linspace(ni - 1, 0, 80), np.full(80, nj - 1)], np.c_[np.zeros(60), np.linspace(nj - 1, 0, 60)]])
+    lon, lat = lcc_lonlat(edge[:, 0], edge[:, 1])
+    hole = [[round(float(u), 3), round(float(v), 3)] for u, v in zip(lon, lat)] + [[round(float(lon[0]), 3), round(float(lat[0]), 3)]]
+    outer = [[-179, -5], [-5, -5], [-5, 80], [-179, 80], [-179, -5]]
+    feats.append({'type': 'Feature', 'properties': {'off': 1}, 'geometry': {'type': 'Polygon', 'coordinates': [outer, hole[::-1]]}})
+    return feats
+
+
 def write_snowmap(grid, places, cycle):
     """snowmap-24/72/120.webp + snowmap.json: NOAA NBM's own snowfall (ASNOW, public domain) summed over the next
     1, 3 and 5 days, resampled from its Lambert grid onto web mercator over MAP_BOUNDS so the map page can lay it
@@ -308,6 +412,13 @@ def write_snowmap(grid, places, cycle):
         name = f'snowmap-{hr}.webp'
         Image.fromarray(img, 'RGBA').save(os.path.join(HERE, name), 'WEBP', quality=80, method=4)
         wins[hr] = {'f': name, 'h': hours}
+        try:   # sharp vector bands for the interactive map; the picture stays as the fallback for browsers without WebGL
+            feats = snow_contours(acc.reshape(nj, ni) * 39.3701, MAP_STOPS[1:])
+            vname = f'snowmap-{hr}-bands.json'
+            json.dump({'type': 'FeatureCollection', 'features': feats}, open(os.path.join(HERE, vname), 'w'), separators=(',', ':'))
+            wins[hr]['v'] = vname
+        except Exception as ex_:
+            print(f'snow map bands skipped ({hr} h): {ex_!r}', file=sys.stderr)
     json.dump({'cycle': cycle.strftime('%Y-%m-%dT%HZ'), 'bounds': list(MAP_BOUNDS), 'win': wins,
                'stops': [[s_, '#%02x%02x%02x' % rgba[:3]] for s_, rgba in MAP_STOPS[1:]]},
               open(os.path.join(HERE, 'snowmap.json'), 'w'), separators=(',', ':'))

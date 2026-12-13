@@ -399,6 +399,7 @@ b.addEventListener('click',e=>{{e.preventDefault();f=f.includes(id)?f.filter(x=>
 # (US states only where Canada would pull the frame past the north edge of NOAA's grid)
 # terrain tiles' extent (printed by tools/make_hillshade_tiles.py), so the map never asks for tiles that don't exist
 HS_BOUNDS = [-129.375, 24.527, -61.875, 54.162]
+HS8_BOUNDS = [-125.156, 30.751, -102.656, 50.736]   # tiles/hs8: zoom 8 detail for the West (make_hillshade_tiles.py 8 -125 31 -103 50)
 REGIONS = [('West', 'WA OR CA NV ID MT WY UT CO AZ NM'), ('Utah', 'UT'), ('Colorado', 'CO'), ('Tahoe & Sierra', 'CA NV'),
            ('Northwest', 'WA OR ID'), ('Northern Rockies', 'MT WY ID'), ('Northeast', 'ME NH VT NY MA CT PA'), ('All', '')]
 
@@ -436,6 +437,11 @@ def map_page(fc, places, resorts, sm, ti, upd, sn=None, stations=()):
     win = {k: f"{w['f']}?v={ver(w['f'])}" for k, w in m['win'].items()}
     cfg = {'d': dots, 'r': regs, 's': NAMES, 'win': win, 'b': m['bounds'], 'hsb': HS_BOUNDS, 'stops': stops,
            'geo': f"map_geo.json?v={ver('map_geo.json')}"}
+    # sharp snowfall bands (vector), when every window has them
+    if all(w.get('v') and os.path.exists(os.path.join(HERE, w['v'])) for w in m['win'].values()):
+        cfg['vec'] = {k: f"{w['v']}?v={ver(w['v'])}" for k, w in m['win'].items()}
+    if os.path.isdir(os.path.join(HERE, 'tiles', 'hs8')):
+        cfg['hs8'] = HS8_BOUNDS
     # measured snow at SNOTEL stations (USDA NRCS, public domain), a layer the visitor can switch on; its own file so the
     # map doesn't wait for it: [id, name, state, lon, lat, elevation ft, depth in, 3-day depth change, % of median water, date]
     rows = []

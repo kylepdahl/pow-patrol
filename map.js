@@ -1,14 +1,15 @@
 // Whiteroom snow map (map.html), drawn with MapLibre GL JS (vendor/maplibre, BSD-3-Clause licence, see
 // vendor/maplibre/LICENSE.txt). Everything it loads comes from this site: no outside map tiles, fonts or scripts.
-//   Terrain shading: tiles/hs (tools/make_hillshade_tiles.py, from AWS Terrain Tiles: USGS 3DEP/SRTM/GMTED2010, NOAA ETOPO1,
+//   Terrain shading: tiles/hs and, for the West at zoom 8, tiles/hs8 (tools/make_hillshade_tiles.py, from AWS Terrain Tiles: USGS 3DEP/SRTM/GMTED2010, NOAA ETOPO1,
 //                    Canada CDEM under the Open Government Licence – Canada, INEGI Continental relief 2016).
 //   Land, lines, towns: map_geo.json (tools/make_map_geo.py, Natural Earth, public domain).
 //   Label font: fonts/ (Noto Sans, SIL Open Font License 1.1, see fonts/OFL.txt).
-//   Snow colours: snowmap-*.webp (build_forecast.py, NOAA National Blend of Models snowfall, public domain).
+//   Snow colours: snowmap-*-bands.json, sharp contour bands (or snowmap-*.webp where those are missing and for browsers
+//                 without WebGL) from build_forecast.py, NOAA National Blend of Models snowfall, public domain.
 //   Ski area dots: our own forecast; locations from OpenStreetMap (ODbL), credited in the footer.
 //   Snow stations (optional layer): measured depth at USDA NRCS SNOTEL stations (public domain), stations.json from build_pages.py.
 // ppMap(M) gets: d = ski areas [id, name, state, lon, lat, 1-day, 3-day, 5-day inches], r = regions [name, [w,s,e,n]],
-// s = state names, win = {hours: picture url}, b = picture bounds [w,s,e,n], hsb = terrain tile bounds,
+// s = state names, win = {hours: picture url}, vec = {hours: band file url} (optional), b = picture bounds [w,s,e,n], hsb = terrain tile bounds,
 // stops = [[inches, colour]...], geo = map_geo.json url, sn = stations.json url (or absent).
 function ppMap(M) {
   const $ = id => document.getElementById(id);
@@ -48,14 +49,26 @@ function ppMap(M) {
       sources: {
         geo: {type: 'geojson', data: M.geo},
         hs: {type: 'raster', tiles: [base + 'tiles/hs/{z}/{x}/{y}.webp'], tileSize: 256, minzoom: 3, maxzoom: 7, bounds: M.hsb},
+        ...(M.hs8 ? {hs8: {type: 'raster', tiles: [base + 'tiles/hs8/{z}/{x}/{y}.webp'], tileSize: 256, minzoom: 8, maxzoom: 8, bounds: M.hs8}} : {}),
         snow: {type: 'image', url: M.win[win], coordinates: corners},
+        ...(M.vec ? {bands: {type: 'geojson', data: M.vec[win], tolerance: 0.25, buffer: 64}} : {}),
         pts: {type: 'geojson', data: pts}
       },
       layers: [
         {id: 'sea', type: 'background', paint: {'background-color': C.sea}},
         {id: 'land', type: 'fill', source: 'geo', filter: ['==', ['get', 'k'], 'land'], paint: {'fill-color': C.land}},
         {id: 'hs', type: 'raster', source: 'hs', paint: {'raster-opacity': dark ? .95 : 1, 'raster-fade-duration': 0}},
-        {id: 'snow', type: 'raster', source: 'snow', paint: {'raster-opacity': .88, 'raster-resampling': 'linear', 'raster-fade-duration': 0}},
+        // finer terrain for the western mountains once zoomed in (tiles/hs8, same source and credit as tiles/hs)
+        ...(M.hs8 ? [{id: 'hs8', type: 'raster', source: 'hs8', minzoom: 7.6, paint: {'raster-opacity': dark ? .95 : 1, 'raster-fade-duration': 0}}] : []),
+        // snowfall: sharp vector bands when the build made them (snowmap-*-bands.json), else the picture
+        ...(M.vec ? [
+          {id: 'off', type: 'fill', source: 'bands', filter: ['has', 'off'], paint: {'fill-color': C.zero, 'fill-opacity': .14}},
+          {id: 'bandfill', type: 'fill', source: 'bands', filter: ['has', 'v'],
+            paint: {'fill-color': ['get', 'c'], 'fill-antialias': true,
+              'fill-opacity': ['interpolate', ['linear'], ['get', 'v'], 1, .55, 6, .7, 12, .76, 60, .82]}},
+          {id: 'bandline', type: 'line', source: 'bands', filter: ['has', 'v'], minzoom: 4.5,
+            paint: {'line-color': ['get', 'c'], 'line-opacity': .85, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, .3, 10, 1]}}
+        ] : [{id: 'snow', type: 'raster', source: 'snow', paint: {'raster-opacity': .88, 'raster-resampling': 'linear', 'raster-fade-duration': 0}}]),
         {id: 'state', type: 'line', source: 'geo', filter: ['==', ['get', 'k'], 'state'],
           paint: {'line-color': C.line, 'line-opacity': .5, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .5, 8, 1.2]}},
         {id: 'nation', type: 'line', source: 'geo', filter: ['==', ['get', 'k'], 'nation'],
@@ -133,7 +146,7 @@ function ppMap(M) {
     document.querySelectorAll('#wins button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.w === h)));
     $('lgt').textContent = NAME[h];
     if (!map) { $('stillimg').setAttribute('href', M.win[h]); list(); return; }
-    map.getSource('snow').updateImage({url: M.win[h], coordinates: corners});
+    if (M.vec) map.getSource('bands').setData(M.vec[h]); else map.getSource('snow').updateImage({url: M.win[h], coordinates: corners});
     map.setPaintProperty('dot', 'circle-color', col(k));
     map.setPaintProperty('dot', 'circle-radius', rad(k));
     map.setFilter('lab', labf(k));
@@ -146,7 +159,7 @@ function ppMap(M) {
   }
   const wire = () => document.querySelectorAll('#wins button').forEach(b => b.addEventListener('click', () => setWin(+b.dataset.w)));
   if (map) map.on('load', wire); else wire();
-  for (const h of [24, 72]) new Image().src = M.win[h];   // fetch the other pictures early so the switch is instant
+  for (const h of [24, 72]) if (M.vec) { if (map) map.once('idle', () => fetch(M.vec[h]).catch(() => {})); } else new Image().src = M.win[h];   // fetch the others early so the switch is quick
 
   // ----- tap a ski area -----
   const card = $('pick');

@@ -7,6 +7,11 @@ and Atmospheric Administration; Canada's CDEM, which contains information licens
 Licence - Canada; and INEGI, Continental relief, 2016 (Mexico).
 
     python3 tools/make_hillshade_tiles.py
+    python3 tools/make_hillshade_tiles.py 8 -125 31 -103 50     # extra detail tiles at one zoom for a box -> tiles/hs8
+
+The second form writes only that zoom, for sharper terrain when zoomed in on the mountains; map.js lays those tiles over
+the regional ones inside the box. Its shading is a little gentler (less vertical exaggeration) because finer tiles show
+steeper slopes.
 """
 import io, math, os, sys
 from concurrent.futures import ThreadPoolExecutor
@@ -18,7 +23,15 @@ from scipy.ndimage import gaussian_filter
 
 Z = 7
 X0, X1, Y0, Y1 = 18, 41, 41, 54          # z7 tiles covering about 129W-64W, 23N-53N (lower 48 and southern Canada)
-CACHE = '/tmp/terrarium7'
+EXAG, OUT, ONLY = 2.2, 'hs', False
+if len(sys.argv) == 6:                   # detail mode: one zoom, one box
+    Z = int(sys.argv[1])
+    w_, s_, e_, n_ = map(float, sys.argv[2:])
+    tx = lambda lo: int((lo + 180) / 360 * 2 ** Z)
+    ty = lambda la: int((1 - math.asinh(math.tan(math.radians(la))) / math.pi) / 2 * 2 ** Z)
+    X0, X1, Y0, Y1 = tx(w_), tx(e_), ty(n_), ty(s_)
+    EXAG, OUT, ONLY = 1.6, f'hs{Z}', True
+CACHE = f'/tmp/terrarium{Z}'
 UA = {'User-Agent': 'pow-patrol map tiles (one-off build)'}
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -50,7 +63,7 @@ def main():
     rows = np.arange(ny * 256) + Y0 * 256 + .5
     lat = np.degrees(np.arctan(np.sinh(math.pi * (1 - 2 * rows / (256 * 2 ** Z)))))
     mpp = (156543.034 / 2 ** Z) * np.cos(np.radians(lat))[:, None]
-    gy, gx = np.gradient(z * 2.2)            # 2.2x vertical exaggeration so ranges read at regional zooms
+    gy, gx = np.gradient(z * EXAG)           # vertical exaggeration (2.2x) so ranges read at regional zooms
     gx, gy = gx / mpp, gy / mpp
     dzde, dzdn = gx, -gy
     az, alt = math.radians(315), math.radians(42)
@@ -59,9 +72,9 @@ def main():
     rel = hs / lu                                         # 1 = flat
     shade = np.clip((1 - rel) * 1.15, 0, .78)            # shadow strength (alpha of black)
     light = np.clip((rel - 1) * 1.6, 0, .35)             # highlight strength (alpha of white)
-    out = os.path.join(ROOT, 'tiles', 'hs')
+    out = os.path.join(ROOT, 'tiles', OUT)
     n = size = 0
-    for zz in range(Z, 2, -1):
+    for zz in ([Z] if ONLY else range(Z, 2, -1)):
         f = 2 ** (Z - zz)
         if f > 1:   # average down to this zoom
             h, w = shade.shape[0] // f * f, shade.shape[1] // f * f

@@ -450,7 +450,8 @@ def map_page(fc, places, resorts, sm, ti, upd, sn=None, stations=()):
         if not d or d[-1] is None:
             continue
         c3 = None if len(d) < 4 or d[-4] is None else round(d[-1] - d[-4])
-        pct = round(100 * w[-1] / r['wm']) if w and w[-1] is not None and r.get('wm') else None
+        # % of median only where the usual snow is at least an inch of water: a 0.1" median turned 1" into "1000%"
+        pct = round(100 * w[-1] / r['wm']) if w and w[-1] is not None and (r.get('wm') or 0) >= 1 else None
         rows.append([q['id'], q['n'], q['st'], round(q['lo'], 4), round(q['la'], 4), q['e'], round(d[-1]), c3, pct, r.get('dt')])
     if rows:
         blob = json.dumps({'s': rows}, separators=(',', ':'))
@@ -589,7 +590,7 @@ def snow_card(sn, stations, p, radius=25, most=3):
         ch = lambda k: None if len(d) <= k or dn is None or d[-1 - k] is None else dn - d[-1 - k]
         gains = sum(max(0.0, b - a) for a, b in zip(d, d[1:]) if a is not None and b is not None)
         wn, wm = (w[-1] if w else None), r.get('wm')
-        pct = f'{round(100 * wn / wm)}%' if wn is not None and wm else '–'
+        pct = f'{round(100 * wn / wm)}%' if wn is not None and (wm or 0) >= 1 else '–'   # tiny medians give silly percentages
         c72 = ch(3)
         fmt = lambda v: '–' if v is None else f'{v:+.0f}"' if v else '0"'
         when = date.fromisoformat(r['dt']).strftime('%b %-d') if r.get('dt') else ''

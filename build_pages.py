@@ -92,6 +92,13 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.stats4 s{text-decoration:none}.bars .ws{display:none}.bars .lo{opacity:.55}.bars .tdy small,.bars .tdy small b{color:#ff6a3d}.skill{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px}'
        '@media(max-width:560px){.stats4{gap:6px}.stats4 div{padding:7px 8px}.stats4 b{font-size:22px}.stats4 span{font-size:10px;letter-spacing:.2px}.sec{top:52px}main .card[id]{scroll-margin-top:110px}.bars{gap:2px;height:130px}.bars em{font-size:10.5px}.bars small{font-size:9.5px}.stats4 s{display:none}.bars .ws{display:inline}.bars .wl{display:none}.bars .tdy .wl{display:inline;font-size:8.5px}.bars .tdy .ws{display:none}}'
        '@media(max-width:700px){.sec{top:52px}}'
+       '.rkh{display:grid;grid-template-columns:22px 1fr 84px 56px 48px;gap:10px;font-size:12px;color:var(--mute);font-weight:600;padding:0 0 6px;border-bottom:1px solid var(--line)}.rkh span:nth-child(n+4){text-align:right}'
+       '.rk{list-style:none;margin:0;padding:0;counter-reset:r}.rk li{counter-increment:r;border-bottom:1px solid var(--line)}.rk li:last-child{border-bottom:0}'
+       '.rk a{display:grid;grid-template-columns:22px 1fr 84px 56px 48px;gap:10px;align-items:center;padding:9px 0;text-decoration:none;color:var(--ink)}.rk a:hover .rn{color:var(--brand)}'
+       '.rn{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}.ri:before{content:counter(r)}.ri{color:var(--mute);font-size:13px}.rn small{display:block;font-weight:400}'
+       '.sp{display:flex;align-items:flex-end;gap:2px;height:28px}.sp i{flex:1;border-radius:2px 2px 1px 1px;background:var(--h0);min-height:2px}.sp .b1{background:#8cc4ff}.sp .b2{background:#45a0f0}.sp .b3{background:#2f6df6}.sp .b4{background:#7c5cff}.sp .b5{background:#d946ef}'
+       '.r5{justify-self:end;font-size:15px}.r15{text-align:right;color:var(--mute);font-weight:600}.rkh .sp{height:auto;display:block}'
+       '@media(max-width:420px){.rkh,.rk a{grid-template-columns:18px 1fr 58px 46px 36px;gap:6px}.r5{font-size:14px}}'
        '@media(max-width:560px){h1{font-size:25px}.stat b{font-size:22px}.stat{padding:8px 10px}table{font-size:13px}th,td{padding:6px 4px}}')
 
 
@@ -242,12 +249,25 @@ b.addEventListener('click',e=>{{e.preventDefault();f=f.includes(id)?f.filter(x=>
     for st, lst in by_state.items():
         name = NAMES.get(st, st)
         lst.sort(key=lambda t: -sm(t[1][ti:ti + 5]))
-        rows = ''.join('<tr><td><a href="../snow/%s.html">%s</a></td><td><span class="chip%s">%d"</span></td><td>%d"</td></tr>' % (
-            p['id'], esc(p['n']), heat(sm(v[ti:ti + 5]) / 2), round(sm(v[ti:ti + 5])), round(sm(v[ti:ti + 15]))) for p, v in lst)
+        def spark(days):
+            top = max([4.0] + [x or 0 for x in days])
+            return ''.join(f'<i class="{"" if (x or 0) < 1 else "b1" if x < 4 else "b2" if x < 8 else "b3" if x < 12 else "b4" if x < 18 else "b5"}" style="height:{0 if x is None else max(2, round(26 * min(x, top) / top))}px"></i>' for x in days)
+        rows = ''.join(
+            f'<li><a href="../snow/{p["id"]}.html"><span class="ri"></span><span class="rn">{esc(p["n"])}<small>{f"{p[chr(101)]:,} ft" if p["e"] else ""}</small></span>'
+            f'<span class="sp" aria-hidden="true">{spark(v[ti:ti + 10])}</span>'
+            f'<span class="r5 chip{heat(sm(v[ti:ti + 5]) / 2)}">{round(sm(v[ti:ti + 5]))}"</span><span class="r15">{round(sm(v[ti:ti + 15]))}"</span></a></li>'
+            for p, v in lst)
         title = f'{name} Ski Area Snow Forecasts: 15-Day Snowfall | Pow Patrol'
         desc = f'Free 15-day snowfall forecasts for {len(lst)} ski areas in {name}, ranked by the most snow in the next 5 days.'
-        body = f'<section class="card"><table><tr><th>Ski area</th><th>Next 5 days</th><th>Next 15 days</th></tr>{rows}</table></section><p class="mut">Automated estimates, not for avalanche or safety decisions.</p>'
-        hero = f'<h1>{esc(name)} snow forecasts</h1><p class="sub">{len(lst)} ski areas ranked by snow in the next 5 days · updated {upd}</p>'
+        best_p, best_v = lst[0]
+        body = (f'<section class="card"><div class="rkh"><span></span><span>Ski area</span><span class="sp">10 days</span><span>5 days</span><span>15 days</span></div>'
+                f'<ol class="rk">{rows}</ol></section>'
+                f'<p class="near"><a href="../map.html#{best_p["id"]}"><b>See {esc(name)} on the snow map</b></a></p>'
+                '<p class="mut">Automated estimates from NOAA and ECMWF models. Days beyond about 7 are low skill. Not for avalanche or safety decisions.</p>')
+        top5 = round(sm(best_v[ti:ti + 5]))
+        lead = f'Most snow in the next 5 days: <b>{esc(best_p["n"])}, {top5}"</b>' if top5 >= 1 else 'No big snow in the next 5 days yet'
+        hero = (f'<p class="kick">{len(lst)} ski area{"s" if len(lst) != 1 else ""}</p><h1>{esc(name)}<span class="h1s">snow forecasts</span></h1>'
+                f'<p class="sub">{lead} · updated {upd}</p>')
         open(os.path.join(OUT, 'state', st.lower() + '.html'), 'w').write(shell(title, desc, f'state/{st.lower()}.html', body, hero=hero))
         urls.append(f'{SITE}/state/{st.lower()}.html')
     if map_page(fc, places, resorts, sm, ti, upd, sn, stations):

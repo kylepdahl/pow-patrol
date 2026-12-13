@@ -727,6 +727,10 @@ def measured_water_factors(places, pastw, local_date):
             if not np.isnan(v):
                 d = local_date(places[i]['tz'], e)
                 m[d] = m.get(d, 0.0) + float(v)
+    dbg = os.environ.get('PAST_FACTORS_OUT')
+    if dbg:   # preview only: what the station measured and what the model had, Utah stations
+        json.dump({places[i]['id']: {'meas': meas.get(places[i]['id'], {}), 'model': {d: round(v, 3) for d, v in model[i].items()}}
+                   for i in st if places[i].get('st') == 'UT'}, open(dbg + '.debug.json', 'w'))
     fac = {}
     for i in st:
         pid = places[i]['id']

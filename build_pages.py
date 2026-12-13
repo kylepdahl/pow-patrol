@@ -90,6 +90,16 @@ CSS = (':root{--bg:#f6f6f7;--card:#fff;--ink:#0a0a0a;--mute:#5b5b66;--line:#e4e4
        'main .card[id]{scroll-margin-top:118px}'
        '.bars{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;align-items:end;min-height:150px;margin:10px 0 6px}.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}'
        '.bars i{display:block;width:100%;max-width:30px;border-radius:5px 5px 2px 2px;background:var(--h0)}.bars .b1{background:#8cc4ff}.bars .b2{background:#45a0f0}.bars .b3{background:#2563eb}.bars .b4{background:#7c5cff}.bars .b5{background:#d946ef}'
+       '.q1{background:#2563eb!important}.q2{background:#8ab8f5!important}.q3{background:#8e8a80!important}.q0{background:repeating-linear-gradient(135deg,#c9ccd3 0 3px,#e2e4e8 3px 6px)!important}'
+       '@media(prefers-color-scheme:dark){.q1{background:#4f86ff!important}.q2{background:#a9c7f5!important}.q3{background:#77716a!important}.q0{background:repeating-linear-gradient(135deg,#3a3a40 0 3px,#2a2a2e 3px 6px)!important}}'
+       '.tline{position:relative;height:74px;margin:6px 0 4px}.tline svg{position:absolute;left:0;right:0;top:15px;width:100%;height:44px;overflow:visible}'
+       '.tline .hl,.tline .ll{fill:none;stroke-width:2.25;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.tline .hl{stroke:#ea580c}.tline .ll{stroke:#0e7490}'
+       '.tline .frz{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;opacity:.6}'
+       '.tg{position:absolute;inset:0;display:grid;grid-template-columns:repeat(15,1fr);gap:3px}.tg div{display:flex;flex-direction:column;justify-content:space-between;align-items:center;min-width:0;font-size:11px;font-weight:600;line-height:1}'
+       '.tg .th{color:#c2410c}.tg .tlo{color:#0e7490}@media(prefers-color-scheme:dark){.tg .th{color:#fb923c}.tg .tlo{color:#22d3ee}.tline .hl{stroke:#fb923c}.tline .ll{stroke:#22d3ee}}'
+       '.qkey{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--mute);margin:4px 0 8px}.qkey span{display:inline-flex;align-items:center;gap:5px;white-space:nowrap}.qkey i{width:11px;height:11px;border-radius:3px;display:inline-block}'
+       '.qkey .kh,.qkey .kl{height:3px;width:14px;border-radius:2px}.qkey .kh{background:#ea580c}.qkey .kl{background:#0e7490}'
+       '@media(max-width:560px){.tg{gap:2px}.tg div{font-size:9.5px;letter-spacing:-.3px}}'
        '.bars em{font-style:normal;font-size:12px;font-weight:800;min-height:16px}.bars small{font-size:10.5px;line-height:1.15;text-align:center;margin-top:3px}.bars small b{display:block;color:var(--ink);font-weight:600}'
        '.stats4 s{text-decoration:none}.bars .ws{display:none}.bars .lo i,.bars .lo em{opacity:.5}.bars .tdy small,.bars .tdy small b{color:#1d4ed8}.skill{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px;margin-top:2px}'
        '@media(max-width:560px){.stats4{gap:6px}.stats4 div{padding:7px 8px}.stats4 b{font-size:22px}.stats4 span{font-size:10px;letter-spacing:.2px}.sec{top:52px}main .card[id]{scroll-margin-top:110px}.bars{gap:2px;min-height:130px}.bars em{font-size:10.5px}.bars small{font-size:9.5px}.stats4 s{display:none}.bars .ws{display:inline}.bars .wl{display:none}.bars .tdy .wl{display:inline;font-size:8.5px}.bars .tdy .ws{display:none}}'
@@ -174,8 +184,48 @@ def shell(title, desc, path, body, depth=1, hero='', head='', cls='', active='')
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('{up}sw.js').catch(()=>{{}});document.querySelectorAll('time.upd').forEach(e=>{{const d=new Date(e.getAttribute('datetime'));if(!isNaN(d))e.textContent=d.toLocaleString([],{{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}})}})</script>'''
 
 
-def bars15(dates, days, ti):
-    """15-day snowfall bar chart as plain HTML (no script needed). Days after 7 are shown faded: low skill."""
+def quality(r):
+    """Snow quality from our snow-to-liquid ratio (inches of snow per inch of water): display only, no forecast change."""
+    if r is None:
+        return 'q0', 'not known yet'
+    return ('q1', 'light and dry') if r >= 15 else ('q2', 'medium') if r >= 10 else ('q3', 'heavy and wet')
+
+
+def temps15(dates, ti, n, wx, pid):
+    """Daily high and low temperature as two lines under the bar chart, with the numbers in rows above and below."""
+    hl = [(wx_day(wx, pid, dates[ti + i]) or [None, None])[:2] for i in range(n)]
+    vals = [t for pair in hl for t in pair if t is not None]
+    if len(vals) < 4:
+        return ''
+    lo_t, hi_t = min(vals), max(vals)
+    span = max(hi_t - lo_t, 10)
+    y = lambda t: round(3 + 34 * (1 - (t - lo_t) / span), 2)
+    def line(k, cls):
+        segs, cur = [], []
+        for i, pair in enumerate(hl):
+            if pair[k] is None:
+                if len(cur) > 1:
+                    segs.append(cur)
+                cur = []
+            else:
+                cur.append(f'{i * 10 + 5},{y(pair[k])}')
+        if len(cur) > 1:
+            segs.append(cur)
+        return ''.join(f'<polyline class="{cls}" points="{" ".join(c)}"/>' for c in segs)
+    frz = f'<line class="frz" x1="0" x2="150" y1="{y(32)}" y2="{y(32)}"/>' if lo_t < 32 < lo_t + span else ''
+    cells = ''.join(f'<div title="{wk(dates[ti + i])}: high {"–" if a is None else f"{a}°F"}, low {"–" if b is None else f"{b}°F"}">'
+                    f'<span class="th">{"" if a is None else a}</span><span class="tlo">{"" if b is None else b}</span></div>' for i, (a, b) in enumerate(hl))
+    return (f'<div class="tline" role="img" aria-label="Daily high and low temperature, °F"><svg viewBox="0 0 150 40" preserveAspectRatio="none" aria-hidden="true">'
+            f'{frz}{line(0, "hl")}{line(1, "ll")}</svg><div class="tg">{cells}</div></div>')
+
+
+QKEY = ('<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i class="q2"></i>Medium</span><span><i class="q3"></i>Heavy, wet</span>'
+        '<span><i class="q0"></i>Not known yet</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>')
+
+
+def bars15(dates, days, ti, wx=None, pid=None):
+    """15-day snowfall bar chart as plain HTML (no script needed). Days after 7 are shown faded: low skill.
+    Bar colour is snow quality from our snow-to-liquid ratio; a temperature strip sits under the bars."""
     top = max([6.0] + [x or 0 for x in days])
     out = ''
     for i, v in enumerate(days):
@@ -183,16 +233,22 @@ def bars15(dates, days, ti):
             break
         d = date.fromisoformat(dates[ti + i])
         h = 0 if v is None else max(3, round(118 * min(v, top) / top))
-        bc = '' if v is None or v < 1 else 'b1' if v < 4 else 'b2' if v < 8 else 'b3' if v < 12 else 'b4' if v < 18 else 'b5'
+        w = wx_day(wx, pid, dates[ti + i]) if pid else None
+        bc, qn = quality(w[5] if w else None)
+        if v is None or v < 0.5:
+            bc, qn = '', ''
         cls = 'lo' if i >= 7 else ''
         lab = f'<span class="wl">{d:%a}</span><span class="ws">{d.strftime("%a")[0]}</span>'
         num = f'{round(v)}' if v is not None and v >= 1 else ''
-        out += (f'<div class="{cls}" data-d="{dates[ti + i]}" title="{wk(dates[ti + i])}: {0 if v is None else v:.1f} in"><em>{num}</em><i class="{bc}" style="height:{h}px"></i>'
+        out += (f'<div class="{cls}" data-d="{dates[ti + i]}" title="{wk(dates[ti + i])}: {0 if v is None else v:.1f} in{", " + qn if qn else ""}"><em>{num}</em><i class="{bc}" style="height:{h}px"></i>'
                 f'<small>{lab}<b>{d.day}</b></small></div>')
     # the page is built in UTC, so mark "Today" in the visitor's own time zone
     js = ("<script>(()=>{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');"
           "const c=document.querySelector('.bars [data-d=\"'+k+'\"]');if(c){c.classList.add('tdy');c.querySelector('.wl').textContent='Today'}})()</script>")
-    return f'<div class="bars" role="img" aria-label="Daily snowfall for the next 15 days">{out}</div>{js}'
+    n = min(len(days), len(dates) - ti)
+    tl = temps15(dates, ti, n, wx, pid) if pid else ''
+    skill = '<div class="skill"><span>Days 1–7</span><span>Days 8–15: trends only, low skill</span></div>'
+    return f'<div class="bars" role="img" aria-label="Daily snowfall for the next 15 days, coloured by snow quality">{out}</div>{skill}{tl}{QKEY if pid else ""}{js}'
 
 
 def heat(v):
@@ -206,6 +262,12 @@ def main():
     ti = 15
     wpath = os.path.join(HERE, 'weather.json')
     wx = json.load(open(wpath)) if os.path.exists(wpath) else None   # daily weather; pages still build without it
+    if wx:   # home page cards only need high, low and snow ratio: a smaller file than weather.json
+        k = wx['keys']
+        ih, il, ir = k.index('high_f'), k.index('low_f'), k.index('snow_ratio')
+        os.makedirs(OUT, exist_ok=True)
+        json.dump({'dates': wx['dates'], 'p': {i: [a[ih], a[il], a[ir]] for i, a in wx['p'].items()}},
+                  open(os.path.join(OUT, 'wx15.json'), 'w'), separators=(',', ':'))
     rpath = os.path.join(HERE, 'ranges.json')
     rg = json.load(open(rpath)) if os.path.exists(rpath) else None   # low/likely/high; pages still build without it
     lpath = os.path.join(HERE, 'resort_links.json')
@@ -258,13 +320,13 @@ def main():
         body = f'''{nav}
 <div class="two"><div class="colm">
 <section class="card" id="days"><h2>Next 15 days</h2><p class="lead">{esc(p["n"])} is forecast to get about <b>{n5}"</b> in the next 5 days and <b>{n15}"</b> over 15 days. {biggest}</p>
-{bars15(dates, days, ti)}
-<div class="skill"><span>Days 1–7</span><span>Days 8–15: trends only, low skill</span></div>
+{bars15(dates, days, ti, wx, p['id'])}
 <details><summary>Day by day: snow ratio, temperatures, wind and snow level</summary>
 <div class="tw"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>{rows}</table></div>
 <p class="mut">Snow is inches per day, converted from model liquid precipitation with a temperature-based snow ratio. Ratio is inches of snow per inch of water (higher is lighter, drier snow).
 Temperatures are °F at the forecast point's elevation, from 6-hourly model values, so highs and lows are approximate. Wind is the strongest 10 m wind in mph, with gusts in brackets.
 Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.</p></details>
+<p class="mut">Bar colour is snow quality from our snow-to-liquid ratio: light and dry is 15 or more inches of snow per inch of water, medium is 10 to 15, heavy and wet is under 10. The ratio runs about 10 days out, so later days show as not known yet. The lines are each day's high and low in °F at the forecast point's elevation; the dashed line is freezing.</p>
 <p class="mut">Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
 <section class="card" id="hours"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
 {sc}

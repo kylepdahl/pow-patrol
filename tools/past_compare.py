@@ -34,6 +34,10 @@ for p in ut:
         continue
     L.append(f"| {p['n']} | {r[0]:.1f}\" | {r[1]:.1f}\" | {r[2]:.1f}\" | {r[3]:.1f}\" |")
 
+L += ['', 'Factors used at each Utah ski area, last 4 days:', '', '| Area | ' + ' | '.join(dates[t - 4:t]) + ' |', '|---' * 5 + '|']
+for p in ut:
+    f = fac.get(p['id'], {})
+    L.append(f"| {p['n']} | " + ' | '.join(f"{f[d]:.2f}" if d in f else '-' for d in dates[t - 4:t]) + ' |')
 L += ['', '## How much totals moved, ski areas by state (15 days)', '', '| State | Areas | Before | After | Change |', '|---|---|---|---|---|']
 agg = defaultdict(lambda: [0, 0.0, 0.0])
 for pid, p in places.items():
@@ -60,4 +64,4 @@ for pid, f in sorted(fac.items()):
     if p and p['k'] == 's' and p.get('st') == 'UT':
         L.append(f"| {p['n']} | " + ' | '.join(f"{f[d]:.2f}" if d in f else '-' for d in dates[t - 4:t]) + ' |')
 open(out, 'w').write('\n'.join(L) + '\n')
-print('\n'.join(L[:40]))
+print('\n'.join(L))

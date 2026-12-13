@@ -71,6 +71,28 @@ for i in range(0, len(st), 40):
             el = blk.get('stationElement', {}).get('elementCode')
             m[el] = {v['date'][:10]: v.get('value') for v in blk.get('values', []) if v.get('value') is not None}
 
+# Which day does a daily value belong to? Read hourly values for a few stations and compare.
+hour_lines = []
+try:
+    tris = [p['tri'] for p in st if p['n'] in ('Snowbird', 'Brighton', 'Ben Lomond Peak', 'Farmington')]
+    r = S.get('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data', params={'stationTriplets': ','.join(tris), 'elements': 'WTEQ,SNWD',
+              'duration': 'HOURLY', 'beginDate': (today - timedelta(days=4)).isoformat() + ' 00:00', 'endDate': today.isoformat() + ' 23:00'}, timeout=90)
+    hd = r.json() if r.status_code == 200 else []
+    rd = S.get('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data', params={'stationTriplets': ','.join(tris), 'elements': 'WTEQ,SNWD',
+              'duration': 'DAILY', 'beginDate': (today - timedelta(days=4)).isoformat(), 'endDate': today.isoformat()}, timeout=90)
+    dd = rd.json() if rd.status_code == 200 else []
+    for rec in hd:
+        for blk in rec.get('data', []):
+            el = blk['stationElement']['elementCode']
+            vals = [(v['date'], v.get('value')) for v in blk.get('values', [])]
+            hour_lines.append(f"{rec['stationTriplet']} {el} hourly (local standard time): " + ', '.join(f'{d[5:16]}={v}' for d, v in vals if d[11:13] in ('00', '06', '12', '18')))
+    for rec in dd:
+        for blk in rec.get('data', []):
+            el = blk['stationElement']['elementCode']
+            hour_lines.append(f"{rec['stationTriplet']} {el} DAILY: " + ', '.join(f"{v['date'][5:10]}={v.get('value')}" for v in blk.get('values', [])))
+except Exception as e:
+    hour_lines.append('hourly check failed: ' + repr(e))
+
 def gains(series, d_list, neg_ok=False):
     """daily increases: value(d+1 midnight) - value(d midnight) is what fell on day d (SNOTEL daily = midnight reading)."""
     out = {}
@@ -198,6 +220,9 @@ binrep('Wasatch station-days', [x for x in sdays if x['st'] == 'UT' and 40.4 <= 
 binrep('Colorado station-days', [x for x in sdays if x['st'] == 'CO'])
 binrep('Wyoming station-days', [x for x in sdays if x['st'] == 'WY'])
 binrep('Idaho and Montana station-days', [x for x in sdays if x['st'] in ('ID', 'MT')])
+
+out.append(''); out.append('## Hourly vs daily values (which day a daily value belongs to)')
+out.extend('- ' + l for l in hour_lines)
 
 # near-term: day-0 and day-1 forecasts from the log against measured SWE at the stations
 out.append('')

@@ -167,6 +167,49 @@ Stations with data: 867; with at least 1" of SWE gain: 555
 | Long Valley Jct | 7460 | 4.7 | 0.4 | 0.9 | 3.0 | 11.8 |
 | Little Grassy | 6070 | 0.4 | 0.0 | 1.7 | 1.0 |  |
 
+## Timing check
+Measured gain on day d is value(d+1) - value(d), with NRCS daily values read as start-of-day. Lag +1 compares our day d with the gain on day d+1.
+| Region | Lag (days) | Correlation ours vs SWE gain | Correlation ours vs depth gain |
+|---|---|---|---|
+| Utah | -2 | 0.23 | 0.27 |
+| Utah | -1 | 0.86 | 0.86 |
+| Utah | +0 | 0.08 | 0.06 |
+| Utah | +1 | -0.09 | -0.10 |
+| Utah | +2 | -0.15 | -0.16 |
+| Colorado | -2 | 0.02 | -0.00 |
+| Colorado | -1 | 0.81 | 0.80 |
+| Colorado | +0 | -0.13 | -0.17 |
+| Colorado | +1 | 0.10 | 0.06 |
+| Colorado | +2 | -0.21 | -0.18 |
+| Wyoming | -2 | -0.00 | -0.01 |
+| Wyoming | -1 | 0.84 | 0.87 |
+| Wyoming | +0 | 0.03 | -0.08 |
+| Wyoming | +1 | 0.15 | -0.03 |
+| Wyoming | +2 | -0.11 | -0.16 |
+| Idaho+Montana | -2 | 0.18 | 0.14 |
+| Idaho+Montana | -1 | 0.68 | 0.71 |
+| Idaho+Montana | +0 | 0.07 | -0.05 |
+| Idaho+Montana | +1 | 0.04 | -0.00 |
+| Idaho+Montana | +2 | 0.02 | 0.11 |
+
+## Utah by date (sum over Utah stations)
+| Date | Ours (in) | SWE gain on that date (in) | Depth gain on that date (in) |
+|---|---|---|---|
+| 2026-11-28 | 194 | 2.3 | 2 |
+| 2026-11-29 | 0 | 3.5 | 18 |
+| 2026-11-30 | 30 | 4.0 | 16 |
+| 2026-12-01 | 19 | 19.6 | 103 |
+| 2026-12-02 | 117 | 4.3 | 21 |
+| 2026-12-03 | 4 | 105.3 | 969 |
+| 2026-12-04 | 863 | 44.0 | 353 |
+| 2026-12-05 | 534 | 0.2 | 0 |
+| 2026-12-06 | 5 | 0.1 | 1 |
+| 2026-12-07 | 0 | 3.4 | 6 |
+| 2026-12-08 | 0 | 1.0 | 2 |
+| 2026-12-09 | 9 | 2.3 | 1 |
+| 2026-12-10 | 0 | 15.3 | 262 |
+| 2026-12-11 | 0 | 0.0 | 0 |
+
 ## Utah station-days
 Snow-only days: station gained water and the gauge agrees (PREC within 30% of SWE), so rain is unlikely.
 | Measured SWE that day | Station-days | Sum ours | Sum SWE | Sum depth gain | Ours/SWE | Depth/SWE | Ours/Depth |

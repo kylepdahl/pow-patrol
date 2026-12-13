@@ -233,7 +233,7 @@ ${groups(pastDays,past,['11–15 days ago','6–10 days ago','1–5 days ago'],t
 ${m?`<p><small>Model estimate for the same days</small></p>${groups(pastDays,modelPast,['11–15 days ago','6–10 days ago','1–5 days ago'],today)}`:''}</details></section>`};
 }
 // ---- snow quality (our snow-to-liquid ratio) and daily high/low, from wx15.json; display only ----
-const qual=r=>r==null?['q0','not known yet']:r>=15?['q1','light and dry']:r>=10?['q2','medium']:['q3','heavy and wet'];
+const qual=r=>r==null?['q0','no ratio']:r>=15?['q1','light and dry']:r>=10?['q2','medium']:['q3','heavy and wet'];
 const wxAt=(id,d)=>{if(!X||!X.p[id])return null;const k=X.dates.indexOf(d);return k<0?null:X.p[id].map(c=>c[k])};
 function temps(id,days){
   const hl=days.map(d=>(wxAt(id,d)||[null,null]).slice(0,2)),vals=hl.flat().filter(x=>x!=null);if(vals.length<4)return '';
@@ -242,7 +242,7 @@ function temps(id,days){
   const frz=lo<32&&32<lo+span?`<line class="frz" x1="0" x2="150" y1="${y(32)}" y2="${y(32)}"/>`:'';
   return `<div class="tline" role="img" aria-label="Daily high and low temperature, °F"><svg viewBox="0 0 150 40" preserveAspectRatio="none" aria-hidden="true">${frz}${line(0,'hl')}${line(1,'ll')}</svg><div class="tg">${hl.map(([a,b],i)=>`<div title="${dayLabel(days[i])}: high ${a==null?'–':a+'°F'}, low ${b==null?'–':b+'°F'}"><span class="th">${a==null?'':a}</span><span class="tlo">${b==null?'':b}</span></div>`).join('')}</div></div>`;
 }
-const QKEY='<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i class="q2"></i>Medium</span><span><i class="q3"></i>Heavy, wet</span><span><i class="q0"></i>Not known</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>';
+const QKEY='<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i class="q2"></i>Medium</span><span><i class="q3"></i>Heavy, wet</span><span><i class="q0"></i>No ratio</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>';
 let xLoading=null;
 const loadX=()=>xLoading||(xLoading=fetch('wx15.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d){X=d;if(fav.length&&!$('pk').open)render()}}).catch(()=>{}));
 // ---- daily weather (weather.json), loaded only when someone opens "Daily weather" ----

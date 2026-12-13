@@ -187,7 +187,7 @@ def shell(title, desc, path, body, depth=1, hero='', head='', cls='', active='')
 def quality(r):
     """Snow quality from our snow-to-liquid ratio (inches of snow per inch of water): display only, no forecast change."""
     if r is None:
-        return 'q0', 'not known yet'
+        return 'q0', 'no ratio'
     return ('q1', 'light and dry') if r >= 15 else ('q2', 'medium') if r >= 10 else ('q3', 'heavy and wet')
 
 
@@ -220,7 +220,7 @@ def temps15(dates, ti, n, wx, pid):
 
 
 QKEY = ('<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i class="q2"></i>Medium</span><span><i class="q3"></i>Heavy, wet</span>'
-        '<span><i class="q0"></i>Not known yet</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>')
+        '<span><i class="q0"></i>No ratio</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>')
 
 
 def bars15(dates, days, ti, wx=None, pid=None):
@@ -326,7 +326,7 @@ def main():
 <p class="mut">Snow is inches per day, converted from model liquid precipitation with a temperature-based snow ratio. Ratio is inches of snow per inch of water (higher is lighter, drier snow).
 Temperatures are °F at the forecast point's elevation, from 6-hourly model values, so highs and lows are approximate. Wind is the strongest 10 m wind in mph, with gusts in brackets.
 Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.</p></details>
-<p class="mut">Bar colour is snow quality from our snow-to-liquid ratio: light and dry is 15 or more inches of snow per inch of water, medium is 10 to 15, heavy and wet is under 10. The ratio runs about 10 days out, so later days show as not known yet. The lines are each day's high and low in °F at the forecast point's elevation; the dashed line is freezing.</p>
+<p class="mut">Bar colour is snow quality from our snow-to-liquid ratio: light and dry is 15 or more inches of snow per inch of water, medium is 10 to 15, heavy and wet is under 10. The ratio comes from the National Blend of Models, which only gives one on days it expects real precipitation, out to about 10 days; striped bars are days with no ratio. The lines are each day's high and low in °F at the forecast point's elevation; the dashed line is freezing.</p>
 <p class="mut">Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
 <section class="card" id="hours"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
 {sc}

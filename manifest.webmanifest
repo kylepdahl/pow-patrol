@@ -1,12 +1,12 @@
 {
-  "name": "Pow Patrol: free snow forecasts",
-  "short_name": "Pow Patrol",
+  "name": "Whiteroom: free snow forecasts",
+  "short_name": "Whiteroom",
   "description": "Free 15-day snowfall forecasts for ski areas and backcountry zones.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#f1f5fb",
-  "theme_color": "#0b1726",
+  "background_color": "#f6f6f7",
+  "theme_color": "#0a0a0a",
   "icons": [
     {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
     {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},

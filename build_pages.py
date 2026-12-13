@@ -15,11 +15,11 @@ NAMES = {'AL': 'Alabama', 'AK': 'Alaska', 'AZ': 'Arizona', 'AR': 'Arkansas', 'CA
  'WV': 'West Virginia', 'ND': 'North Dakota', 'NE': 'Nebraska', 'KS': 'Kansas', 'OK': 'Oklahoma', 'NT': 'Northwest Territories', 'YT': 'Yukon', 'PE': 'Prince Edward Island', 'DE': 'Delaware', 'FL': 'Florida', 'HI': 'Hawaii', 'LA': 'Louisiana', 'MS': 'Mississippi', 'SC': 'South Carolina', 'TX': 'Texas', 'WI': 'Wisconsin', 'WY': 'Wyoming', 'AB': 'Alberta', 'BC': 'British Columbia', 'MB': 'Manitoba',
  'NB': 'New Brunswick', 'NL': 'Newfoundland and Labrador', 'NS': 'Nova Scotia', 'ON': 'Ontario', 'QC': 'Quebec', 'SK': 'Saskatchewan'}
 esc = html.escape
-CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8f3;--brand:#2f6df6;--h0:#edf1f8;--h1:#cfe3ff;--h2:#8fd3f4;--h3:#6aa8ff;--h4:#8d6bff;--h5:#d946ef;--h0t:#8a97ad;--h1t:#27507f;--h2t:#0a4a66;--h3t:#fff;--h4t:#fff;--h5t:#fff}'
-       '@media(prefers-color-scheme:dark){:root{--bg:#0c1426;--card:#142038;--ink:#e9eefb;--mute:#93a3c2;--line:#233253;--brand:#6d9bff;--h0:#1a2846;--h1:#24467a;--h2:#1f7fa6;--h3:#3f77e0;--h4:#7a58f0;--h0t:#5f7096;--h1t:#cfe3ff;--h2t:#e8fbff}}'
+CSS = (':root{--bg:#f6f6f7;--card:#fff;--ink:#0a0a0a;--mute:#5b5b66;--line:#e4e4e7;--brand:#2563eb;--h0:#f0f0f2;--h1:#cfe3ff;--h2:#8fd3f4;--h3:#6aa8ff;--h4:#8d6bff;--h5:#d946ef;--h0t:#71717a;--h1t:#27507f;--h2t:#0a4a66;--h3t:#fff;--h4t:#fff;--h5t:#fff}'
+       '@media(prefers-color-scheme:dark){:root{--bg:#0a0a0a;--card:#161618;--ink:#f4f4f5;--mute:#a1a1aa;--line:#2a2a2e;--brand:#6d9bff;--h0:#1f1f23;--h1:#24467a;--h2:#1f7fa6;--h3:#3f77e0;--h4:#7a58f0;--h0t:#71717a;--h1t:#cfe3ff;--h2t:#e8fbff}}'
        '*{box-sizing:border-box}body{font:16px/1.5 system-ui,-apple-system,sans-serif;margin:0;color:var(--ink);background:var(--bg);font-variant-numeric:tabular-nums}'
        'a{color:var(--brand)}small{color:var(--mute)}'
-       '.hero{background:linear-gradient(160deg,#0b1726,#132a44 60%,#1b3c5e);color:#fff;padding:18px 0 22px}.hero a{color:#fff}'
+       '.hero{background:linear-gradient(160deg,#0a0a0a,#18181b 60%,#27272a);color:#fff;padding:18px 0 22px}.hero a{color:#fff}'
        '.wrap{max-width:820px;margin:0 auto;padding:0 14px}.crumb{font-size:14px;opacity:.9;margin:0 0 10px}.crumb a{text-decoration:none}'
        'h1{letter-spacing:-.5px;margin:0;font-size:30px;line-height:1.15}.sub{opacity:.85;margin:4px 0 0;font-size:14px}'
        '.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:16px 0 0}.stat{background:#ffffff1f;border-radius:14px;padding:10px 12px}'
@@ -80,24 +80,25 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.top li:before{content:counter(t);width:18px;color:var(--mute);font-size:13px;text-align:right}.top a{flex:1;text-decoration:none;font-weight:600}.top small{display:block;font-weight:400}'
        '.avy{border-left:4px solid #e0a400}.avy p{margin-bottom:0}.mut{color:var(--mute);font-size:13px}.near a{display:inline-block;margin:0 12px 6px 0}footer{color:var(--mute);font-size:13px;padding:6px 0 30px}'
 '.kick{margin:0 0 4px;font-size:13px;opacity:.8;text-transform:uppercase;letter-spacing:.6px;font-weight:700}h1 .h1s{font-weight:600;opacity:.7;font-size:.6em;letter-spacing:0;margin-left:6px}'
-       '.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 0}.stats4 div{background:#ffffff17;border-radius:14px;padding:9px 12px}.stats4 .main{background:#ff6a3d}'
+       '.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 0}.stats4 div{background:#ffffff17;border-radius:14px;padding:9px 12px}.stats4 .main{background:#2563eb}'
        '.stats4 span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;opacity:.85;font-weight:700}.stats4 b{font-size:30px;line-height:1.1;font-weight:800}'
-       '.save{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff55;background:#ffffff14;color:#fff!important;border-radius:999px;padding:8px 16px;text-decoration:none;font:700 15px system-ui,sans-serif;margin-top:14px;cursor:pointer}.save[aria-pressed=true]{background:#fff;color:#0b1726!important}'
+       '.save{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff55;background:#ffffff14;color:#fff!important;border-radius:999px;padding:8px 16px;text-decoration:none;font:700 15px system-ui,sans-serif;margin-top:14px;cursor:pointer}.save[aria-pressed=true]{background:#fff;color:#0a0a0a!important}'
        '.sec{position:sticky;top:56px;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0;background:var(--bg)}.sec::-webkit-scrollbar{display:none}'
        '.sec a{flex:none;text-decoration:none;font-weight:600;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px}.sec a:hover{border-color:var(--brand)}'
        'main .card[id]{scroll-margin-top:118px}'
        '.bars{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;height:150px;margin:10px 0 2px}.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}'
-       '.bars i{display:block;width:100%;max-width:30px;border-radius:5px 5px 2px 2px;background:var(--h0)}.bars .b1{background:#8cc4ff}.bars .b2{background:#45a0f0}.bars .b3{background:#2f6df6}.bars .b4{background:#7c5cff}.bars .b5{background:#d946ef}'
+       '.bars i{display:block;width:100%;max-width:30px;border-radius:5px 5px 2px 2px;background:var(--h0)}.bars .b1{background:#8cc4ff}.bars .b2{background:#45a0f0}.bars .b3{background:#2563eb}.bars .b4{background:#7c5cff}.bars .b5{background:#d946ef}'
        '.bars em{font-style:normal;font-size:12px;font-weight:800;min-height:16px}.bars small{font-size:10.5px;line-height:1.15;text-align:center;margin-top:3px}.bars small b{display:block;color:var(--ink);font-weight:600}'
-       '.stats4 s{text-decoration:none}.bars .ws{display:none}.bars .lo{opacity:.55}.bars .tdy small,.bars .tdy small b{color:#ff6a3d}.skill{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px}'
+       '.stats4 s{text-decoration:none}.bars .ws{display:none}.bars .lo i,.bars .lo em{opacity:.5}.bars .tdy small,.bars .tdy small b{color:#1d4ed8}.skill{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px}'
        '@media(max-width:560px){.stats4{gap:6px}.stats4 div{padding:7px 8px}.stats4 b{font-size:22px}.stats4 span{font-size:10px;letter-spacing:.2px}.sec{top:52px}main .card[id]{scroll-margin-top:110px}.bars{gap:2px;height:130px}.bars em{font-size:10.5px}.bars small{font-size:9.5px}.stats4 s{display:none}.bars .ws{display:inline}.bars .wl{display:none}.bars .tdy .wl{display:inline;font-size:8.5px}.bars .tdy .ws{display:none}}'
        '@media(max-width:700px){.sec{top:52px}}'
        '.rkh{display:grid;grid-template-columns:22px 1fr 84px 56px 48px;gap:10px;font-size:12px;color:var(--mute);font-weight:600;padding:0 0 6px;border-bottom:1px solid var(--line)}.rkh span:nth-child(n+4){text-align:right}'
        '.rk{list-style:none;margin:0;padding:0;counter-reset:r}.rk li{counter-increment:r;border-bottom:1px solid var(--line)}.rk li:last-child{border-bottom:0}'
        '.rk a{display:grid;grid-template-columns:22px 1fr 84px 56px 48px;gap:10px;align-items:center;padding:9px 0;text-decoration:none;color:var(--ink)}.rk a:hover .rn{color:var(--brand)}'
        '.rn{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}.ri:before{content:counter(r)}.ri{color:var(--mute);font-size:13px}.rn small{display:block;font-weight:400}'
-       '.sp{display:flex;align-items:flex-end;gap:2px;height:28px}.sp i{flex:1;border-radius:2px 2px 1px 1px;background:var(--h0);min-height:2px}.sp .b1{background:#8cc4ff}.sp .b2{background:#45a0f0}.sp .b3{background:#2f6df6}.sp .b4{background:#7c5cff}.sp .b5{background:#d946ef}'
+       '.sp{display:flex;align-items:flex-end;gap:2px;height:28px}.sp i{flex:1;border-radius:2px 2px 1px 1px;background:var(--h0);min-height:2px}.sp .b1{background:#8cc4ff}.sp .b2{background:#45a0f0}.sp .b3{background:#2563eb}.sp .b4{background:#7c5cff}.sp .b5{background:#d946ef}'
        '.r5{justify-self:end;font-size:15px}.r15{text-align:right;color:var(--mute);font-weight:600}.rkh .sp{height:auto;display:block}'
+       '@media(prefers-color-scheme:dark){.bars .tdy small,.bars .tdy small b{color:#7aa7ff}}'
        '@media(max-width:420px){.rkh,.rk a{grid-template-columns:18px 1fr 58px 46px 36px;gap:6px}.r5{font-size:14px}}'
        '@media(max-width:560px){h1{font-size:25px}.stat b{font-size:22px}.stat{padding:8px 10px}table{font-size:13px}th,td{padding:6px 4px}}')
 
@@ -123,7 +124,7 @@ def avy_card(p):
         how = 'read the official forecast on <a href="https://avalanche.ca/map" rel="noopener">Avalanche Canada’s map</a>'
     else:
         how = 'find the avalanche center for this area in the <a href="https://avalanche.org/us-avalanche-centers/" rel="noopener">list of US avalanche centers</a> and read its forecast'
-    return (f'<section class="card avy"><h2>Heading into the backcountry?</h2><p>Pow Patrol forecasts snowfall, not avalanche danger. '
+    return (f'<section class="card avy"><h2>Heading into the backcountry?</h2><p>Whiteroom forecasts snowfall, not avalanche danger. '
             f'Before you leave the ski area boundary, {how}.</p></section>')
 
 
@@ -136,7 +137,7 @@ def shell(title, desc, path, body, depth=1, hero='', head='', cls='', active='')
     return f'''<!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{esc(title)}</title><meta name="description" content="{esc(desc)}">
-<link rel="canonical" href="{SITE}/{path}"><link rel="icon" href="{up}logo.svg"><link rel="manifest" href="{up}manifest.webmanifest"><link rel="apple-touch-icon" href="{up}icon.png"><meta name="theme-color" content="#0b1726">
+<link rel="canonical" href="{SITE}/{path}"><link rel="icon" href="{up}logo.svg"><link rel="manifest" href="{up}manifest.webmanifest"><link rel="apple-touch-icon" href="{up}icon.png"><meta name="theme-color" content="#0a0a0a">
 <meta property="og:title" content="{esc(title)}"><meta property="og:description" content="{esc(desc)}"><meta property="og:type" content="website">
 <meta property="og:url" content="{SITE}/{path}"><meta property="og:image" content="{SITE}/og-image.png"><meta name="twitter:card" content="summary_large_image">
 <style>{CSS}</style><link rel="stylesheet" href="{up}chrome.css?v={CHROME_V}">{head}
@@ -206,7 +207,7 @@ def main():
         n5, n10, n15 = round(sm(days[:5])), round(sm(days[:10])), round(sm(days))
         k = max(range(15), key=lambda i: days[i] or 0)
         st = NAMES.get(p['st'], p['st'])
-        title = f'{p["n"]} Snow Forecast: 15-Day Snowfall | Pow Patrol'
+        title = f'{p["n"]} Snow Forecast: 15-Day Snowfall | Whiteroom'
         desc = f'Free 15-day snow forecast for {p["n"]}, {st}: about {n5}" in the next 5 days and {n15}" over 15 days. Updated several times a day from NOAA models.'
         rows = ''.join(day_row(dates[ti + i], days[i], wx_day(wx, p['id'], dates[ti + i])) for i in range(15) if ti + i < len(dates))
         near = sorted([(q, w) for q, w in by_state_all(resorts, p['st']) if q['id'] != p['id']], key=lambda t: (t[0]['la'] - p['la']) ** 2 + (t[0]['lo'] - p['lo']) ** 2)[:8]
@@ -257,7 +258,7 @@ b.addEventListener('click',e=>{{e.preventDefault();f=f.includes(id)?f.filter(x=>
             f'<span class="sp" aria-hidden="true">{spark(v[ti:ti + 10])}</span>'
             f'<span class="r5 chip{heat(sm(v[ti:ti + 5]) / 2)}">{round(sm(v[ti:ti + 5]))}"</span><span class="r15">{round(sm(v[ti:ti + 15]))}"</span></a></li>'
             for p, v in lst)
-        title = f'{name} Ski Area Snow Forecasts: 15-Day Snowfall | Pow Patrol'
+        title = f'{name} Ski Area Snow Forecasts: 15-Day Snowfall | Whiteroom'
         desc = f'Free 15-day snowfall forecasts for {len(lst)} ski areas in {name}, ranked by the most snow in the next 5 days.'
         best_p, best_v = lst[0]
         body = (f'<section class="card"><div class="rkh"><span></span><span>Ski area</span><span class="sp">10 days</span><span>5 days</span><span>15 days</span></div>'
@@ -363,7 +364,7 @@ Faint stripes mark places outside NOAA's forecast area. Snow stations shows the 
 Map drawn with <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD licence); labels in Noto Sans (SIL Open Font License). Lines, land and towns: Natural Earth (public domain).
 Terrain: AWS Terrain Tiles, from USGS 3DEP, SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 from NOAA, Canada's CDEM (contains information licensed under the Open Government Licence – Canada) and INEGI Continental relief 2016 (Mexico).</p>
 <script src="vendor/maplibre/maplibre-gl.js?v={ver('vendor/maplibre/maplibre-gl.js')}"></script><script src="map.js?v={ver('map.js')}"></script><script>ppMap({json.dumps(cfg, separators=(',', ':'))})</script>'''
-    title = 'Snow Map: Snowfall Forecast for US Ski Areas | Pow Patrol'
+    title = 'Snow Map: Snowfall Forecast for US Ski Areas | Whiteroom'
     desc = 'Free map of forecast snowfall for the next 24 hours, 3 days and 5 days across the US, with shaded terrain and the ski areas getting the most snow. Updated several times a day from NOAA models.'
     head = f'<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v={ver("vendor/maplibre/maplibre-gl.css")}">'
     open(os.path.join(OUT, 'map.html'), 'w').write(shell(title, desc, 'map.html', body, depth=0, hero=hero, head=head, cls='mappage', active='map'))

@@ -1,4 +1,4 @@
-// Pow Patrol offline cache. Same-origin GET requests only: try the network first so
+// Whiteroom offline cache. Same-origin GET requests only: try the network first so
 // forecasts are always fresh, keep a copy, and fall back to that copy when offline.
 // Nothing here talks to any other site, and nothing is sent anywhere.
 const CACHE = 'pp-v1', MAX = 400;

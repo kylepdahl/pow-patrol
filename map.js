@@ -1,4 +1,4 @@
-// Pow Patrol snow map (map.html), drawn with MapLibre GL JS (vendor/maplibre, BSD-3-Clause licence, see
+// Whiteroom snow map (map.html), drawn with MapLibre GL JS (vendor/maplibre, BSD-3-Clause licence, see
 // vendor/maplibre/LICENSE.txt). Everything it loads comes from this site: no outside map tiles, fonts or scripts.
 //   Terrain shading: tiles/hs (tools/make_hillshade_tiles.py, from AWS Terrain Tiles: USGS 3DEP/SRTM/GMTED2010, NOAA ETOPO1,
 //                    Canada CDEM under the Open Government Licence – Canada, INEGI Continental relief 2016).
@@ -24,8 +24,8 @@ function ppMap(M) {
   const pts = {type: 'FeatureCollection', features: M.d.map((d, i) => ({type: 'Feature', id: i,
     properties: {id: d[0], n: d[1], a: d[5], b: d[6], c: d[7]}, geometry: {type: 'Point', coordinates: [d[3], d[4]]}}))};
   const C = dark
-    ? {sea: '#0a1222', land: '#1a2740', line: '#8fa0c0', nation: '#b9c6de', town: '#e9eefb', halo: '#0a1222', state: '#8a9abb', zero: '#6b7a99', ring: '#0a1222'}
-    : {sea: '#c9d8ec', land: '#eef1f5', line: '#5d6b85', nation: '#3d4a63', town: '#14213a', halo: '#ffffff', state: '#6f7c94', zero: '#8a97ad', ring: '#ffffff'};
+    ? {sea: '#0a1222', land: '#1a2740', line: '#8fa0c0', nation: '#b9c6de', town: '#f4f4f5', halo: '#0a1222', state: '#8a9abb', zero: '#6b7a99', ring: '#0a1222'}
+    : {sea: '#c9d8ec', land: '#eef1f5', line: '#5b5b66', nation: '#3d4a63', town: '#0a0a0a', halo: '#ffffff', state: '#6f7c94', zero: '#71717a', ring: '#ffffff'};
   // colour for an amount: the same stops as the snow pictures and the legend
   const col = k => ['step', ['get', k], C.zero, ...M.stops.flatMap(([x, c]) => [x, c])];
   const ink = k => ['step', ['get', k], '#0b1b3a', 6, '#ffffff'];

@@ -1,6 +1,6 @@
 """Shared site chrome for every page: the top app bar and the phone tab bar.
 
-Pow Patrol's own look (Dec 2026 overhaul): a dark "night ink" bar, an "alpenglow" orange for
+Whiteroom's own look (Dec 2026 overhaul): a dark "night ink" bar, an "alpenglow" orange for
 actions and the active tab, our existing snow-amount colour scale for numbers. All icons are
 drawn here by hand (no icon fonts or third-party files).
 """
@@ -21,7 +21,7 @@ def icon(k, size=22):
 
 def appbar(up, active=''):
     cur = lambda k: ' aria-current="page"' if k == active else ''
-    return (f'<header class="ab"><div class="abw"><a class="abl" href="{up}"><img src="{up}logo.svg" width="30" height="30" alt=""><span>Pow Patrol</span></a>'
+    return (f'<header class="ab"><div class="abw"><a class="abl" href="{up}"><img src="{up}logo.svg" width="30" height="30" alt=""><span class="wm"><b>white</b>room</span></a>'
             f'<nav class="abn" aria-label="Main"><a href="{up}"{cur("home")}>Forecasts</a><a href="{up}map.html"{cur("map")}>Snow map</a>'
             f'<a href="{up}#board"{cur("best")}>Best snow</a><a href="{up}about.html"{cur("about")}>About</a></nav>'
             f'<a class="abs" href="{up}#q" aria-label="Search ski areas">{icon("search", 20)}</a></div></header>')

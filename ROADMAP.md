@@ -33,6 +33,7 @@ Quality bar: apps like OpenSnow and PowDay, used only for the common patterns (c
 - **Navigation:** one sticky app bar on every page (logo, Forecasts, Snow map, Best snow, About, search); on phones a bottom tab bar (Home, Map, Best snow, Search). Shared in `chrome.py` and `chrome.css`.
 - **Home:** search in the header, then My places as compact cards (big 24 h and 5-day numbers, a 10-day bar strip, tap for the full page), then the Best snow board, then browse by region.
 - **Ski area page:** header with the three big totals and a star to save it; section tabs (Overview, Hour by hour, 15 days, Snow report); the 15 days as a bar chart first, with the table one tap away.
+- **Name:** Kyle picked Whiteroom on Dec 12. The site shows it now; the repo, the address and the terms and privacy pages (in a PR) still say Pow Patrol until Kyle says otherwise. Logo concepts A-D wait on his pick; the old mountain icon is a placeholder.
 - **Steps:** 1 shared chrome (done Dec 12), 2 home page cards with big totals and a 10-day bar strip (done Dec 12), 3 ski area page with big totals, a save button, section tabs and a 15-day bar chart (done Dec 12), 4 map and state pages, 5 dark-mode and accessibility pass.
 
 ## Needs the owner (don't try to do these)

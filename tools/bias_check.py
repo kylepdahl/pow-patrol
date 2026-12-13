@@ -45,7 +45,7 @@ for f in sorted(glob.glob(os.path.join(HERE, 'log', '*.json.gz'))):
 # measured
 S = requests.Session()
 meas = {}
-b0 = (date.fromisoformat(days[0]) - timedelta(days=1)).isoformat()
+b0 = (date.fromisoformat(days[0]) - timedelta(days=2)).isoformat()
 for i in range(0, len(st), 40):
     chunk = st[i:i + 40]
     params = {'stationTriplets': ','.join(p['tri'] for p in chunk), 'elements': 'WTEQ,PREC,SNWD', 'duration': 'DAILY',
@@ -94,11 +94,12 @@ except Exception as e:
     hour_lines.append('hourly check failed: ' + repr(e))
 
 def gains(series, d_list, neg_ok=False):
-    """daily increases: value(d+1 midnight) - value(d midnight) is what fell on day d (SNOTEL daily = midnight reading)."""
+    """daily increases: NRCS daily values are the midnight reading at the END of the day they are dated (checked against
+    the hourly values), so what fell on day d is value(d) - value(d-1)."""
     out = {}
     for d in d_list:
-        nxt = (date.fromisoformat(d) + timedelta(days=1)).isoformat()
-        a, b = series.get(d), series.get(nxt)
+        prv = (date.fromisoformat(d) - timedelta(days=1)).isoformat()
+        a, b = series.get(prv), series.get(d)
         out[d] = None if a is None or b is None else (b - a if neg_ok else max(0.0, b - a))
     return out
 
@@ -176,7 +177,7 @@ def binrep(title, sel):
     out.append(f"Dry days (no water gained, gauge dry): {len(zs)} station-days, our snow on them {sum(x['o'] for x in zs):.0f} in total.")
 # timing: does our snow line up with the measured gains on the same day, or a day earlier or later?
 out.append(''); out.append('## Timing check')
-out.append('Measured gain on day d is value(d+1) - value(d), with NRCS daily values read as start-of-day. Lag +1 compares our day d with the gain on day d+1.')
+out.append('Measured gain on day d is value(d) - value(d-1): NRCS daily values are end-of-day readings. Lag +1 compares our day d with the gain on day d+1.')
 out.append('| Region | Lag (days) | Correlation ours vs SWE gain | Correlation ours vs depth gain |')
 out.append('|---|---|---|---|')
 def corr(a, b):
@@ -193,8 +194,8 @@ for reg, sts in (('Utah', ('UT',)), ('Colorado', ('CO',)), ('Wyoming', ('WY',)),
             m = meas.get(p['id'])
             if not m or 'WTEQ' not in m: continue
             for d in days:
-                d2 = (date.fromisoformat(d) + timedelta(days=lag)).isoformat()
-                n2 = (date.fromisoformat(d2) + timedelta(days=1)).isoformat()
+                n2 = (date.fromisoformat(d) + timedelta(days=lag)).isoformat()
+                d2 = (date.fromisoformat(n2) - timedelta(days=1)).isoformat()
                 a, b = m['WTEQ'].get(d2), m['WTEQ'].get(n2)
                 if a is not None and b is not None:
                     A.append(ours[p['id']][d]); B.append(max(0, b - a))

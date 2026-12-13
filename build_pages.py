@@ -223,7 +223,7 @@ QKEY = ('<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i cla
         '<span><i class="q0"></i>No ratio</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>')
 
 
-def bars15(dates, days, ti, wx=None, pid=None):
+def bars15(dates, days, ti, wx=None, pid=None, tz=None):
     """15-day snowfall bar chart as plain HTML (no script needed). Days after 7 are shown faded: low skill.
     Bar colour is snow quality from our snow-to-liquid ratio; a temperature strip sits under the bars."""
     top = max([6.0] + [x or 0 for x in days])
@@ -242,8 +242,8 @@ def bars15(dates, days, ti, wx=None, pid=None):
         num = f'{round(v)}' if v is not None and v >= 1 else ''
         out += (f'<div class="{cls}" data-d="{dates[ti + i]}" title="{wk(dates[ti + i])}: {0 if v is None else v:.1f} in{", " + qn if qn else ""}"><em>{num}</em><i class="{bc}" style="height:{h}px"></i>'
                 f'<small>{lab}<b>{d.day}</b></small></div>')
-    # the page is built in UTC, so mark "Today" in the visitor's own time zone
-    js = ("<script>(()=>{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');"
+    # the page is built in UTC, so mark "Today" by the ski area's own time zone (its forecast days are local to it)
+    js = ("<script>(()=>{const k=new Date().toLocaleDateString('en-CA',{timeZone:'"+(tz or 'America/Denver')+"'});"
           "const c=document.querySelector('.bars [data-d=\"'+k+'\"]');if(c){c.classList.add('tdy');c.querySelector('.wl').textContent='Today'}})()</script>")
     n = min(len(days), len(dates) - ti)
     tl = temps15(dates, ti, n, wx, pid) if pid else ''
@@ -320,7 +320,7 @@ def main():
         body = f'''{nav}
 <div class="two"><div class="colm">
 <section class="card" id="days"><h2>Next 15 days</h2><p class="lead">{esc(p["n"])} is forecast to get about <b>{n5}"</b> in the next 5 days and <b>{n15}"</b> over 15 days. {biggest}</p>
-{bars15(dates, days, ti, wx, p['id'])}
+{bars15(dates, days, ti, wx, p['id'], p.get('tz'))}
 <details><summary>Day by day: snow ratio, temperatures, wind and snow level</summary>
 <div class="tw"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>{rows}</table></div>
 <p class="mut">Snow is inches per day, converted from model liquid precipitation with a temperature-based snow ratio. Ratio is inches of snow per inch of water (higher is lighter, drier snow).

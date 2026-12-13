@@ -192,7 +192,9 @@ const series=id=>{const a=F.p[id];return a?a.map(x=>x==null?null:x/10):null};
 const win=(a,from,n)=>Array.from({length:n},(_,i)=>a[from+i]??null);
 const where=p=>p.k==='s'?'SNOTEL station':p.k==='z'?'Backcountry zone':'Ski area';
 const sub=p=>`${where(p)}${p.e?` · ${p.e.toLocaleString()} ft`:''}${p.st?` · ${p.st}`:''}`;
-const cur=p=>{const a=series(p.id);if(!a)return null;const fc=win(a,tIdx,15),n5=sum(fc.slice(0,5));
+// each place's own "today": the forecast days are local to the place, so use its time zone, not the viewer's
+const tiP=p=>{if(!p||!p.tz)return tIdx;const i=F.dates.indexOf(new Date().toLocaleDateString('en-CA',{timeZone:p.tz}));return i<0?tIdx:i};
+const cur=p=>{const a=series(p.id);if(!a)return null;const fc=win(a,tiP(p),15),n5=sum(fc.slice(0,5));
   return {a,fc,n5,peak:Math.max(0,...fc.slice(0,5).map(x=>x||0))}};
 
 const rngTime=(t,tz)=>new Date(t.slice(0,13)+':00:00Z').toLocaleString('en-US',{timeZone:tz||'America/Denver',weekday:'short',hour:'numeric'});
@@ -203,7 +205,7 @@ function rangeLine(p){
   return `<div class="facts rng" title="About a 1 in 10 chance of less than the low and a 1 in 10 chance of more than the high"><span>${when} <b>${hi<5?'No snow expected':`${Math.round(lo/10)}–${tenth(hi)}`}</b>${hi<5?'':` likely ${tenth(md)}`}</span></div>`;
 }
 function card(p){
-  const c=cur(p);if(!c)return null;
+  const c=cur(p);if(!c)return null;const tIdx=tiP(p);
   const mm=F.m&&F.m[p.id],m=mm&&win(mm.g,tIdx-15,15).some(x=>x!=null)?{past:win(mm.g,tIdx-15,15),depth:mm.d}:null,days=F.dates,today=days[tIdx];
   const fcDays=Array.from({length:15},(_,i)=>{const d=new Date(today+'T12:00');d.setDate(d.getDate()+i);return d.toISOString().slice(0,10)});
   const pastDays=Array.from({length:15},(_,i)=>{const d=new Date(today+'T12:00');d.setDate(d.getDate()+i-15);return d.toISOString().slice(0,10)});
@@ -290,7 +292,7 @@ const START_REGIONS=['ut','co','sierra','nw','nr','wc','ne'];
 const SHORT={sierra:'California',nw:'Pacific NW',nr:'Northern Rockies',sw:'Southwest',wc:'Western Canada',se:'Mid-Atlantic & South',ec:'Eastern Canada'};
 const regionFull=r=>(REGIONS.find(x=>x[0]===r)||[,r])[1],regionName=r=>SHORT[r]||regionFull(r);
 let sel=[],pkTab='find',pkReg='pop';
-const n5=id=>{const a=series(id);return a?sum(win(a,tIdx,5)):null};
+const n5=id=>{const a=series(id);return a?sum(win(a,tiP(byId[id]),5)):null};
 const snowB=v=>v==null?'<b class="lv">–</b>':`<b class="lv${heat(v/2)}">${v<1&&v>0?'<1':Math.round(v)}"</b>`;
 function demo(){const p=P.find(x=>x.n==='Alta'&&x.k==='r')||P.find(x=>x.k==='r');const c=p&&cur(p);if(!c)return '';
   const top=Math.max(6,...c.fc.map(x=>x||0));

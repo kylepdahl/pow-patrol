@@ -27,6 +27,9 @@ NBM = 'https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{d}/{h:02d}/core/blend.
 NBM_AK = 'https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{d}/{h:02d}/core/blend.t{h:02d}z.core.f{f:03d}.ak.grib2'
 GFS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{h:02d}/atmos/gfs.t{h:02d}z.pgrb2.0p25.f{f:03d}'
 NBM_MAX, GFS_MAX, ECM_MAX = 264, 384, 360
+# HRRR (NOAA, 3 km, public domain, AWS Open Data): the 00/06/12/18z runs reach 48 h. Used only for the first two days.
+HRRR = 'https://noaa-hrrr-bdp-pds.s3.amazonaws.com/hrrr.{d}/conus/hrrr.t{h:02d}z.wrfsfcf{f:02d}.grib2'
+HRRR_MAX = 48
 ECM = 'https://data.ecmwf.int/forecasts/{d}/{h:02d}z/ifs/0p25/oper/{d}{h:02d}0000-{f}h-oper-fc.grib2'
 PAST_DAYS = 16
 ANALYSIS_VERSION = 4   # v4: each cycle keeps snow and the water it stands for, per place
@@ -42,6 +45,11 @@ PC_MISS = 0.6                                # a storm the station did not see a
 QMD = 'https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{d}/{h:02d}/qmd/blend.t{h:02d}z.qmd.f{f:03d}.co.grib2'
 RANGE_PCT = {'10% level': 'lo', '50% level': 'md', '90% level': 'hi'}
 WEIGHT = {'nbm': 3.0, 'ecm': 1.0}   # blend weights where both models exist
+# First two and a half days: NBM, GFS, HRRR and ECMWF together, each shifted to the place's own elevation. Weights from
+# scoring 00z runs against NOAA COOP snow boards near ski areas in winters 2024-25 and 2025-26
+# (study/NEAR_TERM_BLEND.md). HRRR stops at 48 h; past that the other three share its weight (0.5/0.25/0.25).
+NEAR_HOURS = 60
+NEAR_WEIGHT = {'nbm': 0.4, 'gfs': 0.2, 'hrrr': 0.2, 'ecm': 0.2}
 LONG_RANGE = 0.5                     # days 11-15 ran about twice OpenSnow's totals in the hobby build: cut in half
 SESSION = requests.Session()
 
@@ -608,6 +616,45 @@ def latest_cycle(urlfmt, maxf, now):
     raise SystemExit('no complete cycle found for ' + urlfmt)
 
 
+def want_hrrr(p):
+    # HRRR files carry precipitation summed from the start of the run (0-N h, written '0-1 day' at 24 h); 6 h amounts
+    # are differences
+    if p[3] == 'APCP' and p[4] == 'surface' and re.match(r'0-\d+ (hour|day) acc', p[5]):
+        return 'apcp'
+    if p[3] == 'TMP' and p[4] == '2 m above ground':
+        return 'tmp'
+    if p[3] == 'HGT' and p[4] == 'surface':
+        return 'hgt'
+    return None
+
+
+def hrrr_series(cycle, grid, workers=4):
+    """valid_end -> (6 h liquid mm, 2 m deg C) per place for one HRRR run, plus the model terrain height (m)."""
+    def one(f):
+        b = fetch_fields(HRRR.format(d=cycle.strftime('%Y%m%d'), h=cycle.hour, f=f), want_hrrr)
+        return f, b if b and {'apcp', 'tmp', 'hgt'} <= set(b) else None
+    got = {}
+    first = one(6)
+    if first[1] is None:
+        return {}, None
+    got[6] = first[1]
+    hgt = grid.read(first[1]['hgt'])                 # first read sets up the grid index
+    with ThreadPoolExecutor(workers) as ex:
+        for f, b in ex.map(one, range(12, HRRR_MAX + 1, 6)):
+            if b is not None:
+                got[f] = b
+            else:
+                print(f'  missing hrrr f{f:02d}', file=sys.stderr)
+    out, prev = {}, (0, None)
+    for f in sorted(got):
+        tot = grid.read(got[f]['apcp'])
+        if f - prev[0] == 6:
+            mm = tot if prev[1] is None else np.clip(tot - prev[1], 0, None)
+            out[cycle + timedelta(hours=f)] = (mm, grid.read(got[f]['tmp']) - 273.15)
+        prev = (f, tot)
+    return out, hgt
+
+
 def model_series(urlfmt, kind, cycle, maxf, grid, workers=8, extra=None):
     """valid_end -> decoded arrays, for one model run, 6-hourly. If `extra` is a dict, NBM extras are put in it by valid time."""
     fh = list(range(6, maxf + 1, 6))
@@ -904,6 +951,15 @@ def main():
     ecm_grid = Grid(pts)
     ecm = ecm_series(ecm_c, ecm_grid) if ecm_c else {}
     print('ECMWF cycle', ecm_c, 'steps', len(ecm))
+    hrrr_grid = Grid(pts)
+    try:
+        hrrr_c = latest_cycle(HRRR, HRRR_MAX, now)
+        hrrr, hrrr_h = hrrr_series(hrrr_c, hrrr_grid)
+    except (SystemExit, Exception) as ex_:
+        print('HRRR skipped:', repr(ex_), file=sys.stderr)
+        hrrr_c, hrrr, hrrr_h = None, {}, None
+    hrrr_ok = (hrrr_grid.dist < 5) if hrrr else np.zeros(n, bool)   # HRRR covers the lower 48 only
+    print('HRRR cycle', hrrr_c, 'steps', len(hrrr), 'places', int(hrrr_ok.sum()))
     # NBM only counts where the nearest grid cell is close and holds data (Canada/Alaska edges do not)
     nbm_ok = (nbm_grid.dist < 6) & np.all([~np.isnan(v[0]) for v in nbm.values()], axis=0)
     print('places with NBM coverage:', int(nbm_ok.sum()), 'of', n)
@@ -1015,6 +1071,26 @@ def main():
             t = (t + prev[1]) / 2
         return snow_arr(m * sc, t + dt, w)
 
+    dT_gfs_near, dT_ecm_near = dT(gfs_h), dT(ecm_h)       # near term: shifted to the place's elevation, uncalibrated
+    dT_hrrr = dT(hrrr_h) if hrrr_h is not None else zero
+
+    def near_blend(end, sn):
+        """NBM, GFS, HRRR and ECMWF snow for one 6 h block, weighted, using whichever models have the place."""
+        parts = [(NEAR_WEIGHT['nbm'], sn)]
+        for key, series, dtk in (('gfs', gfs, dT_gfs_near), ('ecm', ecm, dT_ecm_near)):
+            sm = model_snow(series, end, 1.0, dtk)
+            if sm is not None:
+                parts.append((NEAR_WEIGHT[key], sm))
+        if end in hrrr:
+            mm, t = hrrr[end]
+            parts.append((NEAR_WEIGHT['hrrr'], np.where(hrrr_ok, snow_arr(mm, t + dT_hrrr, zero), np.nan)))
+        if len(parts) == 1:
+            return None
+        num = sum(w * np.nan_to_num(v) for w, v in parts)
+        den = sum(w * ~np.isnan(v) for w, v in parts)
+        with np.errstate(all='ignore'):
+            return np.where(den > 0, num / den, np.nan)
+
     for end in sorted(set(nbm) | set(gfs) | set(ecm)):
         if end <= nbm_c:
             continue
@@ -1026,6 +1102,11 @@ def main():
         sx = model_snow(ecm, end, escale, dT_ecm)            # ECMWF is the second model; GFS stands in if it is missing
         if sx is None:
             sx = model_snow(gfs, end, scale, dT_gfs)
+        if sn is not None and (end - nbm_c) <= timedelta(hours=NEAR_HOURS):
+            near = near_blend(end, sn)
+            if near is not None:
+                fblocks[end] = np.where(nbm_ok & ~np.isnan(sn), near, sx if sx is not None else np.nan)
+                continue
         long = (end - now).days >= 11
         have_n = sn is not None and nbm_ok
         if sn is not None and sx is not None:

@@ -6,7 +6,7 @@
 // Needs Playwright (npm i playwright; npx playwright install chromium).
 let chromium,launch={};
 try{({chromium}=require('playwright'))}catch(e){({chromium}=require('/opt/node-tools/node_modules/playwright'))}
-try{const sp=require('@sparticuz/chromium');launch=async()=>({executablePath:await sp.executablePath(),args:sp.args.filter(a=>!a.startsWith('--headless')&&a!=='--single-process'),headless:true})}catch(e){launch=async()=>({headless:true})}
+try{const m=require('@sparticuz/chromium'),sp=m.default||m;launch=async()=>({executablePath:await sp.executablePath(),args:sp.args.filter(a=>!a.startsWith('--headless')&&a!=='--single-process'),headless:true})}catch(e){launch=async()=>({headless:true})}
 const fs=require('fs');
 const [,,base,out,...only]=process.argv;
 const PAGES=only.length?only:['index.html','snow/alta-ut.html','snow/sundance-ut.html','state/ut.html','map.html','about.html','terms.html','privacy.html','index.html#board'];

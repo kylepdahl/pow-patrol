@@ -122,7 +122,6 @@ dialog.pk[open]{display:flex}dialog.pk::backdrop{background:#000a}
 .strip small{font-size:10px;margin-top:3px;white-space:nowrap;line-height:1.15;text-align:center}.strip small b{display:block;font-weight:600;color:var(--ink)}.strip .lo i,.strip .lo em{opacity:.5}.strip .ws{display:none}.strip .tdy b,.strip .tdy small{color:#1d4ed8}.strip .tdy .wl{font-size:9px}.strip em{font-size:11px}.skl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);border-top:1px solid var(--line);padding-top:3px;margin:2px 0 6px}.strip .tdy small{font-weight:700}@media(prefers-color-scheme:dark){.strip .tdy b,.strip .tdy small{color:#7aa7ff}}
 .q1{background:#2563eb!important}.q2{background:#8ab8f5!important}.q3{background:#8e8a80!important}.q0{background:repeating-linear-gradient(135deg,#c9ccd3 0 3px,#e2e4e8 3px 6px)!important}
 @media(prefers-color-scheme:dark){.q1{background:#4f86ff!important}.q2{background:#a9c7f5!important}.q3{background:#77716a!important}.q0{background:repeating-linear-gradient(135deg,#3a3a40 0 3px,#2a2a2e 3px 6px)!important}}
-.est{background-image:radial-gradient(rgba(255,255,255,.65) 1.1px,transparent 1.5px)!important;background-size:5px 5px!important}
 .tline{position:relative;height:62px;margin:4px 0 2px}.tline svg{position:absolute;left:0;right:0;top:13px;width:100%;height:36px;overflow:visible}
 .tline .hl,.tline .ll{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.tline .hl{stroke:#ea580c}.tline .ll{stroke:#0e7490}
 .tline .frz{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;opacity:.6}
@@ -236,7 +235,7 @@ ${groups(pastDays,past,['11–15 days ago','6–10 days ago','1–5 days ago'],t
 ${m?`<p><small>Model estimate for the same days</small></p>${groups(pastDays,modelPast,['11–15 days ago','6–10 days ago','1–5 days ago'],today)}`:''}</details></section>`};
 }
 // ---- snow quality (our snow-to-liquid ratio) and daily high/low, from wx15.json; display only ----
-const qual=(r,e)=>{const v=r??e;if(v==null)return['q0','no ratio'];const q=v>=15?['q1','light and dry']:v>=10?['q2','medium']:['q3','heavy and wet'];return r==null?[q[0]+' est',q[1]+' (our estimate from temperature)']:q};
+const qual=(r,e)=>{const v=r??e;if(v==null)return['q0','no ratio'];const q=v>=15?['q1','light and dry']:v>=10?['q2','medium']:['q3','heavy and wet'];return q};
 const wxAt=(id,d)=>{if(!X||!X.p[id])return null;const k=X.dates.indexOf(d);return k<0?null:X.p[id].map(c=>c[k])};
 function temps(id,days){
   const hl=days.map(d=>(wxAt(id,d)||[null,null]).slice(0,2)),vals=hl.flat().filter(x=>x!=null);if(vals.length<4)return '';
@@ -245,7 +244,7 @@ function temps(id,days){
   const frz=lo<32&&32<lo+span?`<line class="frz" x1="0" x2="150" y1="${y(32)}" y2="${y(32)}"/>`:'';
   return `<div class="tline" role="img" aria-label="Daily high and low temperature, °F"><svg viewBox="0 0 150 40" preserveAspectRatio="none" aria-hidden="true">${frz}${line(0,'hl')}${line(1,'ll')}</svg><div class="tg">${hl.map(([a,b],i)=>`<div title="${dayLabel(days[i])}: high ${a==null?'–':a+'°F'}, low ${b==null?'–':b+'°F'}"><span class="th">${a==null?'':a}</span><span class="tlo">${b==null?'':b}</span></div>`).join('')}</div></div>`;
 }
-const QKEY='<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i class="q2"></i>Medium</span><span><i class="q3"></i>Heavy, wet</span><span><i class="q2 est"></i>Dotted: our estimate</span><span><i class="q0"></i>No ratio</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>';
+const QKEY='<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i class="q2"></i>Medium</span><span><i class="q3"></i>Heavy, wet</span><span><i class="q0"></i>No ratio</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>';
 let xLoading=null;
 const loadX=()=>xLoading||(xLoading=fetch('wx15.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d){X=d;if(fav.length&&!$('pk').open)render()}}).catch(()=>{}));
 // ---- daily weather (weather.json), loaded only when someone opens "Daily weather" ----

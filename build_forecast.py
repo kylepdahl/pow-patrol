@@ -32,7 +32,8 @@ ANALYSIS_VERSION = 4   # v4: each cycle keeps snow and the water it stands for, 
 PAST_CORRECTION = os.environ.get('PAST_CORRECTION', '1') != '0'
 PC_RADIUS_KM, PC_MAX_DZ_M = 25.0, 800.0     # a place uses a SNOTEL station this close and this similar in height
 PC_MIN_MODEL_IN = 0.10                       # model water over the 3-day window needed before we trust a ratio
-PC_CLIP = (0.6, 2.5)                         # the most a past day can be scaled down or up
+PC_CLIP = (0.85, 2.5)                        # the most a past day can be scaled down or up
+PC_MISS = 0.6                                # a storm the station did not see at all can come down this far
 # NBM probabilistic ("qmd") files: precipitation percentiles over multi-day windows, 00z and 12z runs only.
 # Same NOAA National Blend of Models dataset as above (public domain, NOAA open data on AWS); used only for the
 # low/likely/high range, never for the daily snow amounts.
@@ -744,7 +745,10 @@ def measured_water_factors(places, pastw, local_date):
             win = [x for x in win if x in g and x in m]
             M, W = sum(g[x] for x in win), sum(m[x] for x in win)
             if W >= PC_MIN_MODEL_IN:
-                f[d] = min(PC_CLIP[1], max(PC_CLIP[0], M / W))
+                # gauges and pillows catch less than falls in wind, so a low reading only pulls a day down a little,
+                # unless the station saw almost nothing (a storm the model had that did not come)
+                lo = PC_MISS if M < 0.05 else PC_CLIP[0]
+                f[d] = min(PC_CLIP[1], max(lo, M / W))
         if f:
             fac[i] = f
     # each place takes the best nearby station that reported: distance plus 1 km per 100 m of height difference

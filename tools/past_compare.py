@@ -25,7 +25,7 @@ def tot(f, pid, idx):
 L = ['# Measured-water correction for past days', '',
      f"Builds compared: correction off vs on, NBM cycle {a['nbm_cycle']}, run {a['updated']}.", '',
      f"Past days scale the model's snow by measured SNOTEL water / model water at the nearest station "
-     f"(3-day window, clipped 0.6 to 2.5). Last 48 hours = {dates[last2[0]]} and {dates[last2[1]]}.", '',
+     f"(3-day window, at most 2.5 times up; down to 0.85, or 0.6 when the station measured almost nothing). Last 48 hours = {dates[last2[0]]} and {dates[last2[1]]}.", '',
      '## Utah ski areas', '', '| Area | 48 h before | 48 h after | 15 days before | 15 days after |', '|---|---|---|---|---|']
 ut = sorted((p for p in places.values() if p['k'] == 'r' and p.get('st') == 'UT'), key=lambda p: p['n'])
 for p in ut:

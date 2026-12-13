@@ -249,7 +249,7 @@ b.addEventListener('click',e=>{{e.preventDefault();f=f.includes(id)?f.filter(x=>
         urls.append(f'{SITE}/snow/{p["id"]}.html')
     for st, lst in by_state.items():
         name = NAMES.get(st, st)
-        lst.sort(key=lambda t: -sm(t[1][ti:ti + 5]))
+        lst.sort(key=lambda t: (-round(sm(t[1][ti:ti + 5])), -sm(t[1][ti:ti + 15])))  # ties on the shown 5-day total fall back to 15 days
         def spark(days):
             top = max([4.0] + [x or 0 for x in days])
             return ''.join(f'<i class="{"" if (x or 0) < 1 else "b1" if x < 4 else "b2" if x < 8 else "b3" if x < 12 else "b4" if x < 18 else "b5"}" style="height:{0 if x is None else max(2, round(26 * min(x, top) / top))}px"></i>' for x in days)

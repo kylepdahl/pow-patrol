@@ -152,6 +152,47 @@ def binrep(title, sel):
         out.append(f"| {lo_}-{hi_} ft | {len(xs)} | {O_:.0f} | {W_:.1f} | {D_:.0f} | {O_/W_:.1f} | {D_/W_:.1f} | {O_/D_ if D_ else 0:.2f} |")
     zs = [x for x in sel if x['w'] < 0.05 and x['p'] is not None and x['p'] < 0.05]
     out.append(f"Dry days (no water gained, gauge dry): {len(zs)} station-days, our snow on them {sum(x['o'] for x in zs):.0f} in total.")
+# timing: does our snow line up with the measured gains on the same day, or a day earlier or later?
+out.append(''); out.append('## Timing check')
+out.append('Measured gain on day d is value(d+1) - value(d), with NRCS daily values read as start-of-day. Lag +1 compares our day d with the gain on day d+1.')
+out.append('| Region | Lag (days) | Correlation ours vs SWE gain | Correlation ours vs depth gain |')
+out.append('|---|---|---|---|')
+def corr(a, b):
+    n = len(a)
+    if n < 10: return float('nan')
+    ma, mb = sum(a) / n, sum(b) / n
+    va = sum((x - ma) ** 2 for x in a); vb = sum((y - mb) ** 2 for y in b)
+    return sum((x - ma) * (y - mb) for x, y in zip(a, b)) / ((va * vb) ** .5) if va and vb else float('nan')
+for reg, sts in (('Utah', ('UT',)), ('Colorado', ('CO',)), ('Wyoming', ('WY',)), ('Idaho+Montana', ('ID', 'MT'))):
+    for lag in (-2, -1, 0, 1, 2):
+        A, B, A2, B2 = [], [], [], []
+        for p in st:
+            if p['st'] not in sts: continue
+            m = meas.get(p['id'])
+            if not m or 'WTEQ' not in m: continue
+            for d in days:
+                d2 = (date.fromisoformat(d) + timedelta(days=lag)).isoformat()
+                n2 = (date.fromisoformat(d2) + timedelta(days=1)).isoformat()
+                a, b = m['WTEQ'].get(d2), m['WTEQ'].get(n2)
+                if a is not None and b is not None:
+                    A.append(ours[p['id']][d]); B.append(max(0, b - a))
+                sa, sb = m.get('SNWD', {}).get(d2), m.get('SNWD', {}).get(n2)
+                if sa is not None and sb is not None:
+                    A2.append(ours[p['id']][d]); B2.append(max(0, sb - sa))
+        out.append(f'| {reg} | {lag:+d} | {corr(A, B):.2f} | {corr(A2, B2):.2f} |')
+out.append(''); out.append('## Utah by date (sum over Utah stations)')
+out.append('| Date | Ours (in) | SWE gain on that date (in) | Depth gain on that date (in) |'); out.append('|---|---|---|---|')
+for d in days:
+    O_ = W_ = D_ = 0.0
+    for p in st:
+        if p['st'] != 'UT': continue
+        m = meas.get(p['id'])
+        if not m or 'WTEQ' not in m: continue
+        g = gains(m['WTEQ'], [d])[d]; gd = gains(m.get('SNWD', {}), [d])[d]
+        if g is None: continue
+        O_ += ours[p['id']][d]; W_ += g; D_ += gd or 0
+    out.append(f'| {d} | {O_:.0f} | {W_:.1f} | {D_:.0f} |')
+
 binrep('Utah station-days', [x for x in sdays if x['st'] == 'UT'])
 binrep('Wasatch station-days', [x for x in sdays if x['st'] == 'UT' and 40.4 <= x['la'] <= 41.4 and -112 <= x['lo'] <= -111.4])
 binrep('Colorado station-days', [x for x in sdays if x['st'] == 'CO'])

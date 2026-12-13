@@ -8,7 +8,9 @@ Both come from NOAA's open data on AWS. Only the few GRIB fields we need are dow
 (byte ranges taken from each file's .idx), then read at the grid point nearest each location.
 
 Past days use the 0-6 h forecast window of earlier NBM runs (the model's own analysis of
-what just fell), kept in analysis.json so each run only fetches new cycles.
+what just fell), kept in analysis.json so each run only fetches new cycles. Each past day's snow is then
+scaled by how much water the nearest SNOTEL station actually measured against what the model had there
+(USDA NRCS SNOTEL, public domain), because the model's water can miss a storm by a lot.
 """
 import json, math, os, re, sys, time
 from concurrent.futures import ThreadPoolExecutor
@@ -25,7 +27,12 @@ GFS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{h:02d}/atmos/gfs.t{h:0
 NBM_MAX, GFS_MAX, ECM_MAX = 264, 384, 360
 ECM = 'https://data.ecmwf.int/forecasts/{d}/{h:02d}z/ifs/0p25/oper/{d}{h:02d}0000-{f}h-oper-fc.grib2'
 PAST_DAYS = 16
-ANALYSIS_VERSION = 2
+ANALYSIS_VERSION = 3   # v3: each cycle keeps snow and liquid water per place
+# Measured-water correction for past days (see measured_water_factors). PAST_CORRECTION=0 turns it off.
+PAST_CORRECTION = os.environ.get('PAST_CORRECTION', '1') != '0'
+PC_RADIUS_KM, PC_MAX_DZ_M = 25.0, 800.0     # a place uses a SNOTEL station this close and this similar in height
+PC_MIN_MODEL_IN = 0.10                       # model water over the 3-day window needed before we trust a ratio
+PC_CLIP = (0.6, 2.5)                         # the most a past day can be scaled down or up
 # NBM probabilistic ("qmd") files: precipitation percentiles over multi-day windows, 00z and 12z runs only.
 # Same NOAA National Blend of Models dataset as above (public domain, NOAA open data on AWS); used only for the
 # low/likely/high range, never for the daily snow amounts.
@@ -650,6 +657,110 @@ def snotel_measured(places, dates):
     return out
 
 
+def snotel_water(stations, d0, d1):
+    """Daily measured water gain per SNOTEL station (USDA NRCS AWDB, public domain).
+    -> {place_id: {date: inches}}. NRCS daily values are end-of-day readings, so day d's gain is v(d) - v(d-1).
+    The gauge (PREC) and the snow pillow (WTEQ) both measure water; gauges miss some snow in wind and pillows
+    lag, so a day counts the larger of the two."""
+    out, fails = {}, 0
+    for i in range(0, len(stations), 40):
+        chunk = stations[i:i + 40]
+        params = {'stationTriplets': ','.join(p['tri'] for p in chunk), 'elements': 'PREC,WTEQ', 'duration': 'DAILY',
+                  'beginDate': d0, 'endDate': d1}
+        data = None
+        for t in range(3):
+            try:
+                r = SESSION.get('https://wcc.sc.egov.usda.gov/awdbRestApi/services/v1/data', params=params, timeout=25)
+                if r.status_code == 200:
+                    data = r.json()
+                    break
+            except (requests.RequestException, ValueError):
+                pass
+            time.sleep(2 * (t + 1))
+        if not data:
+            fails += 1
+            print('  SNOTEL water batch failed', i, file=sys.stderr)
+            if fails >= 2 and not out:
+                break
+            continue
+        by = {p['tri']: p['id'] for p in chunk}
+        for rec in data:
+            pid = by.get(rec.get('stationTriplet'))
+            if pid is None:
+                continue
+            ser = {}
+            for blk in rec.get('data', []):
+                code = (blk.get('stationElement') or {}).get('elementCode')
+                ser[code] = {v['date'][:10]: v['value'] for v in blk.get('values', []) if v.get('value') is not None}
+            gains = {}
+            for d in sorted(set(ser.get('PREC', {})) | set(ser.get('WTEQ', {}))):
+                prev = (date.fromisoformat(d) - timedelta(days=1)).isoformat()
+                g = []
+                for code, top in (('PREC', 4.0), ('WTEQ', 4.0)):
+                    a, b = ser.get(code, {}).get(prev), ser.get(code, {}).get(d)
+                    if a is not None and b is not None and -0.3 <= b - a <= top:   # resets and bad readings drop out
+                        g.append(max(0.0, b - a))
+                if g:
+                    gains[d] = max(g)
+            if gains:
+                out[pid] = gains
+    print('SNOTEL water: stations with data', len(out), 'of', len(stations))
+    return out
+
+
+def measured_water_factors(places, pastw, local_date):
+    """-> {place index: {local date: factor}} scaling each past day's model snow by measured / model water at the
+    place's SNOTEL station over that day and its neighbours (a 3-day window, so a storm the model timed a few hours
+    off still lines up). Places with no station close enough, and days the station has not reported yet, keep 1."""
+    st = [i for i, p in enumerate(places) if p['k'] == 's' and p.get('tri')]
+    if not st or not pastw:
+        return {}
+    days = sorted({local_date(places[i]['tz'], e) for i in st for e in pastw})
+    d0 = (date.fromisoformat(days[0]) - timedelta(days=1)).isoformat()
+    meas = snotel_water([places[i] for i in st], d0, days[-1])
+    # model water per station and local day
+    model = {}
+    for i in st:
+        m = model.setdefault(i, {})
+        for e, arr in pastw.items():
+            v = arr[i]
+            if not np.isnan(v):
+                d = local_date(places[i]['tz'], e)
+                m[d] = m.get(d, 0.0) + float(v)
+    fac = {}
+    for i in st:
+        pid = places[i]['id']
+        if pid not in meas:
+            continue
+        g, m, f = meas[pid], model[i], {}
+        for d in days:
+            if d not in g or d not in m:
+                continue
+            win = [(date.fromisoformat(d) + timedelta(days=k)).isoformat() for k in (-1, 0, 1)]
+            win = [x for x in win if x in g and x in m]
+            M, W = sum(g[x] for x in win), sum(m[x] for x in win)
+            if W >= PC_MIN_MODEL_IN:
+                f[d] = min(PC_CLIP[1], max(PC_CLIP[0], M / W))
+        if f:
+            fac[i] = f
+    # each place takes the best nearby station that reported: distance plus 1 km per 100 m of height difference
+    sla = np.radians([places[i]['la'] for i in fac]); slo = np.radians([places[i]['lo'] for i in fac])
+    se = np.array([(places[i]['e'] or 0) / 3.28084 for i in fac]); sid = list(fac)
+    out = {}
+    for j, p in enumerate(places):
+        if not sid or p['e'] is None:
+            continue
+        la, lo = math.radians(p['la']), math.radians(p['lo'])
+        dist = 6371 * np.arccos(np.clip(np.sin(la) * np.sin(sla) + np.cos(la) * np.cos(sla) * np.cos(slo - lo), -1, 1))
+        dz = np.abs(se - p['e'] / 3.28084)
+        score = np.where((dist <= PC_RADIUS_KM) & (dz <= PC_MAX_DZ_M), dist + dz / 100, np.inf)
+        k = int(np.argmin(score))
+        if np.isfinite(score[k]):
+            out[j] = fac[sid[k]]
+    print('measured-water correction: places with a station', len(out), 'of', len(places))
+    return out
+
+
 def main():
     places = json.load(open(os.path.join(HERE, 'places.json')))['places']
     n = len(places)
@@ -725,7 +836,7 @@ def main():
     apath = os.path.join(HERE, 'analysis.json')
     analysis = json.load(open(apath)) if os.path.exists(apath) else {}
     # version 2: values read with NBM rows in the right order (Dec 2026 fix). Older caches are rebuilt.
-    if analysis.pop('_v', 1) != ANALYSIS_VERSION or (analysis and len(next(iter(analysis.values()))) != n):
+    if analysis.pop('_v', 1) != ANALYSIS_VERSION or (analysis and len(next(iter(analysis.values()))['s']) != n):
         analysis = {}                      # places or reading changed: rebuild the cache
     start = (now - timedelta(days=PAST_DAYS)).replace(hour=0, minute=0, second=0, microsecond=0)
     want, c = [], start
@@ -744,11 +855,18 @@ def main():
             if not bn and not bg:
                 print('  missing past cycle', c, file=sys.stderr)
                 continue
-            sn = nbm_snow(decode(nbm_grid, bn, 'nbm'), dT_nbm) if bn else np.full(n, np.nan)
+            vn = decode(nbm_grid, bn, 'nbm') if bn else None
+            sn = nbm_snow(vn, dT_nbm) if bn else np.full(n, np.nan)
             gm, gt, gw = decode(gfs_grid, bg, 'gfs') if bg else (None, None, None)
             sg = snow_arr(gm * scale, gt + dT_gfs, gw) if bg else np.full(n, np.nan)
-            use = np.where(nbm_ok & ~np.isnan(sn), sn, sg)
-            analysis[c.isoformat()] = [None if np.isnan(x) else int(round(x * 100)) for x in use]
+            pick = nbm_ok & ~np.isnan(sn)
+            use = np.where(pick, sn, sg)
+            # liquid water in inches, from the same model as the snow, for the measured-water correction
+            wn = vn[0] / 25.4 if bn else np.full(n, np.nan)
+            wg = gm * scale / 25.4 if bg else np.full(n, np.nan)
+            water = np.where(pick, wn, wg)
+            ints = lambda a, k: [None if np.isnan(x) else int(round(x * k)) for x in a]
+            analysis[c.isoformat()] = {'s': ints(use, 100), 'w': ints(water, 100)}
     cutoff = (now - timedelta(days=PAST_DAYS + 3)).isoformat()
     analysis = {k: v for k, v in analysis.items() if k >= cutoff}
     json.dump({'_v': ANALYSIS_VERSION, **analysis}, open(apath, 'w'), separators=(',', ':'))
@@ -790,16 +908,6 @@ def main():
             continue
         fblocks[end] = blend
 
-    # past 6-hour blocks from the analysis cache (kept raw on disk), then the big-day factor over past and future together
-    past = {}
-    for cs, vals in analysis.items():
-        end = datetime.fromisoformat(cs) + timedelta(hours=6)
-        if end <= nbm_c:
-            past[end] = np.array([np.nan if v is None else v / 100 for v in vals], float)
-    both = compact({**past, **fblocks})
-    past = {e: both[e] for e in past}
-    fblocks = {e: both[e] for e in fblocks}
-
     denver = ZoneInfo('America/Denver')
     today0 = now.astimezone(denver).date()
     dates = [(today0 + timedelta(days=k)).isoformat() for k in range(-15, 16)]
@@ -811,6 +919,33 @@ def main():
         if key not in zcache:
             zcache[key] = (end - timedelta(hours=3)).astimezone(ZoneInfo(tz)).date().isoformat()
         return zcache[key]
+
+    # past 6-hour blocks from the analysis cache (kept raw on disk), scaled by measured water where a SNOTEL
+    # station is close, then the big-day factor over past and future together
+    past, pastw = {}, {}
+    arr = lambda vals: np.array([np.nan if v is None else v / 100 for v in vals], float)
+    for cs, rec in analysis.items():
+        end = datetime.fromisoformat(cs) + timedelta(hours=6)
+        if end <= nbm_c:
+            past[end], pastw[end] = arr(rec['s']), arr(rec['w'])
+    pfac = {}
+    if PAST_CORRECTION:
+        try:
+            pfac = measured_water_factors(places, pastw, local_date)
+        except Exception as e:                      # never let the check break the forecast
+            print('measured-water correction skipped:', e, file=sys.stderr)
+        if os.environ.get('PAST_FACTORS_OUT'):
+            json.dump({places[j]['id']: {d: round(c, 2) for d, c in f.items()} for j, f in pfac.items()},
+                      open(os.environ['PAST_FACTORS_OUT'], 'w'), separators=(',', ':'))
+        for j, f in pfac.items():
+            tz = places[j]['tz']
+            for end, a in past.items():
+                c = f.get(local_date(tz, end))
+                if c is not None and not np.isnan(a[j]):
+                    a[j] *= c
+    both = compact({**past, **fblocks})
+    past = {e: both[e] for e in past}
+    fblocks = {e: both[e] for e in fblocks}
 
     out_places = {}
     for i, p in enumerate(places):

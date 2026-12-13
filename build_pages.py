@@ -252,7 +252,7 @@ def main():
         rc = rc.replace('<section class="card">', '<section class="card" id="range">', 1)
         sc = sc.replace('<section class="card">', '<section class="card" id="measured">', 1)
         lc = resort_card(links.get(p['id']), p)
-        tabs = [('days', '15 days'), ('hours', 'Hourly')] + ([('range', 'Storm range')] if rc else []) + ([('measured', 'Measured')] if sc else []) + ([('resort', 'Resort')] if lc else []) + [('avy', 'Avalanche')]
+        tabs = [('days', '15 days'), ('hours', 'Hourly')] + ([('measured', 'Measured')] if sc else []) + ([('range', 'Storm range')] if rc else []) + ([('resort', 'Resort')] if lc else []) + [('avy', 'Avalanche')]
         nav = '<nav class="sec" aria-label="On this page">' + ''.join(f'<a href="#{a}">{t}</a>' for a, t in tabs) + '</nav>'
         biggest = f'The biggest day is {wk(dates[ti + k])} at about {round(days[k] or 0)}".' if (days[k] or 0) >= 1 else 'No day in the next 15 looks snowy yet.'
         body = f'''{nav}
@@ -267,9 +267,9 @@ Temperatures are °F at the forecast point's elevation, from 6-hourly model valu
 Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.</p></details>
 <p class="mut">Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
 <section class="card" id="hours"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
+{sc}
 </div><aside class="cols" aria-label="More about {esc(p["n"])}">
 {rc}
-{sc}
 {lc}
 {avy_card(p).replace('<section class="card avy">', '<section class="card avy" id="avy">', 1)}
 <section class="card" id="near"><h2>Nearby in {esc(st)}</h2><div class="nl">{nl}</div>

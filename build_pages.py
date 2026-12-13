@@ -400,7 +400,7 @@ b.addEventListener('click',e=>{{e.preventDefault();f=f.includes(id)?f.filter(x=>
 HS_BOUNDS = [-129.375, 24.527, -61.875, 54.162]
 HS8_BOUNDS = [-125.156, 30.751, -102.656, 50.736]   # tiles/hs8: zoom 8 detail for the West (make_hillshade_tiles.py 8 -125 31 -103 50)
 REGIONS = [('West', 'WA OR CA NV ID MT WY UT CO AZ NM'), ('Utah', 'UT'), ('Colorado', 'CO'), ('Tahoe & Sierra', 'CA NV'),
-           ('Northwest', 'WA OR ID'), ('Northern Rockies', 'MT WY ID'), ('Northeast', 'ME NH VT NY MA CT PA'), ('All', '')]
+           ('Northwest', 'WA OR ID'), ('Northern Rockies', 'MT WY ID'), ('Alaska', 'AK'), ('Northeast', 'ME NH VT NY MA CT PA'), ('All', '')]
 
 
 def map_page(fc, places, resorts, sm, ti, upd, sn=None, stations=()):
@@ -439,6 +439,9 @@ def map_page(fc, places, resorts, sm, ti, upd, sn=None, stations=()):
     # sharp snowfall bands (vector), when every window has them
     if all(w.get('v') and os.path.exists(os.path.join(HERE, w['v'])) for w in m['win'].values()):
         cfg['vec'] = {k: f"{w['v']}?v={ver(w['v'])}" for k, w in m['win'].items()}
+        akw = (m.get('ak') or {}).get('win') or {}
+        if akw and all(os.path.exists(os.path.join(HERE, w['v'])) for w in akw.values()):   # Alaska: NOAA NBM's Alaska grid
+            cfg['vak'] = {k: f"{w['v']}?v={ver(w['v'])}" for k, w in akw.items()}
     if os.path.isdir(os.path.join(HERE, 'tiles', 'hs8')):
         cfg['hs8'] = HS8_BOUNDS
     # measured snow at SNOTEL stations (USDA NRCS, public domain), a layer the visitor can switch on; its own file so the

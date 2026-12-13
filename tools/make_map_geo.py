@@ -33,9 +33,11 @@ CITIES = [('Seattle', 47.61, -122.33, 1), ('Portland', 45.52, -122.68, 1), ('San
           ('Fort Collins', 40.59, -105.08, 2), ('Colorado Springs', 38.83, -104.82, 2), ('Grand Junction', 39.06, -108.55, 2),
           ('Casper', 42.85, -106.33, 2), ('Cody', 44.53, -109.06, 2), ('Rapid City', 44.08, -103.23, 2),
           ('Lake Placid', 44.28, -73.98, 2), ('Albany', 42.65, -73.76, 2), ('Concord', 43.21, -71.54, 2),
+          ('Anchorage', 61.22, -149.90, 1), ('Fairbanks', 64.84, -147.72, 1), ('Juneau', 58.30, -134.42, 1),
+          ('Girdwood', 60.94, -149.17, 2), ('Valdez', 61.13, -146.35, 2), ('Haines', 59.24, -135.44, 2), ('Whitehorse', 60.72, -135.06, 2),
           ('Portland ME', 43.66, -70.26, 2), ('Pittsburgh', 40.44, -79.99, 2), ('Marquette', 46.55, -87.40, 2)]
 
-BOX = (-140.0, 15.0, -50.0, 62.0)   # west, south, east, north: everything the map can show
+BOX = (-180.0, 15.0, -50.0, 72.0)   # west, south, east, north: everything the map can show, Alaska included
 TOL = 0.015                         # degrees; about 1.5 km, finer than the 1:50m source needs at our zooms
 
 

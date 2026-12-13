@@ -4,3 +4,4 @@ requests
 eccodes
 pillow
 matplotlib
+shapely

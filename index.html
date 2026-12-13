@@ -64,7 +64,40 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 .bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin:16px 0 10px}.bar h2{font-size:18px}
 .bar .r{display:flex;gap:8px;align-items:center}
 .x{border:0;background:none;color:var(--mute);font-size:22px;line-height:1;cursor:pointer;padding:2px 6px;border-radius:8px}.x:hover{background:var(--h0)}
-.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:18px;margin-bottom:14px}.empty h2{margin:0 0 6px}
+.start{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin:18px 0 16px;box-shadow:0 1px 2px #0000000d;display:grid;gap:0 28px;align-items:center}
+.start h2{font-size:22px;letter-spacing:-.3px;margin:0 0 6px}.start p{margin:0 0 16px;color:var(--mute)}
+.rgs{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:18px}.rgs span{font-size:13px;color:var(--mute);width:100%}
+.demo{display:none}
+.btn{font:600 15px system-ui;border:1px solid var(--brand);background:var(--brand);color:#fff;border-radius:12px;padding:10px 18px;cursor:pointer;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
+.btn.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}.btn:disabled{opacity:.45;cursor:default}.btn.sm{font-size:14px;padding:7px 14px;min-height:40px;border-radius:10px}
+.chip{font:600 13px system-ui;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:8px 14px;cursor:pointer;white-space:nowrap;min-height:40px;flex:none}
+.chip:hover{border-color:var(--ink)}.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tools{display:flex;align-items:center;gap:8px;margin:-2px 0 12px;font-size:13px;color:var(--mute)}.tools select{font-size:14px;padding:6px 10px}
+body.modal{overflow:hidden}
+dialog.pk{padding:0;border:0;background:var(--card);color:var(--ink);width:100%;max-width:100%;height:100%;max-height:none;margin:0;flex-direction:column;overflow:hidden}
+dialog.pk[open]{display:flex}dialog.pk::backdrop{background:#000a}
+.pkh{display:flex;align-items:center;gap:10px;padding:12px 10px 6px 18px}.pkh h2{flex:1;font-size:20px}.pkh .x{min-width:44px;min-height:44px}
+.pkt{padding:4px 18px 10px}.pkt .seg{display:flex;width:100%}.pkt .seg button{flex:1;min-height:40px}
+.pks{margin:0 18px 10px}.pks input{padding:11px 14px 11px 40px;font-size:16px}
+.pkr{display:flex;gap:8px;overflow-x:auto;padding:2px 18px 10px;scrollbar-width:none}.pkr::-webkit-scrollbar{display:none}
+.pkhint{margin:0;padding:6px 18px 8px;font-size:12px;color:var(--mute);border-bottom:1px solid var(--line)}
+.pkl{flex:1;overflow-y:auto;padding:0 8px;overscroll-behavior:contain}
+.pi{display:flex;width:100%;align-items:center;gap:12px;padding:9px 10px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;text-align:left;font:inherit;cursor:pointer;min-height:58px}
+.pi:hover{background:var(--h0)}.pi .t,.mi .t{flex:1;min-width:0}.pi b,.mi b{display:block;font-weight:600}.pi small,.mi small{display:block}
+.tk{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);flex:none;position:relative}
+.pi[aria-pressed=true] .tk{background:var(--brand);border-color:var(--brand)}
+.pi[aria-pressed=true] .tk:after{content:"";position:absolute;left:6px;top:2px;width:6px;height:11px;border:solid #fff;border-width:0 2.5px 2.5px 0;transform:rotate(45deg)}
+.pi .lv{font-size:15px;min-width:44px}
+.mi{display:flex;align-items:center;gap:6px;padding:8px 6px 8px 12px;border-bottom:1px solid var(--line)}
+.ib{width:44px;height:44px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;font:600 18px system-ui;cursor:pointer;flex:none;display:grid;place-items:center}.ib:disabled{opacity:.3;cursor:default}.ib.del{color:var(--mute);font-size:22px}
+.pkempty{padding:24px 12px;color:var(--mute);text-align:center}
+.pkf{display:flex;align-items:center;gap:10px;padding:12px 18px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--line);background:var(--card)}.pkf span{flex:1;font-size:14px;color:var(--mute);min-width:0}
+.pkh .x:focus:not(:focus-visible){outline:none}
+.pksh{display:block;margin:14px auto 18px;min-height:40px}
+@media(min-width:701px){dialog.pk{width:min(720px,94vw);height:min(780px,88vh);margin:auto;border-radius:20px;box-shadow:0 24px 70px #00000059}.start{padding:26px 28px}}
+@media(min-width:701px){.pkr{flex-wrap:wrap;overflow:visible;padding-bottom:12px}.pkr .chip{min-height:34px;padding:6px 12px}}
+@media(min-width:1024px){.start{grid-template-columns:minmax(0,1fr) 300px;grid-template-areas:"i d" "r r"}.start .intro{grid-area:i}.start .rgs{grid-area:r}.demo{display:block;grid-area:d}}
+.demo .strip{min-height:96px;margin:0}.demo small.cap{display:block;font-size:12px;margin-top:6px;text-align:center}
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
 .sec{margin:22px 0 8px;font-size:16px}
 .snb{background:#5b8def}
@@ -114,6 +147,15 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 <span id="upd"></span> Snowfall forecasts are automated estimates for general interest only, not for avalanche, travel or safety decisions. Ski area and place names only identify locations and belong to their owners; this site is not affiliated with any of them.<br>
 Forecast data: NOAA National Blend of Models and Global Forecast System (public domain); ECMWF IFS open data (<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>, © European Centre for Medium-Range Weather Forecasts). Snow stations: USDA NRCS SNOTEL. Ski area locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Mountain terrain is smoothed in the models, so point values are approximate.</footer>
 <!--TABBAR-->
+<dialog class="pk" id="pk" aria-labelledby="pkt0">
+ <div class="pkh"><h2 id="pkt0">Your places</h2><button class="x" id="pkx" aria-label="Close">×</button></div>
+ <div class="pkt"><div class="seg" role="tablist" aria-label="Places"><button role="tab" data-pt="find">Find places</button><button role="tab" data-pt="list">My list <span id="pkn"></span></button></div></div>
+ <div id="pkfind"><div class="search pks"><input id="pkq" type="search" placeholder="Search by name or state" autocomplete="off" aria-label="Search ski areas and snow stations"></div>
+ <div class="pkr" id="pkr" aria-label="Regions"></div></div>
+ <p class="pkhint" id="pkhint"></p>
+ <div class="pkl" id="pkl"></div>
+ <div class="pkf"><span id="pksum" aria-live="polite"></span><button class="btn ghost" id="pkc">Cancel</button><button class="btn" id="pkok">Save</button></div>
+</dialog>
 <div class="cookie" id="cookie" hidden><span>We use cookies for ads and to measure traffic. <a href="privacy.html">Details</a></span><button id="no">Decline</button><button class="yes" id="ok">Accept</button></div>
 <script src="chart.js"></script>
 <script>
@@ -219,9 +261,73 @@ $('q').addEventListener('input',()=>{const r=search($('q').value);$('res').inner
 $('q').addEventListener('keydown',e=>{if(e.key==='Escape')hideRes();if(e.key==='Enter'){const f=$('res').querySelector('[data-add]');if(f){add(f.dataset.add);hideRes();$('q').value=''}}});
 document.addEventListener('click',e=>{if(!e.target.closest('.search'))hideRes()});
 
+// ---- place picker: tick several places, reorder or remove them, then save in one go ----
+const START_REGIONS=['ut','co','sierra','nw','nr','wc','ne'];
+const SHORT={sierra:'California',nw:'Pacific NW',nr:'Northern Rockies',sw:'Southwest',wc:'Western Canada',se:'Mid-Atlantic & South',ec:'Eastern Canada'};
+const regionFull=r=>(REGIONS.find(x=>x[0]===r)||[,r])[1],regionName=r=>SHORT[r]||regionFull(r);
+let sel=[],pkTab='find',pkReg='pop';
+const n5=id=>{const a=series(id);return a?sum(win(a,tIdx,5)):null};
+const snowB=v=>v==null?'<b class="lv">–</b>':`<b class="lv${heat(v/2)}">${v<1&&v>0?'<1':Math.round(v)}"</b>`;
+function demo(){const p=P.find(x=>x.n==='Alta'&&x.k==='r')||P.find(x=>x.k==='r');const c=p&&cur(p);if(!c)return '';
+  const top=Math.max(6,...c.fc.map(x=>x||0));
+  return `<div class="demo" aria-hidden="true"><div class="strip">${c.fc.map((v,i)=>{const h=v==null?0:Math.max(3,Math.round(80*Math.min(v,top)/top)),bc=v==null||v<1?'':v<4?'b1':v<8?'b2':v<12?'b3':v<18?'b4':'b5';return `<div class="${i>=7?'lo':''}"><i class="${bc}" style="height:${h}px"></i></div>`}).join('')}</div><small class="cap">${esc(p.n)}, next 15 days</small></div>`}
+function openPicker(tab,reg){sel=[...fav];pkTab=tab||'find';if(reg)pkReg=reg;$('pkq').value='';drawPicker();
+  const d=$('pk');if(!d.open){d.showModal();document.body.classList.add('modal')}$('pkl').scrollTop=0;
+  if(pkTab==='find'&&matchMedia('(min-width:701px)').matches)$('pkq').focus()}
+function pkRows(){
+  const q=$('pkq').value.trim();
+  if(q){const r=search(q).slice(0,30);$('pkhint').textContent=r.length?'Tap to tick, then save':'No matches. Try part of a name, or a state like “UT”.';return r}
+  if(pkReg==='pop'){$('pkhint').textContent='Popular ski areas · snow in the next 5 days';return POPULAR.map(n=>P.find(p=>p.n===n&&p.k==='r')).filter(Boolean)}
+  const st=(REGIONS.find(x=>x[0]===pkReg)||[])[2],sts=st?st.split(' '):[];
+  $('pkhint').textContent=`${regionFull(pkReg)} ski areas · most snow in the next 5 days first`;
+  return P.filter(p=>p.k==='r'&&sts.includes(p.st)).map(p=>({p,v:n5(p.id)??-1})).sort((a,b)=>b.v-a.v||a.p.n.localeCompare(b.p.n)).map(x=>x.p);
+}
+const kindTag=p=>p.k==='s'?'<span class="kind">SNOTEL</span>':p.k==='z'?'<span class="kind">Backcountry</span>':'';
+function drawPicker(){
+  document.querySelectorAll('[data-pt]').forEach(b=>{const on=b.dataset.pt===pkTab;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  $('pkn').textContent=sel.length?`(${sel.length})`:'';
+  $('pkfind').hidden=pkTab!=='find';
+  if(pkTab==='find'){
+    const q=$('pkq').value.trim();
+    $('pkr').innerHTML=[['pop','Popular'],...REGIONS.filter(x=>x[2]).map(x=>[x[0],regionName(x[0])])].map(([k,n])=>`<button class="chip${!q&&k===pkReg?' on':''}" title="${k==='pop'?'Popular':regionFull(k)}" data-reg="${k}" aria-pressed="${!q&&k===pkReg}">${n}</button>`).join('');
+    $('pkl').innerHTML=pkRows().map(p=>`<button class="pi" data-t="${p.id}" aria-pressed="${sel.includes(p.id)}"><span class="tk"></span><span class="t"><b>${esc(p.n)}${kindTag(p)}</b><small>${sub(p)}</small></span>${snowB(n5(p.id))}</button>`).join('');
+    const on=$('pkr').querySelector('.on');if(on&&on.scrollIntoView)on.scrollIntoView({block:'nearest',inline:'nearest'});
+  }else{
+    $('pkhint').textContent=sel.length?'Your order shows when you sort by “Your order”':'';
+    $('pkl').innerHTML=sel.length?sel.map((id,i)=>{const p=byId[id];return `<div class="mi"><span class="t"><b>${esc(p.n)}${kindTag(p)}</b><small>${sub(p)}</small></span><button class="ib" data-up="${i}" aria-label="Move ${esc(p.n)} up"${i?'':' disabled'}>↑</button><button class="ib" data-dn="${i}" aria-label="Move ${esc(p.n)} down"${i<sel.length-1?'':' disabled'}>↓</button><button class="ib del" data-del="${id}" aria-label="Remove ${esc(p.n)}">×</button></div>`}).join('')+'<button class="btn ghost sm pksh" id="pksh">Share this list</button>'
+      :'<p class="pkempty">No places yet. Tick some under Find places.</p>';
+    const sh=$('pksh');if(sh)sh.onclick=()=>share(sh,sel);
+  }
+  pkFoot();
+}
+function pkFoot(){
+  const add=sel.filter(x=>!fav.includes(x)).length,rm=fav.filter(x=>!sel.includes(x)).length,moved=!add&&!rm&&sel.join()!==fav.join();
+  const parts=[add&&`${add} to add`,rm&&`${rm} to remove`,moved&&'New order'].filter(Boolean);
+  $('pksum').textContent=parts.length?parts.join(' · '):`${sel.length} ${sel.length===1?'place':'places'} in your list`;
+  $('pkok').disabled=!parts.length;$('pkok').textContent=add&&!rm&&!moved?`Add ${add}`:'Save';
+  $('pkn').textContent=sel.length?`(${sel.length})`:'';
+}
+$('pkl').addEventListener('click',e=>{
+  const t=e.target.closest('[data-t]');if(t){const id=t.dataset.t;sel=sel.includes(id)?sel.filter(x=>x!==id):[...sel,id];t.setAttribute('aria-pressed',sel.includes(id));pkFoot();return}
+  const u=e.target.closest('[data-up]'),d=e.target.closest('[data-dn]'),x=e.target.closest('[data-del]');
+  if(u||d){const i=+(u||d).dataset[u?'up':'dn'],j=u?i-1:i+1;[sel[i],sel[j]]=[sel[j],sel[i]];drawPicker();const b=$('pkl').querySelectorAll(u?'[data-up]':'[data-dn]')[j];if(b&&!b.disabled)b.focus()}
+  if(x){sel=sel.filter(y=>y!==x.dataset.del);drawPicker()}
+});
+$('pkr').addEventListener('click',e=>{const c=e.target.closest('[data-reg]');if(!c)return;pkReg=c.dataset.reg;$('pkq').value='';drawPicker();$('pkl').scrollTop=0});
+$('pkq').addEventListener('input',()=>{drawPicker();$('pkl').scrollTop=0});
+document.querySelectorAll('[data-pt]').forEach(b=>b.onclick=()=>{pkTab=b.dataset.pt;drawPicker();$('pkl').scrollTop=0});
+const closePicker=()=>$('pk').close();
+$('pkx').onclick=closePicker;$('pkc').onclick=closePicker;
+$('pk').addEventListener('click',e=>{if(e.target===$('pk'))closePicker()});
+$('pk').addEventListener('close',()=>{document.body.classList.remove('modal');if(location.hash==='#pick')history.replaceState(null,'',location.pathname+location.search)});
+$('pkok').onclick=()=>{const moved=sel.filter(x=>fav.includes(x)).join()!==fav.filter(x=>sel.includes(x)).join();
+  fav=[...sel];saveFav();if(moved)store.set('sort','added');closePicker();render()};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-pick]'),b=e.target.closest('[data-edit]');
+  if(a)openPicker('find',a.dataset.pick||'pop');if(b)openPicker('list')});
+
 // ---- views ----
-function share(){const u=location.origin+location.pathname+'?p='+fav.join(',');
-  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$('sh').textContent='Link copied'},()=>{prompt('Copy this link',u)})}
+function share(btn,list){const u=location.origin+location.pathname+'?p='+list.join(',');
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{btn.textContent='Link copied'},()=>{prompt('Copy this link',u)})}
 function render(){
   const sort=store.get('sort')||'snow';
   let cards=fav.map(id=>byId[id]&&card(byId[id])).filter(Boolean);
@@ -229,15 +335,16 @@ function render(){
   cards.sort(order);
   $('warn').hidden=!fav.some(id=>byId[id]&&byId[id].k==='z');
   if(cards.length){
-    $('mine').innerHTML=`<div class="bar"><h2>My places</h2><div class="r"><button class="link" id="sh">Share list</button><select id="sort" aria-label="Sort"><option value="snow">Most snow, next 5 days</option><option value="name">Name</option><option value="added">Order added</option></select></div></div>
-`
+    $('mine').innerHTML=`<div class="bar"><h2>My places</h2><div class="r"><button class="btn ghost sm" data-edit>Edit list</button><button class="btn sm" data-pick>+ Add places</button></div></div>
+<div class="tools"><label for="sort">Sort by</label><select id="sort"><option value="snow">Most snow, next 5 days</option><option value="name">Name</option><option value="added">Your order</option></select></div>`
       +'<div class="pcs">'+cards.map((x,i)=>x.html+((i+1)%4===0?adSlot():'')).join('')+'</div>';
-    $('sort').value=sort;$('sort').onchange=()=>{store.set('sort',$('sort').value);render()};$('sh').onclick=share;
+    $('sort').value=sort;$('sort').onchange=()=>{store.set('sort',$('sort').value);render()};
     const top=[...cards].sort((a,b)=>b.next5-a.next5).filter(x=>x.next5>=1).slice(0,3);
     $('picks').innerHTML=top.length?'<span class="lead">Your most snow, next 5 days:</span>'+top.map(x=>`<span>${esc(x.name)} <b>${Math.round(x.next5)}"</b></span>`).join(''):'';
   }else{
-    $('mine').innerHTML=`<div class="empty"><h2>Pick your places</h2><p>Search for any US or Canada ski area or SNOTEL snow station, add it, and it stays on this device. Or start with a few:</p>
-<div class="chips">${POPULAR.map(n=>P.find(p=>p.n===n&&p.k==='r')).filter(Boolean).map(p=>`<button class="pill" data-add="${p.id}">+ ${esc(p.n)}</button>`).join('')}</div></div>`;
+    $('mine').innerHTML=`<section class="start"><div class="intro"><h2>Build your snow list</h2><p>Choose the ski areas you ride and see their next 15 days of snow side by side. Your list stays on this device.</p>
+<button class="btn" data-pick>Choose ski areas</button></div>
+<div class="rgs"><span>Or start with a region</span>${START_REGIONS.map(r=>`<button class="chip" data-pick="${r}" title="${regionFull(r)}">${regionName(r)}</button>`).join('')}</div>${demo()}</section>`;
     $('picks').innerHTML='';
   }
   board();
@@ -272,7 +379,7 @@ ${st.w==='we'&&W.we.sub?`<small class="lbsub">${W.we.sub}</small>`:''}
 }
 
 // ---- tab bar targets: #q focuses search, #board scrolls to the snow board ----
-function go(){const h=location.hash;if(h==='#q'){scrollTo(0,0);$('q').focus()}else if(h==='#board'){const b=$('board');if(b)b.scrollIntoView()}}
+function go(){const h=location.hash;if(h==='#pick'){if(!$('pk').open)openPicker('find')}else if(h==='#q'){scrollTo(0,0);$('q').focus()}else if(h==='#board'){const b=$('board');if(b)b.scrollIntoView()}}
 addEventListener('hashchange',go);
 document.addEventListener('click',e=>{const a=e.target.closest('a[href$="#q"],a[href$="#board"]');if(a&&a.hash===location.hash&&a.pathname===location.pathname){e.preventDefault();go()}});
 

@@ -21,7 +21,11 @@ const CHECK=()=>{
   const all=[...document.body.querySelectorAll('*')].filter(e=>!e.closest('svg')||e.tagName==='svg');
   const leaves=all.filter(e=>{if(!vis(e))return false;if(e.closest('[aria-hidden="true"]')&&e.tagName!=='svg')return false;{const d=e.closest('details:not([open])');if(d&&!e.closest('summary'))return false}if(e.closest('#mapw,.mapw,.leaflet-container,.maplibregl-map,#map'))return false;
     const own=[...e.childNodes].some(n=>n.nodeType===3&&n.textContent.trim());return own||/^(IMG|svg|BUTTON|INPUT|SELECT|TEXTAREA|CANVAS)$/.test(e.tagName)});
-  const boxes=leaves.map(e=>({e,r:e.getBoundingClientRect(),f:fixedAnc(e)}));
+  // clip each box to its scrolling ancestors: rows scrolled out of a list's view are hidden, not overlapping
+  const clip=e=>{let r=e.getBoundingClientRect(),L=r.left,T=r.top,R=r.right,B=r.bottom;for(let x=e.parentElement;x&&x!==document.body;x=x.parentElement){const s=getComputedStyle(x);
+    if(/(auto|scroll|hidden)/.test(s.overflowY)&&/(auto|scroll|hidden)/.test(s.overflowX)){const q=x.getBoundingClientRect();L=Math.max(L,q.left);T=Math.max(T,q.top);R=Math.min(R,q.right);B=Math.min(B,q.bottom)}}
+    return {left:L,top:T,right:R,bottom:B}};
+  const boxes=leaves.map(e=>({e,r:clip(e),f:fixedAnc(e)})).filter(b=>b.r.right-b.r.left>1&&b.r.bottom-b.r.top>1);
   for(const b of boxes){ // off the right edge
     if(b.r.right>vw+1&&!b.e.closest('.sec,.scrollx,[data-scrollx]')){let sc=false;for(let x=b.e.parentElement;x;x=x.parentElement){const o=getComputedStyle(x).overflowX;if(o==='auto'||o==='scroll'){sc=true;break}}if(!sc)issues.push({k:'offscreen',d:name(b.e)+` right edge ${Math.round(b.r.right)} > ${vw}`})}
     const s=getComputedStyle(b.e); // clipped text

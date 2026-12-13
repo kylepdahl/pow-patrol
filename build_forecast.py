@@ -27,7 +27,7 @@ GFS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{h:02d}/atmos/gfs.t{h:0
 NBM_MAX, GFS_MAX, ECM_MAX = 264, 384, 360
 ECM = 'https://data.ecmwf.int/forecasts/{d}/{h:02d}z/ifs/0p25/oper/{d}{h:02d}0000-{f}h-oper-fc.grib2'
 PAST_DAYS = 16
-ANALYSIS_VERSION = 3   # v3: each cycle keeps snow and liquid water per place
+ANALYSIS_VERSION = 4   # v4: each cycle keeps snow and the water it stands for, per place
 # Measured-water correction for past days (see measured_water_factors). PAST_CORRECTION=0 turns it off.
 PAST_CORRECTION = os.environ.get('PAST_CORRECTION', '1') != '0'
 PC_RADIUS_KM, PC_MAX_DZ_M = 25.0, 800.0     # a place uses a SNOTEL station this close and this similar in height
@@ -865,8 +865,14 @@ def main():
             sg = snow_arr(gm * scale, gt + dT_gfs, gw) if bg else np.full(n, np.nan)
             pick = nbm_ok & ~np.isnan(sn)
             use = np.where(pick, sn, sg)
-            # liquid water in inches, from the same model as the snow, for the measured-water correction
-            wn = vn[0] / 25.4 if bn else np.full(n, np.nan)
+            # the water this snow stands for at our own fresh-snow ratio, for the measured-water correction. NBM's
+            # snowfall (ASNOW) and its liquid total (APCP) come from different blends and often disagree, so the
+            # water is worked back from the snow we actually show; where it is too warm for snow, the model's liquid.
+            if bn:
+                rn = snow_arr(np.full(n, 25.4), vn[1] + dT_nbm, vn[2])
+                wn = np.where(rn > 0.5, sn / np.maximum(rn, 0.5), vn[0] / 25.4)
+            else:
+                wn = np.full(n, np.nan)
             wg = gm * scale / 25.4 if bg else np.full(n, np.nan)
             water = np.where(pick, wn, wg)
             ints = lambda a, k: [None if np.isnan(x) else int(round(x * k)) for x in a]

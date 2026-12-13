@@ -167,4 +167,76 @@ Stations with data: 867; with at least 1" of SWE gain: 555
 | Long Valley Jct | 7460 | 4.7 | 0.4 | 0.9 | 3.0 | 11.8 |
 | Little Grassy | 6070 | 0.4 | 0.0 | 1.7 | 1.0 |  |
 
+## Utah station-days
+Snow-only days: station gained water and the gauge agrees (PREC within 30% of SWE), so rain is unlikely.
+| Measured SWE that day | Station-days | Sum ours | Sum SWE | Sum depth gain | Ours/SWE | Depth/SWE | Ours/Depth |
+|---|---|---|---|---|---|---|---|
+| 0.1-0.3 in | 167 | 268 | 29.3 | 225 | 9.2 | 7.7 | 1.19 |
+| 0.3-0.6 in | 87 | 230 | 37.1 | 342 | 6.2 | 9.2 | 0.67 |
+| 0.6-1.0 in | 51 | 58 | 37.9 | 338 | 1.5 | 8.9 | 0.17 |
+| 1.0-9 in | 50 | 25 | 66.3 | 518 | 0.4 | 7.8 | 0.05 |
+| By elevation (all sizes) | | | | | | | |
+| 0-7000 ft | 15 | 26 | 9.9 | 79 | 2.7 | 8.0 | 0.33 |
+| 7000-8500 ft | 112 | 139 | 55.9 | 466 | 2.5 | 8.3 | 0.30 |
+| 8500-9500 ft | 137 | 221 | 63.4 | 536 | 3.5 | 8.5 | 0.41 |
+| 9500-20000 ft | 91 | 195 | 41.4 | 342 | 4.7 | 8.3 | 0.57 |
+Dry days (no water gained, gauge dry): 1154 station-days, our snow on them 894 in total.
+
+## Wasatch station-days
+Snow-only days: station gained water and the gauge agrees (PREC within 30% of SWE), so rain is unlikely.
+| Measured SWE that day | Station-days | Sum ours | Sum SWE | Sum depth gain | Ours/SWE | Depth/SWE | Ours/Depth |
+|---|---|---|---|---|---|---|---|
+| 0.1-0.3 in | 19 | 26 | 3.4 | 41 | 7.7 | 12.1 | 0.64 |
+| 0.3-0.6 in | 12 | 37 | 5.6 | 64 | 6.6 | 11.4 | 0.58 |
+| 0.6-1.0 in | 10 | 11 | 7.7 | 72 | 1.4 | 9.4 | 0.15 |
+| 1.0-9 in | 10 | 10 | 12.0 | 93 | 0.8 | 7.8 | 0.11 |
+| By elevation (all sizes) | | | | | | | |
+| 0-7000 ft | 9 | 20 | 5.0 | 42 | 4.1 | 8.4 | 0.49 |
+| 7000-8500 ft | 26 | 21 | 15.9 | 142 | 1.3 | 8.9 | 0.15 |
+| 8500-9500 ft | 16 | 42 | 7.8 | 86 | 5.4 | 11.0 | 0.49 |
+Dry days (no water gained, gauge dry): 145 station-days, our snow on them 134 in total.
+
+## Colorado station-days
+Snow-only days: station gained water and the gauge agrees (PREC within 30% of SWE), so rain is unlikely.
+| Measured SWE that day | Station-days | Sum ours | Sum SWE | Sum depth gain | Ours/SWE | Depth/SWE | Ours/Depth |
+|---|---|---|---|---|---|---|---|
+| 0.1-0.3 in | 225 | 216 | 41.5 | 320 | 5.2 | 7.7 | 0.67 |
+| 0.3-0.6 in | 86 | 30 | 34.4 | 299 | 0.9 | 8.7 | 0.10 |
+| 0.6-1.0 in | 33 | 2 | 24.0 | 203 | 0.1 | 8.5 | 0.01 |
+| 1.0-9 in | 5 | 0 | 5.3 | 38 | 0.0 | 7.2 | 0.00 |
+| By elevation (all sizes) | | | | | | | |
+| 7000-8500 ft | 4 | 1 | 0.9 | 9 | 1.0 | 10.0 | 0.10 |
+| 8500-9500 ft | 80 | 69 | 21.6 | 177 | 3.2 | 8.2 | 0.39 |
+| 9500-20000 ft | 265 | 178 | 82.7 | 674 | 2.2 | 8.1 | 0.26 |
+Dry days (no water gained, gauge dry): 687 station-days, our snow on them 825 in total.
+
+## Wyoming station-days
+Snow-only days: station gained water and the gauge agrees (PREC within 30% of SWE), so rain is unlikely.
+| Measured SWE that day | Station-days | Sum ours | Sum SWE | Sum depth gain | Ours/SWE | Depth/SWE | Ours/Depth |
+|---|---|---|---|---|---|---|---|
+| 0.1-0.3 in | 205 | 333 | 34.3 | 184 | 9.7 | 5.4 | 1.81 |
+| 0.3-0.6 in | 63 | 52 | 25.9 | 209 | 2.0 | 8.1 | 0.25 |
+| 0.6-1.0 in | 15 | 21 | 10.6 | 106 | 2.0 | 10.0 | 0.20 |
+| By elevation (all sizes) | | | | | | | |
+| 0-7000 ft | 13 | 14 | 2.9 | 20 | 4.7 | 6.9 | 0.68 |
+| 7000-8500 ft | 111 | 129 | 25.2 | 168 | 5.1 | 6.7 | 0.77 |
+| 8500-9500 ft | 98 | 199 | 26.3 | 181 | 7.6 | 6.9 | 1.10 |
+| 9500-20000 ft | 61 | 64 | 16.4 | 130 | 3.9 | 7.9 | 0.50 |
+Dry days (no water gained, gauge dry): 529 station-days, our snow on them 527 in total.
+
+## Idaho and Montana station-days
+Snow-only days: station gained water and the gauge agrees (PREC within 30% of SWE), so rain is unlikely.
+| Measured SWE that day | Station-days | Sum ours | Sum SWE | Sum depth gain | Ours/SWE | Depth/SWE | Ours/Depth |
+|---|---|---|---|---|---|---|---|
+| 0.1-0.3 in | 374 | 323 | 63.7 | 351 | 5.1 | 5.5 | 0.92 |
+| 0.3-0.6 in | 128 | 102 | 53.8 | 356 | 1.9 | 6.6 | 0.29 |
+| 0.6-1.0 in | 56 | 46 | 41.7 | 271 | 1.1 | 6.5 | 0.17 |
+| 1.0-9 in | 20 | 16 | 24.2 | 156 | 0.7 | 6.4 | 0.10 |
+| By elevation (all sizes) | | | | | | | |
+| 0-7000 ft | 321 | 269 | 119.5 | 707 | 2.2 | 5.9 | 0.38 |
+| 7000-8500 ft | 178 | 144 | 46.1 | 316 | 3.1 | 6.9 | 0.46 |
+| 8500-9500 ft | 77 | 74 | 16.6 | 102 | 4.5 | 6.1 | 0.73 |
+| 9500-20000 ft | 2 | 1 | 1.2 | 9 | 1.1 | 7.5 | 0.15 |
+Dry days (no water gained, gauge dry): 1090 station-days, our snow on them 603 in total.
+
 ## Forecasts from the log (made at the start of the day) vs measured SWE

@@ -80,6 +80,7 @@ CSS = (':root{--bg:#f6f6f7;--card:#fff;--ink:#0a0a0a;--mute:#5b5b66;--line:#e4e4
        '.top li:before{content:counter(t);width:18px;color:var(--mute);font-size:13px;text-align:right}.top a{flex:1;text-decoration:none;font-weight:600}.top small{display:block;font-weight:400}'
        '.avy{border-left:4px solid #e0a400}.avy p{margin-bottom:0}.mut{color:var(--mute);font-size:13px}.near a{display:inline-block;margin:0 12px 6px 0}footer{color:var(--mute);font-size:13px;padding:6px 0 30px}'
 '.kick{margin:0 0 4px;font-size:13px;opacity:.8;text-transform:uppercase;letter-spacing:.6px;font-weight:700}h1 .h1s{font-weight:600;opacity:.7;font-size:.6em;letter-spacing:0;margin-left:6px}'
+       '.agree{display:flex;align-items:center;gap:8px;margin:12px 0 0;font-size:14px;color:#fff;text-decoration:none;opacity:.92}.agree b{font-weight:700}.agree i{width:10px;height:10px;border-radius:50%;flex:none;background:#22c55e}.agree.a2 i{background:#eab308}.agree.a3 i{background:#f97316}.agree:hover span{text-decoration:underline}'
        '.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 0}.stats4 div{background:#ffffff17;border-radius:14px;padding:9px 12px}.stats4 .main{background:#2563eb}'
        '.stats4 span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;opacity:.85;font-weight:700}.stats4 b{font-size:30px;line-height:1.1;font-weight:800}'
        '.save{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff55;background:#ffffff14;color:#fff!important;border-radius:999px;padding:8px 16px;text-decoration:none;font:700 15px system-ui,sans-serif;margin-top:14px;cursor:pointer}.save[aria-pressed=true]{background:#fff;color:#0a0a0a!important}'
@@ -219,7 +220,7 @@ def main():
 <h1>{esc(p["n"])}<span class="h1s">snow forecast</span></h1>
 <p class="sub">Updated {upd}</p>
 <div class="stats4"><div><span>Yesterday</span><b>{"–" if y1 is None else f"{round(y1)}"}{"" if y1 is None else '"'}</b></div><div class="main"><span><s>Next </s>5 days</span><b>{n5}"</b></div><div><span><s>Next </s>10 days</span><b>{n10}"</b></div><div><span><s>Next </s>15 days</span><b>{n15}"</b></div></div>
-<a class="save" href="../?add={p["id"]}" data-id="{p["id"]}" aria-pressed="false">☆ Save to My places</a>'''
+{agree_line(rg, p)}<a class="save" href="../?add={p["id"]}" data-id="{p["id"]}" aria-pressed="false">☆ Save to My places</a>'''
         rc, sc = range_card(rg, p), snow_card(sn, stations, p)
         rc = rc.replace('<section class="card">', '<section class="card" id="range">', 1)
         sc = sc.replace('<section class="card">', '<section class="card" id="measured">', 1)
@@ -381,6 +382,27 @@ def clock(t):
     return 'midnight' if t.hour == 0 and not t.minute else 'noon' if t.hour == 12 and not t.minute else f"{h} {'AM' if t.hour < 12 else 'PM'}"
 
 
+def agree_line(rg, p):
+    """One line under the big totals saying how much the models agree on the next 3 days, from the width of
+    NOAA's NBM 10-90% range around our forecast (ranges.json). '' when there is no range or no real snow in it."""
+    rows = (rg or {}).get('p', {}).get(p['id'])
+    v = rows[0] if rows else None
+    if not v:
+        return ''
+    lo, md, hi = (x / 10 for x in v)
+    if hi < 2:
+        return ''
+    spread = (hi - lo) / max(md, 2.0)
+    if spread < 1.2:
+        cls, word = 'a1', 'Models agree'
+    elif spread < 2.5:
+        cls, word = 'a2', 'Models differ'
+    else:
+        cls, word = 'a3', 'Models disagree'
+    return (f'<a class="agree {cls}" href="#range"><i aria-hidden="true"></i><span>Next 3 days: <b>{word}</b> · '
+            f'{inch(lo)}–{inch(hi)}" range</span></a>')
+
+
 def range_card(rg, p):
     """'How much could fall' card: low / likely / high for the 72-hour windows in ranges.json, or ''."""
     rows = (rg or {}).get('p', {}).get(p['id'])
@@ -407,7 +429,7 @@ def range_card(rg, p):
         return ''
     return (f'<section class="card"><h2>How much could fall</h2><p class="lead">A low, likely and high total for the next few days.</p>{out}'
             '<p class="mut">There’s roughly a 1 in 10 chance of less snow than the low, and a 1 in 10 chance of more than the high. '
-            'The spread comes from the range of outcomes in NOAA’s National Blend of Models; the likely number is our forecast. '
+            'The spread comes from the range of outcomes in NOAA’s National Blend of Models; the likely number is our forecast. A narrow range means the models behind the blend agree; a wide one means they disagree. '
             'Times are local to this spot. Not an avalanche forecast.</p></section>')
 
 

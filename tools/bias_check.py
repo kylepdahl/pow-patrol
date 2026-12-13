@@ -241,6 +241,66 @@ for ld, rec in logs.items():
             fs += v[k] / 10; ws += g; n += 1
         if n:
             out.append(f'- Log {ld}, day {k} ({d}): {n} stations, forecast snow {fs:.0f}", measured SWE gain {ws:.1f}" -> implied ratio {fs / ws if ws else float("nan"):.1f}')
+
+# Water check: is the shortfall in the model's water (NBM precipitation) or in its snow ratio? NBM 0-6 h precipitation and
+# snowfall at each station's grid cell, fetched from NOAA's NBM on AWS (public domain) by the same reader as the forecast
+# and saved to study/nbm_station_6h.json (the fetch is local because it needs no NRCS data).
+wpath = os.path.join(HERE, 'study', 'nbm_station_6h.json')
+if os.path.exists(wpath):
+    W6 = json.load(open(wpath))
+    wi = {pid: k for k, pid in enumerate(W6['ids'])}
+    COMPACT = [[7.3, 1.0], [10.4, 0.89], [13.6, 0.83], [17.6, 0.77], [23.5, 0.76]]
+    def cfac(x):
+        if x <= COMPACT[0][0]: return 1.0
+        for (a, fa), (b, fb) in zip(COMPACT, COMPACT[1:]):
+            if x <= b: return fa + (fb - fa) * (x - a) / (b - a)
+        return COMPACT[-1][1]
+    nw = {p['id']: {d: [0.0, 0.0] for d in days} for p in st}   # [water in, NBM snow in]
+    for cs, rec in W6['cycles'].items():
+        end = datetime.fromisoformat(cs) + timedelta(hours=6)
+        for p in st:
+            k = wi.get(p['id'])
+            if k is None: continue
+            d = (end - timedelta(minutes=1)).astimezone(ZoneInfo(p['tz'])).date().isoformat()
+            if d in dset:
+                a, b = rec['apcp_mm'][k], rec['asnow_in'][k]
+                if a is not None: nw[p['id']][d][0] += a / 25.4
+                if b is not None: nw[p['id']][d][1] += b
+    xs = []
+    for p in st:
+        m = meas.get(p['id'])
+        if not m or 'WTEQ' not in m or p['id'] not in wi: continue
+        w = gains(m['WTEQ'], days); pr = gains(m.get('PREC', {}), days); sd = gains(m.get('SNWD', {}), days)
+        for d in days:
+            if w[d] is None: continue
+            o = ours[p['id']][d]
+            xs.append(dict(st=p['st'], la=p['la'], lo=p['lo'], e=p['e'], w=w[d], p=pr.get(d), dd=sd.get(d), o=o, oc=o * cfac(o),
+                           nw=nw[p['id']][d][0], ns=nw[p['id']][d][1]))
+    out.append(''); out.append('## Water check: model water vs measured water')
+    out.append('Snow-only station-days (water gained, gauge within 30% of it). NBM water = NBM 0-6 h precipitation summed over the day. '
+               'NBM snow = NBM\'s own snowfall. Ours = our past snow as stored (before the big-day factor); Ours shown = after it, as the site shows it.')
+    out.append('| Group | Station-days | Measured water | NBM water | NBM/measured water | NBM snow / NBM water | Ours / NBM water | Ours / measured water | Ours shown / measured water | Depth gain / measured water |')
+    out.append('|---|---|---|---|---|---|---|---|---|---|')
+    def wrow(name, sel):
+        sel = [x for x in sel if x['w'] >= 0.1 and x['p'] is not None and abs(x['p'] - x['w']) <= 0.3 * x['w'] + 0.05]
+        if not sel: return
+        W_ = sum(x['w'] for x in sel); N_ = sum(x['nw'] for x in sel); NS = sum(x['ns'] for x in sel); O_ = sum(x['o'] for x in sel); OC = sum(x['oc'] for x in sel)
+        D_ = sum(max(0, x['dd']) for x in sel if x['dd'] is not None)
+        out.append(f"| {name} | {len(sel)} | {W_:.1f} | {N_:.1f} | {N_/W_:.2f} | {NS/N_ if N_ else 0:.1f} | {O_/N_ if N_ else 0:.1f} | {O_/W_:.1f} | {OC/W_:.1f} | {D_/W_:.1f} |")
+    wasatch = lambda x: x['st'] == 'UT' and 40.4 <= x['la'] <= 41.4 and -112 <= x['lo'] <= -111.4
+    for name, f in (('All West', lambda x: True), ('Utah', lambda x: x['st'] == 'UT'), ('Wasatch', wasatch), ('Colorado', lambda x: x['st'] == 'CO'),
+                    ('Wyoming', lambda x: x['st'] == 'WY'), ('Idaho+Montana', lambda x: x['st'] in ('ID', 'MT')), ('California+Nevada', lambda x: x['st'] in ('CA', 'NV')),
+                    ('Oregon+Washington', lambda x: x['st'] in ('OR', 'WA'))):
+        wrow(name, [x for x in xs if f(x)])
+    out.append('| Utah by measured water that day | | | | | | | | | |')
+    for lo_, hi_ in ((0.1, 0.3), (0.3, 0.6), (0.6, 1.0), (1.0, 9)):
+        wrow(f'Utah {lo_}-{hi_} in', [x for x in xs if x['st'] == 'UT' and lo_ <= x['w'] < hi_])
+    out.append('| West by measured water that day | | | | | | | | | |')
+    for lo_, hi_ in ((0.1, 0.3), (0.3, 0.6), (0.6, 1.0), (1.0, 9)):
+        wrow(f'West {lo_}-{hi_} in', [x for x in xs if lo_ <= x['w'] < hi_])
+    out.append('| Utah by elevation | | | | | | | | | |')
+    for lo_, hi_ in ((0, 8000), (8000, 9000), (9000, 20000)):
+        wrow(f'Utah {lo_}-{hi_} ft', [x for x in xs if x['st'] == 'UT' and lo_ <= (x['e'] or 0) < hi_])
 os.makedirs(os.path.join(HERE, 'study'), exist_ok=True)
 open(os.path.join(HERE, 'study', 'bias_check.md'), 'w').write('\n'.join(out) + '\n')
 print('\n'.join(out))

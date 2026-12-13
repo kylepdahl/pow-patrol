@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check Pow Patrol's snow-to-liquid ratio (SLR) curve against measured Utah snow, and fit a better one.
+"""Check Whiteroom's snow-to-liquid ratio (SLR) curve against measured Utah snow, and fit a better one.
 
 Inputs (all public domain NOAA/NRCS data, fetched by the other tools/ratio_*_fetch.py scripts):
   study/ghcn_coop_ut.csv.gz     NOAA COOP stations: new snow on a board cleared daily + the same snow melted (main test)

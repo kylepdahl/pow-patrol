@@ -1,4 +1,4 @@
-// Pow Patrol snow map (map.html), drawn with MapLibre GL JS (vendor/maplibre, BSD-3-Clause licence, see
+// Whiteroom snow map (map.html), drawn with MapLibre GL JS (vendor/maplibre, BSD-3-Clause licence, see
 // vendor/maplibre/LICENSE.txt). Everything it loads comes from this site: no outside map tiles, fonts or scripts.
 //   Terrain shading: tiles/hs (tools/make_hillshade_tiles.py, from AWS Terrain Tiles: USGS 3DEP/SRTM/GMTED2010, NOAA ETOPO1,
 //                    Canada CDEM under the Open Government Licence – Canada, INEGI Continental relief 2016).

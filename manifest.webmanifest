@@ -1,6 +1,6 @@
 {
-  "name": "Pow Patrol: free snow forecasts",
-  "short_name": "Pow Patrol",
+  "name": "Whiteroom: free snow forecasts",
+  "short_name": "Whiteroom",
   "description": "Free 15-day snowfall forecasts for ski areas and backcountry zones.",
   "start_url": "./",
   "scope": "./",

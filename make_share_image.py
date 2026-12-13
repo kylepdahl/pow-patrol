@@ -1,3 +1,4 @@
+import os
 """Draws og-image.png (1200x630) for link previews."""
 from PIL import Image, ImageDraw, ImageFont
 S = 2
@@ -10,7 +11,10 @@ for y in range(H):
         t = (x / W * .6 + y / H * .4)
         px[x, y] = tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 d = ImageDraw.Draw(img, 'RGBA')
-font = lambda sz, bold=True: ImageFont.truetype('/System/Library/Fonts/HelveticaNeue.ttc', sz * S, index=1 if bold else 0)
+MAC = '/System/Library/Fonts/HelveticaNeue.ttc'
+INTER = '/usr/share/fonts/opentype/inter/Inter-%s.otf'   # Linux fallback (Inter, SIL OFL)
+font = lambda sz, bold=True: (ImageFont.truetype(MAC, sz * S, index=1 if bold else 0) if os.path.exists(MAC)
+                              else ImageFont.truetype(INTER % ('Bold' if bold else 'Regular'), sz * S))
 
 # mountain mascot (same drawing as logo.svg), scaled into the right half
 k, ox, oy = 2.3 * S, 790 * S, 45 * S
@@ -28,9 +32,9 @@ for fx, fy, r in [(32, 46, 20), (150, 58, 14), (22, 100, 9), (160, 110, 10)]:
         dx, dy = math.cos(math.radians(ang)) * r, math.sin(math.radians(ang)) * r
         d.line([ox + (fx - dx) * k, oy + (fy - dy) * k, ox + (fx + dx) * k, oy + (fy + dy) * k], fill='white', width=int(3 * k))
 
-d.text((70 * S, 110 * S), 'Pow Patrol', font=font(112), fill='white')
+d.text((70 * S, 110 * S), 'Whiteroom', font=font(112), fill='white')
 d.text((74 * S, 280 * S), 'Free 15-day snow forecasts', font=font(46, False), fill=(255, 255, 255, 235))
-d.text((74 * S, 340 * S), 'Ski areas across the Mountain West', font=font(34, False), fill=(255, 255, 255, 190))
+d.text((74 * S, 340 * S), 'Ski areas across the US and Canada', font=font(34, False), fill=(255, 255, 255, 190))
 
 # heat-strip row, like the site
 cols = [(237, 241, 248), (207, 227, 255), (143, 211, 244), (106, 168, 255), (141, 107, 255), (217, 70, 239)]

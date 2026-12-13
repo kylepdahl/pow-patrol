@@ -1,12 +1,12 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pow Patrol: free 15-day snow forecasts</title>
+<title>Whiteroom: free 15-day snow forecasts</title>
 <meta name="description" content="Free 15-day snowfall forecasts for ski areas and backcountry zones across the Mountain West.">
 <link rel="icon" href="logo.svg"><link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0b1726">
 <link rel="canonical" href="https://powpatrol.pages.dev/">
-<meta property="og:title" content="Pow Patrol: free 15-day snow forecasts"><meta property="og:description" content="Free 15-day snowfall forecasts for ski areas across the Mountain West."><meta property="og:type" content="website"><meta property="og:url" content="https://powpatrol.pages.dev/"><meta property="og:image" content="https://powpatrol.pages.dev/og-image.png"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:title" content="Whiteroom: free 15-day snow forecasts"><meta property="og:description" content="Free 15-day snowfall forecasts for ski areas across the Mountain West."><meta property="og:type" content="website"><meta property="og:url" content="https://powpatrol.pages.dev/"><meta property="og:image" content="https://powpatrol.pages.dev/og-image.png"><meta name="twitter:card" content="summary_large_image">
 <link rel="apple-touch-icon" href="icon.png">
-<meta name="apple-mobile-web-app-title" content="Pow Patrol">
+<meta name="apple-mobile-web-app-title" content="Whiteroom">
 <style>
 :root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8f3;--brand:#2f6df6;--h0:#edf1f8;--h1:#cfe3ff;--h2:#8fd3f4;--h3:#6aa8ff;--h4:#8d6bff;--h5:#d946ef;--h0t:#8a97ad;--h1t:#27507f;--h2t:#0a4a66;--h3t:#fff;--h4t:#fff;--h5t:#fff}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1426;--card:#142038;--ink:#e9eefb;--mute:#93a3c2;--line:#233253;--brand:#6d9bff;--h0:#1a2846;--h1:#24467a;--h2:#1f7fa6;--h3:#3f77e0;--h4:#7a58f0;--h5:#d946ef;--h0t:#5f7096;--h1t:#cfe3ff;--h2t:#e8fbff}}
@@ -84,11 +84,11 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 .tot span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);font-weight:700}.tot b{font-size:22px;font-weight:800;line-height:1.2}
 .tot .main{background:linear-gradient(160deg,#0b1726,#1b3c5e);color:#fff}.tot .main span{color:#ffffffb0}
 .pow{display:inline-block;font-style:normal;background:var(--glow,#ff6a3d);color:#fff;font-size:10px;font-weight:800;letter-spacing:.3px;padding:2px 6px;border-radius:999px;margin-left:5px;vertical-align:4px}
-.strip{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;height:92px;margin:2px 0 4px}.tot s{text-decoration:none}.strip div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+.strip{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;height:112px;margin:2px 0 4px}.tot s{text-decoration:none}.strip div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
 .strip i{display:block;width:100%;max-width:28px;border-radius:5px 5px 2px 2px;background:var(--h0)}.strip .b1{background:#8cc4ff}.strip .b2{background:#45a0f0}.strip .b3{background:#2f6df6}.strip .b4{background:#7c5cff}.strip .b5{background:#d946ef}.strip em{font-style:normal;font-size:12px;font-weight:800;min-height:16px}
-.strip small{font-size:10.5px;margin-top:3px;white-space:nowrap}.strip .tdy small{color:var(--glow,#ff6a3d);font-weight:700}
+.strip small{font-size:10px;margin-top:3px;white-space:nowrap;line-height:1.15;text-align:center}.strip small b{display:block;font-weight:600;color:var(--ink)}.strip .lo{opacity:.55}.strip .ws{display:none}.strip .tdy b{color:var(--glow,#ff6a3d)}.strip .tdy .wl{font-size:9px}.strip em{font-size:11px}.skl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);border-top:1px solid var(--line);padding-top:3px;margin-bottom:6px}.strip .tdy small{color:var(--glow,#ff6a3d);font-weight:700}
 .pc details{margin-top:6px;padding-top:6px}.pc .facts{margin:2px 0 0}
-@media(max-width:700px){.pcs{grid-template-columns:1fr}.tot b{font-size:19px}.tot div{padding:6px 7px}.tot span{font-size:10px;letter-spacing:.3px}.tot s{display:none}}
+@media(max-width:700px){.strip .wl{display:none}.strip .ws{display:inline}.strip{gap:2px}.pcs{grid-template-columns:1fr}.tot b{font-size:19px}.tot div{padding:6px 7px}.tot span{font-size:10px;letter-spacing:.3px}.tot s{display:none}}
 </style><link rel="stylesheet" href="chrome.css">
 <!--APPBAR-->
 <header class="hero"><div class="wrap">
@@ -152,15 +152,16 @@ function card(p){
   const note=m?'Measured by the station (snow depth gains, which understate the true snowfall as snow settles).':'Past days are the forecast model’s own estimate of what fell, not a measurement.';
   const depth=m&&m.depth!=null?`<span>Snow depth <b>${Math.round(m.depth)}"</b></span>`:'';
   const badge=p.k==='s'?`<span class="badge snb">S</span>`:`<span class="badge" style="background:hsl(${hue(p.name||p.n)} 55% 42%)">${initials(p.n)}</span>`;
-  const n10=sum(c.fc.slice(0,10)),strip=c.fc.slice(0,10),top=Math.max(6,...strip.map(x=>x||0));
-  const bars=strip.map((v,i)=>{const d=new Date(fcDays[i]+'T12:00'),h=v==null?0:Math.max(3,Math.round(54*Math.min(v,top)/top)),bc=v==null||v<1?'':v<4?'b1':v<8?'b2':v<12?'b3':v<18?'b4':'b5';
-    return `<div class="${i===0?'tdy':''}"><em>${v!=null&&v>=1?Math.round(v):''}</em><i class="${bc}" style="height:${h}px"></i><small>${i===0?'Today':['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()]}</small></div>`}).join('');
+  const n10=sum(c.fc.slice(0,10)),strip=c.fc.slice(0,15),top=Math.max(6,...strip.map(x=>x||0));
+  const bars=strip.map((v,i)=>{const d=new Date(fcDays[i]+'T12:00'),h=v==null?0:Math.max(3,Math.round(66*Math.min(v,top)/top)),bc=v==null||v<1?'':v<4?'b1':v<8?'b2':v<12?'b3':v<18?'b4':'b5';
+    const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];
+    return `<div class="${[i===0?'tdy':'',i>=7?'lo':''].join(' ').trim()}" title="${wd} ${d.getDate()}: ${v==null?'–':v.toFixed(1)+' in'}"><em>${v!=null&&v>=1?Math.round(v):''}</em><i class="${bc}" style="height:${h}px"></i><small><span class="wl">${i===0?'Today':wd}</span><span class="ws">${i===0?'Tdy':wd[0]}</span><b>${d.getDate()}</b></small></div>`}).join('')+'</div><div class="skl"><span>Days 1–7</span><span>8–15: trends only</span>';
   return {id:p.id,name:p.n,next5:c.n5??-1,html:`<section class="card pc"><div class="pch">
 <div class="nm"><h2><a href="${p.k==='r'?`snow/${p.id}.html`:'#'}" ${p.k==='r'?'':'onclick="return false"'}>${esc(p.n)}</a></h2><small>${sub(p)}</small></div>
 <button class="x" data-rm="${p.id}" title="Remove" aria-label="Remove ${esc(p.n)}">×</button></div>
 <div class="tot"><div><span>Yesterday</span><b>${inch(past[14])}</b></div><div><span>Today</span><b>${inch(c.fc[0])}</b></div>
 <div class="main"><span><s>Next </s>5 days</span><b>${inch(c.n5)}</b>${c.peak>=8?'<em class="pow">Powder</em>':''}</div><div><span><s>Next </s>10 days</span><b>${inch(n10)}</b></div></div>
-<div class="strip" aria-label="Snow per day, next 10 days, inches">${bars}</div>
+<div class="strip" aria-label="Snow per day, next 15 days, inches">${bars}</div>
 ${depth?`<div class="facts">${depth}<span>Past 5 days <b>${inch(sum(past.slice(10)))}</b></span><span>Past 15 days <b>${inch(sum(past))}</b></span></div>`:''}
 ${rangeLine(p)}
 <details><summary>All 15 days</summary>${groups(fcDays,c.fc,['Days 1–5','Days 6–10','Days 11–15'],today)}</details>

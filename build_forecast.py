@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build forecast.json for Pow Patrol from free, commercially usable sources.
+"""Build forecast.json for Whiteroom from free, commercially usable sources.
 
   NBM (NOAA National Blend of Models)  public domain  -> days 1-11
   ECMWF IFS open data (CC BY 4.0)                     -> days 1-15, calibrated to NBM
@@ -229,7 +229,7 @@ def decode_extra(grid, blobs):
 
 MAP_HOURS = 120   # the snow map shows NBM snowfall for the first 5 days of the run
 MAP_WINDOWS = (24, 72, 120)   # one picture per window: next 1, 3 and 5 days
-# Colour ramp (inches -> RGBA), blended on a log scale; under the first stop is clear. Pow Patrol's own palette:
+# Colour ramp (inches -> RGBA), blended on a log scale; under the first stop is clear. Whiteroom's own palette:
 # sky blue through royal blue for ordinary storms, violet to magenta for big ones.
 MAP_STOPS = [(0.5, (147, 197, 253, 0)), (1, (147, 197, 253, 150)), (3, (96, 165, 250, 175)), (6, (59, 130, 246, 190)),
              (12, (37, 99, 235, 205)), (18, (124, 58, 237, 212)), (24, (168, 85, 247, 218)), (36, (217, 70, 239, 224)),

@@ -123,7 +123,7 @@ def avy_card(p):
         how = 'read the official forecast on <a href="https://avalanche.ca/map" rel="noopener">Avalanche Canada’s map</a>'
     else:
         how = 'find the avalanche center for this area in the <a href="https://avalanche.org/us-avalanche-centers/" rel="noopener">list of US avalanche centers</a> and read its forecast'
-    return (f'<section class="card avy"><h2>Heading into the backcountry?</h2><p>Pow Patrol forecasts snowfall, not avalanche danger. '
+    return (f'<section class="card avy"><h2>Heading into the backcountry?</h2><p>Whiteroom forecasts snowfall, not avalanche danger. '
             f'Before you leave the ski area boundary, {how}.</p></section>')
 
 
@@ -206,7 +206,7 @@ def main():
         n5, n10, n15 = round(sm(days[:5])), round(sm(days[:10])), round(sm(days))
         k = max(range(15), key=lambda i: days[i] or 0)
         st = NAMES.get(p['st'], p['st'])
-        title = f'{p["n"]} Snow Forecast: 15-Day Snowfall | Pow Patrol'
+        title = f'{p["n"]} Snow Forecast: 15-Day Snowfall | Whiteroom'
         desc = f'Free 15-day snow forecast for {p["n"]}, {st}: about {n5}" in the next 5 days and {n15}" over 15 days. Updated several times a day from NOAA models.'
         rows = ''.join(day_row(dates[ti + i], days[i], wx_day(wx, p['id'], dates[ti + i])) for i in range(15) if ti + i < len(dates))
         near = sorted([(q, w) for q, w in by_state_all(resorts, p['st']) if q['id'] != p['id']], key=lambda t: (t[0]['la'] - p['la']) ** 2 + (t[0]['lo'] - p['lo']) ** 2)[:8]
@@ -257,7 +257,7 @@ b.addEventListener('click',e=>{{e.preventDefault();f=f.includes(id)?f.filter(x=>
             f'<span class="sp" aria-hidden="true">{spark(v[ti:ti + 10])}</span>'
             f'<span class="r5 chip{heat(sm(v[ti:ti + 5]) / 2)}">{round(sm(v[ti:ti + 5]))}"</span><span class="r15">{round(sm(v[ti:ti + 15]))}"</span></a></li>'
             for p, v in lst)
-        title = f'{name} Ski Area Snow Forecasts: 15-Day Snowfall | Pow Patrol'
+        title = f'{name} Ski Area Snow Forecasts: 15-Day Snowfall | Whiteroom'
         desc = f'Free 15-day snowfall forecasts for {len(lst)} ski areas in {name}, ranked by the most snow in the next 5 days.'
         best_p, best_v = lst[0]
         body = (f'<section class="card"><div class="rkh"><span></span><span>Ski area</span><span class="sp">10 days</span><span>5 days</span><span>15 days</span></div>'
@@ -363,7 +363,7 @@ Faint stripes mark places outside NOAA's forecast area. Snow stations shows the 
 Map drawn with <a href="https://maplibre.org/">MapLibre GL JS</a> (BSD licence); labels in Noto Sans (SIL Open Font License). Lines, land and towns: Natural Earth (public domain).
 Terrain: AWS Terrain Tiles, from USGS 3DEP, SRTM and GMTED2010 courtesy of the U.S. Geological Survey, ETOPO1 from NOAA, Canada's CDEM (contains information licensed under the Open Government Licence – Canada) and INEGI Continental relief 2016 (Mexico).</p>
 <script src="vendor/maplibre/maplibre-gl.js?v={ver('vendor/maplibre/maplibre-gl.js')}"></script><script src="map.js?v={ver('map.js')}"></script><script>ppMap({json.dumps(cfg, separators=(',', ':'))})</script>'''
-    title = 'Snow Map: Snowfall Forecast for US Ski Areas | Pow Patrol'
+    title = 'Snow Map: Snowfall Forecast for US Ski Areas | Whiteroom'
     desc = 'Free map of forecast snowfall for the next 24 hours, 3 days and 5 days across the US, with shaded terrain and the ski areas getting the most snow. Updated several times a day from NOAA models.'
     head = f'<link rel="stylesheet" href="vendor/maplibre/maplibre-gl.css?v={ver("vendor/maplibre/maplibre-gl.css")}">'
     open(os.path.join(OUT, 'map.html'), 'w').write(shell(title, desc, 'map.html', body, depth=0, hero=hero, head=head, cls='mappage', active='map'))

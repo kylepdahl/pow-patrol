@@ -1,4 +1,4 @@
-// Pow Patrol hourly chart: snow bars + temperature line for the next ~3 days, from hourly/<id>.json.
+// Whiteroom hourly chart: snow bars + temperature line for the next ~3 days, from hourly/<id>.json.
 // Used by the home page cards and the resort pages. No libraries, no tracking.
 (function () {
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));

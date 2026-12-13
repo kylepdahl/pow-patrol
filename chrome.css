@@ -18,3 +18,4 @@
  .cookie{bottom:calc(60px + env(safe-area-inset-bottom))!important}
 }
 @media(prefers-color-scheme:dark){.tb{background:var(--card,#142038);border-color:var(--line,#233253)}.tb a{color:var(--mute,#93a3c2)}}
+.abl .wm{font-weight:500;letter-spacing:-.3px}.abl .wm b{font-weight:800}

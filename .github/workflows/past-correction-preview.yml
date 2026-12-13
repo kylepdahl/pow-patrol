@@ -1,0 +1,29 @@
+name: Past correction preview
+# Runs only on the review branch: builds the forecast with the measured-water correction off and on and
+# commits our own before/after numbers to study/. Nothing is deployed.
+on:
+  push:
+    branches: [past-water-correction]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.12', cache: pip}
+      - run: pip install -r requirements.txt
+      - name: Build with the correction off
+        run: PAST_CORRECTION=0 python build_forecast.py && cp forecast.json /tmp/before.json
+      - run: mkdir -p study
+      - name: Build with the correction on
+        run: PAST_FACTORS_OUT=/tmp/factors.json python build_forecast.py && cp forecast.json /tmp/after.json && cp /tmp/factors.json study/past_factors.json && cp /tmp/factors.json.debug.json study/past_debug_ut.json
+      - name: Compare and save
+        run: |
+          mkdir -p study
+          python tools/past_compare.py /tmp/before.json /tmp/after.json /tmp/factors.json study/past_correction.md
+          git config user.name github-actions; git config user.email actions@github.com
+          git add study/past_correction.md study/past_factors.json study/past_debug_ut.json
+          git diff --cached --quiet || (git commit -m "Preview: past-day measured-water correction before/after" && git pull --rebase --autostash -q && git push)

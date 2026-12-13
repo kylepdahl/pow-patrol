@@ -49,7 +49,7 @@ b0 = (date.fromisoformat(days[0]) - timedelta(days=1)).isoformat()
 for i in range(0, len(st), 40):
     chunk = st[i:i + 40]
     params = {'stationTriplets': ','.join(p['tri'] for p in chunk), 'elements': 'WTEQ,PREC,SNWD', 'duration': 'DAILY',
-              'beginDate': b0, 'endDate': today.isoformat()}
+              'beginDate': b0, 'endDate': (today + timedelta(days=1)).isoformat()}
     data = None
     for t in range(4):
         try:
@@ -81,6 +81,7 @@ def gains(series, d_list, neg_ok=False):
     return out
 
 rows = []
+sdays = []
 for p in st:
     m = meas.get(p['id'])
     if not m or 'WTEQ' not in m:
@@ -97,6 +98,10 @@ for p in st:
     wet = [d for d in ok if w[d] >= 0.1]
     Ow = sum(ours[p['id']][d] for d in wet); Ww = sum(w[d] for d in wet)
     rows.append(dict(id=p['id'], n=p['n'], st=p['st'], e=p['e'], O=O, W=W, P=P, D=D, Ow=Ow, Ww=Ww))
+    for d in ok:
+        dg = sd.get(d) if m.get('SNWD') else None
+        pg = pr.get(d) if m.get('PREC') else None
+        sdays.append(dict(st=p['st'], e=p['e'], o=ours[p['id']][d], w=w[d], p=pg, dd=dg, la=p['la'], lo=p['lo']))
 
 def med(xs):
     xs = [x for x in xs if x is not None]
@@ -127,6 +132,31 @@ out.append('| Station | Elev ft | Ours | SWE | PREC | Depth gains | Ours/SWE |')
 out.append('|---|---|---|---|---|---|---|')
 for r in sorted([r for r in rows if r['st'] == 'UT'], key=lambda r: -r['W']):
     out.append(f"| {r['n']} | {r['e']} | {r['O']:.1f} | {r['W']:.1f} | {'' if r['P'] is None else f'{r[chr(80)]:.1f}'} | {'' if r['D'] is None else f'{r[chr(68)]:.1f}'} | {'' if r['W'] < 0.3 else round(r['O']/r['W'],1)} |")
+
+# station-days: is the shortfall on big days, small days, low or high stations?
+def binrep(title, sel):
+    out.append(''); out.append('## ' + title)
+    out.append('Snow-only days: station gained water and the gauge agrees (PREC within 30% of SWE), so rain is unlikely.')
+    out.append('| Measured SWE that day | Station-days | Sum ours | Sum SWE | Sum depth gain | Ours/SWE | Depth/SWE | Ours/Depth |')
+    out.append('|---|---|---|---|---|---|---|---|')
+    for lo_, hi_ in ((0.1, 0.3), (0.3, 0.6), (0.6, 1.0), (1.0, 9)):
+        xs = [x for x in sel if lo_ <= x['w'] < hi_ and x['p'] is not None and abs(x['p'] - x['w']) <= 0.3 * x['w'] + 0.05 and x['dd'] is not None]
+        if not xs: continue
+        O_, W_, D_ = sum(x['o'] for x in xs), sum(x['w'] for x in xs), sum(max(0, x['dd']) for x in xs)
+        out.append(f"| {lo_}-{hi_} in | {len(xs)} | {O_:.0f} | {W_:.1f} | {D_:.0f} | {O_/W_:.1f} | {D_/W_:.1f} | {O_/D_ if D_ else 0:.2f} |")
+    out.append('| By elevation (all sizes) | | | | | | | |')
+    for lo_, hi_ in ((0, 7000), (7000, 8500), (8500, 9500), (9500, 20000)):
+        xs = [x for x in sel if lo_ <= x['e'] < hi_ and x['w'] >= 0.1 and x['p'] is not None and abs(x['p'] - x['w']) <= 0.3 * x['w'] + 0.05 and x['dd'] is not None]
+        if not xs: continue
+        O_, W_, D_ = sum(x['o'] for x in xs), sum(x['w'] for x in xs), sum(max(0, x['dd']) for x in xs)
+        out.append(f"| {lo_}-{hi_} ft | {len(xs)} | {O_:.0f} | {W_:.1f} | {D_:.0f} | {O_/W_:.1f} | {D_/W_:.1f} | {O_/D_ if D_ else 0:.2f} |")
+    zs = [x for x in sel if x['w'] < 0.05 and x['p'] is not None and x['p'] < 0.05]
+    out.append(f"Dry days (no water gained, gauge dry): {len(zs)} station-days, our snow on them {sum(x['o'] for x in zs):.0f} in total.")
+binrep('Utah station-days', [x for x in sdays if x['st'] == 'UT'])
+binrep('Wasatch station-days', [x for x in sdays if x['st'] == 'UT' and 40.4 <= x['la'] <= 41.4 and -112 <= x['lo'] <= -111.4])
+binrep('Colorado station-days', [x for x in sdays if x['st'] == 'CO'])
+binrep('Wyoming station-days', [x for x in sdays if x['st'] == 'WY'])
+binrep('Idaho and Montana station-days', [x for x in sdays if x['st'] in ('ID', 'MT')])
 
 # near-term: day-0 and day-1 forecasts from the log against measured SWE at the stations
 out.append('')

@@ -1,6 +1,6 @@
 # Measured-water correction for past days
 
-Builds compared: correction off vs on, NBM cycle 2026-12-13T12Z, run 2026-12-13T17:09Z.
+Builds compared: correction off vs on, NBM cycle 2026-12-13T12Z, run 2026-12-13T17:16Z.
 
 Past days scale the model's snow by measured SNOTEL water / model water at the nearest station (3-day window, clipped 0.6 to 2.5). Last 48 hours = 2026-12-11 and 2026-12-12.
 

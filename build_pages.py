@@ -79,6 +79,19 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.top{margin:0;padding:0;list-style:none;counter-reset:t}.top li{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);counter-increment:t}.top li:last-child{border-bottom:0}'
        '.top li:before{content:counter(t);width:18px;color:var(--mute);font-size:13px;text-align:right}.top a{flex:1;text-decoration:none;font-weight:600}.top small{display:block;font-weight:400}'
        '.avy{border-left:4px solid #e0a400}.avy p{margin-bottom:0}.mut{color:var(--mute);font-size:13px}.near a{display:inline-block;margin:0 12px 6px 0}footer{color:var(--mute);font-size:13px;padding:6px 0 30px}'
+'.kick{margin:0 0 4px;font-size:13px;opacity:.8;text-transform:uppercase;letter-spacing:.6px;font-weight:700}h1 .h1s{font-weight:600;opacity:.7;font-size:.6em;letter-spacing:0;margin-left:6px}'
+       '.stats4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0 0}.stats4 div{background:#ffffff17;border-radius:14px;padding:9px 12px}.stats4 .main{background:#ff6a3d}'
+       '.stats4 span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.5px;opacity:.85;font-weight:700}.stats4 b{font-size:30px;line-height:1.1;font-weight:800}'
+       '.save{display:inline-flex;align-items:center;gap:6px;border:1px solid #ffffff55;background:#ffffff14;color:#fff!important;border-radius:999px;padding:8px 16px;text-decoration:none;font:700 15px system-ui,sans-serif;margin-top:14px;cursor:pointer}.save[aria-pressed=true]{background:#fff;color:#0b1726!important}'
+       '.sec{position:sticky;top:56px;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0;background:var(--bg)}.sec::-webkit-scrollbar{display:none}'
+       '.sec a{flex:none;text-decoration:none;font-weight:600;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px}.sec a:hover{border-color:var(--brand)}'
+       'main .card[id]{scroll-margin-top:118px}'
+       '.bars{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;height:150px;margin:10px 0 2px}.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}'
+       '.bars i{display:block;width:100%;max-width:30px;border-radius:5px 5px 2px 2px;background:var(--h0)}.bars .b1{background:#8cc4ff}.bars .b2{background:#45a0f0}.bars .b3{background:#2f6df6}.bars .b4{background:#7c5cff}.bars .b5{background:#d946ef}'
+       '.bars em{font-style:normal;font-size:12px;font-weight:800;min-height:16px}.bars small{font-size:10.5px;line-height:1.15;text-align:center;margin-top:3px}.bars small b{display:block;color:var(--ink);font-weight:600}'
+       '.stats4 s{text-decoration:none}.bars .ws{display:none}.bars .lo{opacity:.55}.bars .tdy small,.bars .tdy small b{color:#ff6a3d}.skill{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px}'
+       '@media(max-width:560px){.stats4{gap:6px}.stats4 div{padding:7px 8px}.stats4 b{font-size:22px}.stats4 span{font-size:10px;letter-spacing:.2px}.sec{top:52px}main .card[id]{scroll-margin-top:110px}.bars{gap:2px;height:130px}.bars em{font-size:10.5px}.bars small{font-size:9.5px}.stats4 s{display:none}.bars .ws{display:inline}.bars .wl{display:none}.bars .tdy .wl{display:inline;font-size:8.5px}.bars .tdy .ws{display:none}}'
+       '@media(max-width:700px){.sec{top:52px}}'
        '@media(max-width:560px){h1{font-size:25px}.stat b{font-size:22px}.stat{padding:8px 10px}table{font-size:13px}th,td{padding:6px 4px}}')
 
 
@@ -127,6 +140,27 @@ def shell(title, desc, path, body, depth=1, hero='', head='', cls='', active='')
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('{up}sw.js').catch(()=>{{}});document.querySelectorAll('time.upd').forEach(e=>{{const d=new Date(e.getAttribute('datetime'));if(!isNaN(d))e.textContent=d.toLocaleString([],{{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}})}})</script>'''
 
 
+def bars15(dates, days, ti):
+    """15-day snowfall bar chart as plain HTML (no script needed). Days after 7 are shown faded: low skill."""
+    top = max([6.0] + [x or 0 for x in days])
+    out = ''
+    for i, v in enumerate(days):
+        if ti + i >= len(dates):
+            break
+        d = date.fromisoformat(dates[ti + i])
+        h = 0 if v is None else max(3, round(118 * min(v, top) / top))
+        bc = '' if v is None or v < 1 else 'b1' if v < 4 else 'b2' if v < 8 else 'b3' if v < 12 else 'b4' if v < 18 else 'b5'
+        cls = 'lo' if i >= 7 else ''
+        lab = f'<span class="wl">{d:%a}</span><span class="ws">{d.strftime("%a")[0]}</span>'
+        num = f'{round(v)}' if v is not None and v >= 1 else ''
+        out += (f'<div class="{cls}" data-d="{dates[ti + i]}" title="{wk(dates[ti + i])}: {0 if v is None else v:.1f} in"><em>{num}</em><i class="{bc}" style="height:{h}px"></i>'
+                f'<small>{lab}<b>{d.day}</b></small></div>')
+    # the page is built in UTC, so mark "Today" in the visitor's own time zone
+    js = ("<script>(()=>{const t=new Date(),k=t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');"
+          "const c=document.querySelector('.bars [data-d=\"'+k+'\"]');if(c){c.classList.add('tdy');c.querySelector('.wl').textContent='Today'}})()</script>")
+    return f'<div class="bars" role="img" aria-label="Daily snowfall for the next 15 days">{out}</div>{js}'
+
+
 def heat(v):
     return '' if v is None or v < 1 else ' h1' if v < 4 else ' h2' if v < 8 else ' h3' if v < 12 else ' h4' if v < 18 else ' h5'
 
@@ -171,23 +205,38 @@ def main():
         near = sorted([(q, w) for q, w in by_state_all(resorts, p['st']) if q['id'] != p['id']], key=lambda t: (t[0]['la'] - p['la']) ** 2 + (t[0]['lo'] - p['lo']) ** 2)[:8]
         nl = ''.join(f'<a href="{q["id"]}.html">{esc(q["n"])}</a>' for q, _ in near)
         elev = f'{p["e"]:,} ft ' if p['e'] else ''
-        hero = f'''<h1>{esc(p["n"])} snow forecast</h1>
-<p class="sub">{elev}forecast point · {esc(st)} · updated {upd}</p>
-<div class="stats"><div class="stat"><span>Next 5 days</span><b>{n5}"</b></div><div class="stat"><span>Next 10 days</span><b>{n10}"</b></div><div class="stat"><span>Next 15 days</span><b>{n15}"</b></div></div>
-<a class="btn" href="../?add={p["id"]}">+ Add to my places</a>'''
-        body = f'''<p>{esc(p["n"])} is forecast to get about <b>{n5}"</b> of snow in the next 5 days and <b>{n15}"</b> over 15 days. The biggest day is {wk(dates[ti + k])} at {days[k] or 0:.1f}".</p>
-{range_card(rg, p)}
-{snow_card(sn, stations, p)}
-<section class="card"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
-<section class="card"><h2>15-day forecast</h2><p class="lead">Snow, snow quality and weather for each day.</p>
+        y1 = v[ti - 1] if ti >= 1 else None
+        kind = 'Ski area'
+        hero = f'''<p class="kick">{kind} · {elev + "· " if elev else ""}{esc(st)}</p>
+<h1>{esc(p["n"])}<span class="h1s">snow forecast</span></h1>
+<p class="sub">Updated {upd}</p>
+<div class="stats4"><div><span>Yesterday</span><b>{"–" if y1 is None else f"{round(y1)}"}{"" if y1 is None else '"'}</b></div><div class="main"><span><s>Next </s>5 days</span><b>{n5}"</b></div><div><span><s>Next </s>10 days</span><b>{n10}"</b></div><div><span><s>Next </s>15 days</span><b>{n15}"</b></div></div>
+<a class="save" href="../?add={p["id"]}" data-id="{p["id"]}" aria-pressed="false">☆ Save to My places</a>'''
+        rc, sc = range_card(rg, p), snow_card(sn, stations, p)
+        rc = rc.replace('<section class="card">', '<section class="card" id="range">', 1)
+        sc = sc.replace('<section class="card">', '<section class="card" id="measured">', 1)
+        tabs = [('days', '15 days'), ('hours', 'Hourly')] + ([('range', 'Storm range')] if rc else []) + ([('measured', 'Measured')] if sc else []) + [('avy', 'Avalanche')]
+        nav = '<nav class="sec" aria-label="On this page">' + ''.join(f'<a href="#{a}">{t}</a>' for a, t in tabs) + '</nav>'
+        biggest = f'The biggest day is {wk(dates[ti + k])} at about {round(days[k] or 0)}".' if (days[k] or 0) >= 1 else 'No day in the next 15 looks snowy yet.'
+        body = f'''{nav}
+<section class="card" id="days"><h2>Next 15 days</h2><p class="lead">{esc(p["n"])} is forecast to get about <b>{n5}"</b> in the next 5 days and <b>{n15}"</b> over 15 days. {biggest}</p>
+{bars15(dates, days, ti)}
+<div class="skill"><span>Days 1–7</span><span>Days 8–15: trends only, low skill</span></div>
+<details><summary>Day by day: snow ratio, temperatures, wind and snow level</summary>
 <div class="tw"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>{rows}</table></div>
 <p class="mut">Snow is inches per day, converted from model liquid precipitation with a temperature-based snow ratio. Ratio is inches of snow per inch of water (higher is lighter, drier snow).
 Temperatures are °F at the forecast point's elevation, from 6-hourly model values, so highs and lows are approximate. Wind is the strongest 10 m wind in mph, with gusts in brackets.
-Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.
-Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
-{avy_card(p)}
+Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.</p></details>
+<p class="mut">Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
+<section class="card" id="hours"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
+{rc}
+{sc}
+{avy_card(p).replace('<section class="card avy">', '<section class="card avy" id="avy">', 1)}
 <p class="near"><a href="../map.html#{p["id"]}"><b>Snow map</b></a> · More in <a href="../state/{p["st"].lower()}.html">{esc(st)}</a>: {nl}</p>
-<script src="../chart.js?v={ver}"></script><script>ppHourly(document.getElementById('hourly'),'../hourly/{p["id"]}.json')</script>'''
+<script src="../chart.js?v={ver}"></script><script>ppHourly(document.getElementById('hourly'),'../hourly/{p["id"]}.json')</script>
+<script>(()=>{{const b=document.querySelector('.save');if(!b)return;const id=b.dataset.id;let f=[];try{{f=JSON.parse(localStorage.getItem('fav')||'[]')}}catch(e){{return}}
+const show=()=>{{const on=f.includes(id);b.setAttribute('aria-pressed',on);b.textContent=on?'★ Saved to My places':'☆ Save to My places'}};show();
+b.addEventListener('click',e=>{{e.preventDefault();f=f.includes(id)?f.filter(x=>x!==id):[...f,id];try{{localStorage.setItem('fav',JSON.stringify(f))}}catch(e){{}}show()}})}})()</script>'''
         open(os.path.join(OUT, 'snow', p['id'] + '.html'), 'w').write(shell(title, desc, f'snow/{p["id"]}.html', body, hero=hero))
         urls.append(f'{SITE}/snow/{p["id"]}.html')
     for st, lst in by_state.items():

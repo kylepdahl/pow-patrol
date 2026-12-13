@@ -89,7 +89,7 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.bars{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;height:150px;margin:10px 0 2px}.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}'
        '.bars i{display:block;width:100%;max-width:30px;border-radius:5px 5px 2px 2px;background:var(--h0)}.bars .b1{background:#8cc4ff}.bars .b2{background:#45a0f0}.bars .b3{background:#2f6df6}.bars .b4{background:#7c5cff}.bars .b5{background:#d946ef}'
        '.bars em{font-style:normal;font-size:12px;font-weight:800;min-height:16px}.bars small{font-size:10.5px;line-height:1.15;text-align:center;margin-top:3px}.bars small b{display:block;color:var(--ink);font-weight:600}'
-       '.stats4 s{text-decoration:none}.bars .ws{display:none}.bars .lo{opacity:.55}.bars .tdy small,.bars .tdy small b{color:#ff6a3d}.skill{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px}'
+       '.stats4 s{text-decoration:none}.bars .ws{display:none}.bars .lo i,.bars .lo em{opacity:.5}.bars .tdy small,.bars .tdy small b{color:#c2410c}.skill{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px}'
        '@media(max-width:560px){.stats4{gap:6px}.stats4 div{padding:7px 8px}.stats4 b{font-size:22px}.stats4 span{font-size:10px;letter-spacing:.2px}.sec{top:52px}main .card[id]{scroll-margin-top:110px}.bars{gap:2px;height:130px}.bars em{font-size:10.5px}.bars small{font-size:9.5px}.stats4 s{display:none}.bars .ws{display:inline}.bars .wl{display:none}.bars .tdy .wl{display:inline;font-size:8.5px}.bars .tdy .ws{display:none}}'
        '@media(max-width:700px){.sec{top:52px}}'
        '.rkh{display:grid;grid-template-columns:22px 1fr 84px 56px 48px;gap:10px;font-size:12px;color:var(--mute);font-weight:600;padding:0 0 6px;border-bottom:1px solid var(--line)}.rkh span:nth-child(n+4){text-align:right}'
@@ -98,6 +98,7 @@ CSS = (':root{--bg:#f1f5fb;--card:#fff;--ink:#14213a;--mute:#5d6b85;--line:#e1e8
        '.rn{font-weight:700;min-width:0;overflow:hidden;text-overflow:ellipsis}.ri:before{content:counter(r)}.ri{color:var(--mute);font-size:13px}.rn small{display:block;font-weight:400}'
        '.sp{display:flex;align-items:flex-end;gap:2px;height:28px}.sp i{flex:1;border-radius:2px 2px 1px 1px;background:var(--h0);min-height:2px}.sp .b1{background:#8cc4ff}.sp .b2{background:#45a0f0}.sp .b3{background:#2f6df6}.sp .b4{background:#7c5cff}.sp .b5{background:#d946ef}'
        '.r5{justify-self:end;font-size:15px}.r15{text-align:right;color:var(--mute);font-weight:600}.rkh .sp{height:auto;display:block}'
+       '@media(prefers-color-scheme:dark){.bars .tdy small,.bars .tdy small b{color:#ff8a5c}}'
        '@media(max-width:420px){.rkh,.rk a{grid-template-columns:18px 1fr 58px 46px 36px;gap:6px}.r5{font-size:14px}}'
        '@media(max-width:560px){h1{font-size:25px}.stat b{font-size:22px}.stat{padding:8px 10px}table{font-size:13px}th,td{padding:6px 4px}}')
 

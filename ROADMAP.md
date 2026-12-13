@@ -29,12 +29,12 @@ Goal: a free, fast, trustworthy snow forecast site and app with the same kinds o
 
 ## UI overhaul (started Dec 12, Kyle asked for a full site overhaul)
 Quality bar: apps like OpenSnow and PowDay, used only for the common patterns (clear navigation, favourites first, big glanceable numbers, phone-first). Nothing copied: our own colours, layout, icons and words.
-- **Look:** dark "night ink" bars (#0b1726), an "alpenglow" orange (#ff6a3d) for actions and the active tab, our own snow-amount colour scale for numbers, system fonts with heavy tabular numbers. Light and dark mode.
+- **Look:** black and white with one blue accent (#2563eb) for actions and the active tab (Kyle's pick, Dec 13; replaced the navy and orange), our own snow-amount colour scale for numbers (unchanged), system fonts with heavy tabular numbers. Light and dark mode.
 - **Navigation:** one sticky app bar on every page (logo, Forecasts, Snow map, Best snow, About, search); on phones a bottom tab bar (Home, Map, Best snow, Search). Shared in `chrome.py` and `chrome.css`.
 - **Home:** search in the header, then My places as compact cards (big 24 h and 5-day numbers, a 10-day bar strip, tap for the full page), then the Best snow board, then browse by region.
 - **Ski area page:** header with the three big totals and a star to save it; section tabs (Overview, Hour by hour, 15 days, Snow report); the 15 days as a bar chart first, with the table one tap away.
-- **Name:** Kyle picked Whiteroom on Dec 12. The site shows it now; the repo, the address and the terms and privacy pages (in a PR) still say Pow Patrol until Kyle says otherwise. Logo concepts A-D wait on his pick; the old mountain icon is a placeholder.
-- **Steps:** 1 shared chrome (done Dec 12), 2 home page cards with big totals and a 10-day bar strip (done Dec 12), 3 ski area page with big totals, a save button, section tabs and a 15-day bar chart (done Dec 12), 4 map and state pages, 5 dark-mode and accessibility pass.
+- **Name:** Kyle picked Whiteroom on Dec 12. The site shows it now; the repo, the address and the terms and privacy pages (in a PR) still say Pow Patrol until Kyle says otherwise. Logo: Kyle picked concept C (snowflake in brackets) on Dec 13; the site uses refined version C1 (black tile, white brackets, blue flake) in the top bar, icons and link preview. C2 to C4 are kept in the design folder if he wants to swap.
+- **Steps:** 1 shared chrome (done Dec 12), 2 home page cards with big totals and a 10-day bar strip (done Dec 12), 3 ski area page with big totals, a save button, section tabs and a 15-day bar chart (done Dec 12), 4 map and state pages (state pages done Dec 12), 5 dark-mode and accessibility pass (faded days readable, focus ring, black-and-white theme checked in both modes, Dec 13). Next: home 15-day bars (done Dec 12), model-disagreement badge, accuracy page from our own log.
 
 ## Needs the owner (don't try to do these)
 Buying a domain, signing up for ad networks or any paid service, legal review, creating accounts or API keys, paying for anything, anything that publishes under the owner's name beyond what's already live.

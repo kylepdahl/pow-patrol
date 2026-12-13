@@ -23,6 +23,8 @@ import eccodes
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NBM = 'https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{d}/{h:02d}/core/blend.t{h:02d}z.core.f{f:03d}.co.grib2'
+# NBM's separate Alaska grid (same blend, public domain), used only for the snow map
+NBM_AK = 'https://noaa-nbm-grib2-pds.s3.amazonaws.com/blend.{d}/{h:02d}/core/blend.t{h:02d}z.core.f{f:03d}.ak.grib2'
 GFS = 'https://noaa-gfs-bdp-pds.s3.amazonaws.com/gfs.{d}/{h:02d}/atmos/gfs.t{h:02d}z.pgrb2.0p25.f{f:03d}'
 NBM_MAX, GFS_MAX, ECM_MAX = 264, 384, 360
 ECM = 'https://data.ecmwf.int/forecasts/{d}/{h:02d}z/ifs/0p25/oper/{d}{h:02d}0000-{f}h-oper-fc.grib2'
@@ -302,6 +304,35 @@ def lcc_lonlat(col, row):
     return lon, lat
 
 
+# NBM Alaska grid: polar stereographic on a sphere of radius 6371200 m, true at 60N, centre longitude 210E,
+# 2976.56 m cells, 1649 x 1105, first point 40.53N 181.429E, rows south to north. Longitudes here run continuously
+# west of 180 (e.g. -190 for 170E) so the grid never wraps.
+AK_R, AK_LAD, AK_LOV, AK_D, AK_LA0, AK_LO0 = 6371200.0, 60.0, 210.0, 2976.56, 40.53, 181.429
+
+
+def _ps_xy(la, lo):
+    rho = AK_R * (1 + math.sin(math.radians(AK_LAD))) * np.tan(np.pi / 4 - np.radians(la) / 2)
+    th = np.radians(lo - AK_LOV)
+    return rho * np.sin(th), -rho * np.cos(th)
+
+
+def ak_grid_xy(lat, lon):
+    """lat/lon (deg) -> fractional (column, row) on the NBM Alaska grid."""
+    x0, y0 = _ps_xy(AK_LA0, AK_LO0)
+    x, y = _ps_xy(np.asarray(lat, float), np.asarray(lon, float))
+    return (x - x0) / AK_D, (y - y0) / AK_D
+
+
+def ak_lonlat(col, row):
+    """Inverse of ak_grid_xy -> (lon, lat), lon continuous between about -210 and -90."""
+    x0, y0 = _ps_xy(AK_LA0, AK_LO0)
+    x = np.asarray(col, float) * AK_D + x0
+    y = np.asarray(row, float) * AK_D + y0
+    lat = 90 - 2 * np.degrees(np.arctan(np.hypot(x, y) / (AK_R * (1 + math.sin(math.radians(AK_LAD))))))
+    lon = AK_LOV + np.degrees(np.arctan2(x, -y))
+    return lon - 360, lat
+
+
 def _simplify(pts, tol):
     """Douglas-Peucker on an (n, 2) array, keeping the ends."""
     if len(pts) < 4:
@@ -325,10 +356,12 @@ def _simplify(pts, tol):
     return pts[keep]
 
 
-def snow_contours(a, stops, tol=0.15, min_area=1.0, up=2):
+def snow_contours(a, stops, tol=0.15, min_area=1.0, up=2, lonlat=None):
     """Snowfall (inches, NBM grid rows x columns) -> GeoJSON features, one MultiPolygon per colour band, so the map can
     draw sharp band edges at any zoom instead of stretching a picture. The field is smoothed a little first (about one
-    grid cell) so edges follow the terrain without the grid's stair steps. Display only."""
+    grid cell) so edges follow the terrain without the grid's stair steps. lonlat maps the grid's (column, row) to
+    (lon, lat): the CONUS grid's by default, ak_lonlat for the Alaska grid. Display only."""
+    lonlat = lonlat or lcc_lonlat
     import matplotlib
     matplotlib.use('Agg')
     import matplotlib.pyplot as plt
@@ -368,7 +401,7 @@ def snow_contours(a, stops, tol=0.15, min_area=1.0, up=2):
                     break
         polys = {}
         for i, (_, r) in enumerate(rings):
-            lon, lat = lcc_lonlat(r[:, 0], r[:, 1])
+            lon, lat = lonlat(r[:, 0], r[:, 1])
             coords = [[round(float(u), 3), round(float(v), 3)] for u, v in zip(lon, lat)]
             if coords[0] != coords[-1]:
                 coords.append(coords[0])
@@ -380,15 +413,81 @@ def snow_contours(a, stops, tol=0.15, min_area=1.0, up=2):
             feats.append({'type': 'Feature', 'properties': {'v': levels[k], 'c': '#%02x%02x%02x' % stops[k][1][:3]},
                           'geometry': {'type': 'MultiPolygon', 'coordinates': list(polys.values())}})
     plt.close(fig)
-    # outside NOAA's grid there is no forecast at all (not "no snow"): a frame around the grid's edge, drawn hatched-grey
-    nj, ni = nj0, ni0
-    edge = np.concatenate([np.c_[np.linspace(0, ni - 1, 80), np.zeros(80)], np.c_[np.full(60, ni - 1), np.linspace(0, nj - 1, 60)],
-                           np.c_[np.linspace(ni - 1, 0, 80), np.full(80, nj - 1)], np.c_[np.zeros(60), np.linspace(nj - 1, 0, 60)]])
-    lon, lat = lcc_lonlat(edge[:, 0], edge[:, 1])
-    hole = [[round(float(u), 3), round(float(v), 3)] for u, v in zip(lon, lat)] + [[round(float(lon[0]), 3), round(float(lat[0]), 3)]]
-    outer = [[-179, -5], [-5, -5], [-5, 80], [-179, 80], [-179, -5]]
-    feats.append({'type': 'Feature', 'properties': {'off': 1}, 'geometry': {'type': 'Polygon', 'coordinates': [outer, hole[::-1]]}})
     return feats
+
+
+
+def _grid_edge(lonlat, ni, nj):
+    """The outline of a model grid as (lon, lat) points, walking its four edges."""
+    e = np.concatenate([np.c_[np.linspace(0, ni - 1, 120), np.zeros(120)], np.c_[np.full(90, ni - 1), np.linspace(0, nj - 1, 90)],
+                        np.c_[np.linspace(ni - 1, 0, 120), np.full(120, nj - 1)], np.c_[np.zeros(90), np.linspace(nj - 1, 0, 90)]])
+    lon, lat = lonlat(e[:, 0], e[:, 1])
+    return list(zip(np.round(lon, 3).tolist(), np.round(lat, 3).tolist()))
+
+
+AK_WEST = -179.5    # the map stops at the date line; the far Aleutians west of it are left off
+
+
+def coverage_off(conus_shape, ak_shape=None):
+    """GeoJSON feature for everywhere the map has no NOAA forecast (drawn hatched grey, "no forecast" rather than
+    "no snow"): a frame round the map minus the CONUS grid and, when we have it, the Alaska grid."""
+    from shapely.geometry import Polygon, box, mapping
+    from shapely.ops import unary_union
+    nj, ni = conus_shape
+    cover = [Polygon(_grid_edge(lcc_lonlat, ni, nj))]
+    if ak_shape is not None:
+        cover.append(Polygon(_grid_edge(ak_lonlat, ak_shape[1], ak_shape[0])).intersection(box(AK_WEST, -5, -5, 85)))
+    off = box(-179.9, -5, -5, 80).difference(unary_union(cover).buffer(0))
+    geom = mapping(off)
+    rnd = lambda c: [[round(x, 3), round(y, 3)] for x, y in c]
+    if geom['type'] == 'Polygon':
+        geom = {'type': 'Polygon', 'coordinates': [rnd(r) for r in geom['coordinates']]}
+    else:
+        geom = {'type': 'MultiPolygon', 'coordinates': [[rnd(r) for r in p] for p in geom['coordinates']]}
+    return {'type': 'Feature', 'properties': {'off': 1}, 'geometry': geom}
+
+
+def want_ak_snow(p):
+    return 'asnow' if p[3] == 'ASNOW' and p[4] == 'surface' and acc_window(p, 6) and p[6] == '' else None
+
+
+def ak_snow_windows(cycle, conus_shape):
+    """NOAA NBM snowfall on its Alaska grid (public domain), summed over the same windows as the main map.
+    -> {hour: (inches, rows x columns, hours covered)}, or {} when the files aren't there. Cells that the CONUS grid also
+    covers are set to 0 here so the two layers never draw over each other, and so is everything west of the date line."""
+    def one(f):
+        b = fetch_fields(NBM_AK.format(d=cycle.strftime('%Y%m%d'), h=cycle.hour, f=f), want_ak_snow)
+        if not b or 'asnow' not in b:
+            return f, None
+        gid = eccodes.codes_new_from_message(b['asnow'])
+        try:
+            ni, nj = eccodes.codes_get(gid, 'Ni'), eccodes.codes_get(gid, 'Nj')
+            v = eccodes.codes_get_values(gid).reshape(nj, ni).copy()
+            if eccodes.codes_is_defined(gid, 'alternativeRowScanning') and eccodes.codes_get(gid, 'alternativeRowScanning') == 1:
+                v[1::2] = v[1::2, ::-1]
+        finally:
+            eccodes.codes_release(gid)
+        return f, np.where(v > 1e10, 0.0, v).astype(np.float32) * 39.3701
+    steps = list(range(6, MAP_HOURS + 1, 6))
+    with ThreadPoolExecutor(6) as ex:
+        got = dict(ex.map(one, steps))
+    out, acc, n = {}, None, 0
+    for f in steps:
+        if got[f] is None:          # stop at the first missing step so a window never claims hours it lacks
+            print(f'  Alaska snow map: missing f{f:03d}', file=sys.stderr)
+            break
+        acc = got[f] if acc is None else acc + got[f]
+        n += 1
+        if f in MAP_WINDOWS:
+            out[f] = (acc.copy(), n * 6)
+    if out:
+        nj, ni = acc.shape
+        jj, ii = np.mgrid[0:nj, 0:ni]
+        lon, lat = ak_lonlat(ii, jj)
+        c, r = lcc_grid_xy(lat, lon)
+        mask = ((c >= 0) & (c <= conus_shape[1] - 1) & (r >= 0) & (r <= conus_shape[0] - 1)) | (lon < AK_WEST)
+        out = {h: (np.where(mask, 0.0, a), hrs) for h, (a, hrs) in out.items()}
+    return out
 
 
 def write_snowmap(grid, places, cycle):
@@ -412,7 +511,17 @@ def write_snowmap(grid, places, cycle):
     off = (col < 0) | (col > ni - 1) | (row < 0) | (row > nj - 1)
     yy, xx = np.mgrid[0:H, 0:MAP_W]
     stripes = (xx + yy) % 10 < 3
-    wins = {}
+    try:
+        akw = ak_snow_windows(cycle, grid.shape)
+    except Exception as ex_:
+        print(f'Alaska snow map skipped: {ex_!r}', file=sys.stderr)
+        akw = {}
+    try:
+        off = coverage_off(grid.shape, next(iter(akw.values()))[0].shape if akw else None)
+    except Exception as ex_:
+        print(f'snow map coverage frame skipped: {ex_!r}', file=sys.stderr)
+        off = None
+    wins, akwins = {}, {}
     for hr, (acc, hours) in sorted(grid.acc_win.items()):
         a = map_coordinates(acc.reshape(nj, ni) * 39.3701, [row, col], order=1, cval=np.nan, prefilter=False)
         img = ramp(np.nan_to_num(a, nan=0.0))
@@ -421,16 +530,25 @@ def write_snowmap(grid, places, cycle):
         Image.fromarray(img, 'RGBA').save(os.path.join(HERE, name), 'WEBP', quality=80, method=4)
         wins[hr] = {'f': name, 'h': hours}
         try:   # sharp vector bands for the interactive map; the picture stays as the fallback for browsers without WebGL
-            feats = snow_contours(acc.reshape(nj, ni) * 39.3701, MAP_STOPS[1:])
+            feats = snow_contours(acc.reshape(nj, ni) * 39.3701, MAP_STOPS[1:]) + ([off] if off else [])
             vname = f'snowmap-{hr}-bands.json'
             json.dump({'type': 'FeatureCollection', 'features': feats}, open(os.path.join(HERE, vname), 'w'), separators=(',', ':'))
             wins[hr]['v'] = vname
         except Exception as ex_:
             print(f'snow map bands skipped ({hr} h): {ex_!r}', file=sys.stderr)
-    json.dump({'cycle': cycle.strftime('%Y-%m-%dT%HZ'), 'bounds': list(MAP_BOUNDS), 'win': wins,
+        if hr in akw:
+            try:
+                a, hrs = akw[hr]
+                aname = f'snowmap-ak-{hr}-bands.json'
+                json.dump({'type': 'FeatureCollection', 'features': snow_contours(a, MAP_STOPS[1:], lonlat=ak_lonlat)},
+                          open(os.path.join(HERE, aname), 'w'), separators=(',', ':'))
+                akwins[hr] = {'v': aname, 'h': hrs}
+            except Exception as ex_:
+                print(f'Alaska snow map bands skipped ({hr} h): {ex_!r}', file=sys.stderr)
+    json.dump({'cycle': cycle.strftime('%Y-%m-%dT%HZ'), 'bounds': list(MAP_BOUNDS), 'win': wins, 'ak': {'win': akwins},
                'stops': [[s_, '#%02x%02x%02x' % rgba[:3]] for s_, rgba in MAP_STOPS[1:]]},
               open(os.path.join(HERE, 'snowmap.json'), 'w'), separators=(',', ':'))
-    print('snow map:', MAP_W, 'x', H, 'windows', {k: v['h'] for k, v in wins.items()})
+    print('snow map:', MAP_W, 'x', H, 'windows', {k: v['h'] for k, v in wins.items()}, 'Alaska', {k: v['h'] for k, v in akwins.items()})
 
 
 NEED = {'nbm': {'apcp', 'tmp', 'wind'}, 'gfs': {'apcp', 'tmp', 'u', 'v'}}

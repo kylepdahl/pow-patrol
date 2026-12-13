@@ -3,6 +3,7 @@
 Goal: a free, fast, trustworthy snow forecast site and app with the same kinds of features as OpenSnow, or better, built on our own work and on data we're allowed to use commercially.
 
 ## How to compete legitimately (read first)
+- Alaska on the snow map (Dec 13, PR): NOAA NBM's separate Alaska grid (public domain), same bands and colours; terrain shading and the no-WebGL picture are still lower-48 only.
 - **Build the same *kinds* of features, never the same stuff.** Don't copy OpenSnow's code, text, design assets, brand, logos, layout details that are distinctive, forecaster writing, photos or data. Similar categories (forecasts, maps, alerts) are fine; look-alike branding is not. Pow Patrol needs its own name, look and voice.
 - **Data comes only from sources that allow commercial use** (see AGENTS.md). No scraping of OpenSnow or other forecast sites. If a feature needs licensed data (resort lift status, webcam feeds, resort-reported snowfall), either link out to the resort or skip it until there's a written agreement.
 - **Don't fake it.** No invented reviews, forecasters, testimonials or accuracy claims. Any accuracy number shown must come from our own scoring against measured data.

@@ -4,12 +4,13 @@
 //                    Canada CDEM under the Open Government Licence – Canada, INEGI Continental relief 2016).
 //   Land, lines, towns: map_geo.json (tools/make_map_geo.py, Natural Earth, public domain).
 //   Label font: fonts/ (Noto Sans, SIL Open Font License 1.1, see fonts/OFL.txt).
-//   Snow colours: snowmap-*-bands.json, sharp contour bands (or snowmap-*.webp where those are missing and for browsers
+//   Snow colours: snowmap-*-bands.json (and snowmap-ak-*-bands.json for Alaska), sharp contour bands (or snowmap-*.webp where those are missing and for browsers
 //                 without WebGL) from build_forecast.py, NOAA National Blend of Models snowfall, public domain.
 //   Ski area dots: our own forecast; locations from OpenStreetMap (ODbL), credited in the footer.
 //   Snow stations (optional layer): measured depth at USDA NRCS SNOTEL stations (public domain), stations.json from build_pages.py.
 // ppMap(M) gets: d = ski areas [id, name, state, lon, lat, 1-day, 3-day, 5-day inches], r = regions [name, [w,s,e,n]],
-// s = state names, win = {hours: picture url}, vec = {hours: band file url} (optional), b = picture bounds [w,s,e,n], hsb = terrain tile bounds,
+// s = state names, win = {hours: picture url}, vec = {hours: band file url} (optional), vak = {hours: Alaska band file url} (optional),
+// b = picture bounds [w,s,e,n], hsb = terrain tile bounds,
 // stops = [[inches, colour]...], geo = map_geo.json url, sn = stations.json url (or absent).
 function ppMap(M) {
   const $ = id => document.getElementById(id);
@@ -41,7 +42,7 @@ function ppMap(M) {
   try {
   map = new maplibregl.Map({
     container: 'map', bounds: M.r[0][1], fitBoundsOptions: {padding: 16}, minZoom: 2.3, maxZoom: 11,
-    maxBounds: [[-170, 5], [-30, 68]], dragRotate: false, pitchWithRotate: false, touchPitch: false,
+    maxBounds: [[-179, 5], [-30, 74]], dragRotate: false, pitchWithRotate: false, touchPitch: false,
     attributionControl: false, renderWorldCopies: false, fadeDuration: 150,
     style: {
       version: 8,
@@ -52,6 +53,8 @@ function ppMap(M) {
         ...(M.hs8 ? {hs8: {type: 'raster', tiles: [base + 'tiles/hs8/{z}/{x}/{y}.webp'], tileSize: 256, minzoom: 8, maxzoom: 8, bounds: M.hs8}} : {}),
         snow: {type: 'image', url: M.win[win], coordinates: corners},
         ...(M.vec ? {bands: {type: 'geojson', data: M.vec[win], tolerance: 0.25, buffer: 64}} : {}),
+        // Alaska: NOAA's separate Alaska grid of the same blend, drawn the same way
+        ...(M.vec && M.vak ? {bandsak: {type: 'geojson', data: M.vak[win] || M.vak[120], tolerance: 0.25, buffer: 64}} : {}),
         pts: {type: 'geojson', data: pts}
       },
       layers: [
@@ -67,7 +70,14 @@ function ppMap(M) {
             paint: {'fill-color': ['get', 'c'], 'fill-antialias': true,
               'fill-opacity': ['interpolate', ['linear'], ['get', 'v'], 1, .55, 6, .7, 12, .76, 60, .82]}},
           {id: 'bandline', type: 'line', source: 'bands', filter: ['has', 'v'], minzoom: 4.5,
-            paint: {'line-color': ['get', 'c'], 'line-opacity': .85, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, .3, 10, 1]}}
+            paint: {'line-color': ['get', 'c'], 'line-opacity': .85, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, .3, 10, 1]}},
+          ...(M.vak ? [
+            {id: 'bandfillak', type: 'fill', source: 'bandsak', filter: ['has', 'v'],
+              paint: {'fill-color': ['get', 'c'], 'fill-antialias': true,
+                'fill-opacity': ['interpolate', ['linear'], ['get', 'v'], 1, .55, 6, .7, 12, .76, 60, .82]}},
+            {id: 'bandlineak', type: 'line', source: 'bandsak', filter: ['has', 'v'], minzoom: 4.5,
+              paint: {'line-color': ['get', 'c'], 'line-opacity': .85, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, .3, 10, 1]}}
+          ] : [])
         ] : [{id: 'snow', type: 'raster', source: 'snow', paint: {'raster-opacity': .88, 'raster-resampling': 'linear', 'raster-fade-duration': 0}}]),
         {id: 'state', type: 'line', source: 'geo', filter: ['==', ['get', 'k'], 'state'],
           paint: {'line-color': C.line, 'line-opacity': .5, 'line-width': ['interpolate', ['linear'], ['zoom'], 3, .5, 8, 1.2]}},
@@ -146,6 +156,7 @@ function ppMap(M) {
     document.querySelectorAll('#wins button').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.w === h)));
     $('lgt').textContent = NAME[h];
     if (!map) { $('stillimg').setAttribute('href', M.win[h]); list(); return; }
+    if (M.vec && M.vak && M.vak[h] && map.getSource('bandsak')) map.getSource('bandsak').setData(M.vak[h]);
     if (M.vec) map.getSource('bands').setData(M.vec[h]); else map.getSource('snow').updateImage({url: M.win[h], coordinates: corners});
     map.setPaintProperty('dot', 'circle-color', col(k));
     map.setPaintProperty('dot', 'circle-radius', rad(k));
@@ -159,7 +170,7 @@ function ppMap(M) {
   }
   const wire = () => document.querySelectorAll('#wins button').forEach(b => b.addEventListener('click', () => setWin(+b.dataset.w)));
   if (map) map.on('load', wire); else wire();
-  for (const h of [24, 72]) if (M.vec) { if (map) map.once('idle', () => fetch(M.vec[h]).catch(() => {})); } else new Image().src = M.win[h];   // fetch the others early so the switch is quick
+  for (const h of [24, 72]) if (M.vec) { if (map) map.once('idle', () => { fetch(M.vec[h]).catch(() => {}); if (M.vak && M.vak[h]) fetch(M.vak[h]).catch(() => {}); }); } else new Image().src = M.win[h];   // fetch the others early so the switch is quick
 
   // ----- tap a ski area -----
   const card = $('pick');

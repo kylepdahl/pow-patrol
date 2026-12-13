@@ -517,10 +517,10 @@ def write_snowmap(grid, places, cycle):
         print(f'Alaska snow map skipped: {ex_!r}', file=sys.stderr)
         akw = {}
     try:
-        off = coverage_off(grid.shape, next(iter(akw.values()))[0].shape if akw else None)
+        cov = coverage_off(grid.shape, next(iter(akw.values()))[0].shape if akw else None)
     except Exception as ex_:
         print(f'snow map coverage frame skipped: {ex_!r}', file=sys.stderr)
-        off = None
+        cov = None
     wins, akwins = {}, {}
     for hr, (acc, hours) in sorted(grid.acc_win.items()):
         a = map_coordinates(acc.reshape(nj, ni) * 39.3701, [row, col], order=1, cval=np.nan, prefilter=False)
@@ -530,7 +530,7 @@ def write_snowmap(grid, places, cycle):
         Image.fromarray(img, 'RGBA').save(os.path.join(HERE, name), 'WEBP', quality=80, method=4)
         wins[hr] = {'f': name, 'h': hours}
         try:   # sharp vector bands for the interactive map; the picture stays as the fallback for browsers without WebGL
-            feats = snow_contours(acc.reshape(nj, ni) * 39.3701, MAP_STOPS[1:]) + ([off] if off else [])
+            feats = snow_contours(acc.reshape(nj, ni) * 39.3701, MAP_STOPS[1:]) + ([cov] if cov else [])
             vname = f'snowmap-{hr}-bands.json'
             json.dump({'type': 'FeatureCollection', 'features': feats}, open(os.path.join(HERE, vname), 'w'), separators=(',', ':'))
             wins[hr]['v'] = vname

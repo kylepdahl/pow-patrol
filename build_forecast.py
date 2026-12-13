@@ -75,6 +75,16 @@ def ratio(t, wind):
     return r * (1 - min(.3, max(0, (wind or 0) - 15) * .012))
 
 
+def slr_curve(tf, mph):
+    """ratio() for arrays of temperature (F) and wind (mph): NaN where the temperature is missing. Display only:
+    weather.json uses it to estimate snow quality on days the NBM gives no ratio; snow amounts don't use it."""
+    tf = np.asarray(tf, float)
+    r = np.interp(tf, [a for a, _ in SLR], [b for _, b in SLR])
+    r = np.where(tf <= SLR[0][0], SLR[0][1], r)
+    r = r * (1 - np.clip((np.nan_to_num(mph) - 15) * .012, 0, .3))
+    return np.where(np.isnan(tf), np.nan, r)
+
+
 def get(url, headers=None, tries=4):
     for i in range(tries):
         try:
@@ -806,6 +816,7 @@ def write_weather(places, now, nbm_c, fdates, nbm, gfs, ecm, nbm_extra, nbm_ok, 
     hi, lo, wmax, gmax = (np.full((n, nd), np.nan) for _ in range(4))
     cnt = np.zeros((n, nd))
     slw, sls, rw, rs = (np.zeros((n, nd)) for _ in range(4))
+    ew, es = np.zeros((n, nd)), np.zeros((n, nd))   # our own ratio estimate (SLR curve), weighted by liquid
     tzs = [p['tz'] for p in places]
     cache = {}
 
@@ -821,7 +832,7 @@ def write_weather(places, now, nbm_c, fdates, nbm, gfs, ecm, nbm_extra, nbm_ok, 
     for end in sorted(set(nbm) | set(ecm) | set(gfs)):
         if end <= nbm_c or end < now:
             continue
-        t = w = None
+        t = w = q = None
         for src, series in (('gfs', gfs), ('ecm', ecm), ('nbm', nbm)):   # later sources win where they have data
             if end not in series:
                 continue
@@ -829,6 +840,8 @@ def write_weather(places, now, nbm_c, fdates, nbm, gfs, ecm, nbm_extra, nbm_ok, 
             ok = ~np.isnan(tt) & (nbm_ok if src == 'nbm' else True)
             t = np.where(ok, tt, np.nan if t is None else t)
             w = np.where(ok, ww, np.nan if w is None else w)
+            qq = np.nan_to_num(series[end][0])
+            q = np.where(ok, qq, 0.0 if q is None else q)
         if t is None:
             continue
         ks = day_index(end)
@@ -841,6 +854,11 @@ def write_weather(places, now, nbm_c, fdates, nbm, gfs, ecm, nbm_extra, nbm_ok, 
         lo[rows, cols] = np.fmin(lo[rows, cols], tf)
         cnt[rows, cols] += ~np.isnan(tf)
         wmax[rows, cols] = np.fmax(wmax[rows, cols], mph)
+        er = slr_curve(tf, mph)   # our measured Utah curve; weight wet hours most, dry ones a little
+        eg = ~np.isnan(er)
+        ewt = np.where(eg, q[rows] + 0.05, 0.0)
+        ew[rows, cols] += ewt
+        es[rows, cols] += np.where(eg, ewt * np.nan_to_num(er), 0.0)
         ex = nbm_extra.get(end)
         if ex and end in nbm:
             use = nbm_ok[rows]
@@ -857,14 +875,15 @@ def write_weather(places, now, nbm_c, fdates, nbm, gfs, ecm, nbm_extra, nbm_ok, 
     with np.errstate(all='ignore'):
         sl = np.where(slw >= 1.0, sls / slw / 0.3048 / 100, np.nan)   # hundreds of feet
         r = np.where(rw >= 1.0, rs / rw, np.nan)
+        re = np.where(ew > 0, es / ew, np.nan)
     hi[cnt < 2] = np.nan     # one reading (late today, or the last day) is not a high and a low
     lo[cnt < 2] = np.nan
 
     def ints(a):
         return [None if np.isnan(x) else int(round(x)) for x in a]
     out = {'updated': now.strftime('%Y-%m-%dT%H:%MZ'), 'dates': fdates,
-           'keys': ['high_f', 'low_f', 'wind_mph', 'gust_mph', 'snow_level_100ft', 'snow_ratio'],
-           'p': {p['id']: [ints(hi[i]), ints(lo[i]), ints(wmax[i]), ints(gmax[i]), ints(sl[i]), ints(r[i])]
+           'keys': ['high_f', 'low_f', 'wind_mph', 'gust_mph', 'snow_level_100ft', 'snow_ratio', 'snow_ratio_est'],
+           'p': {p['id']: [ints(hi[i]), ints(lo[i]), ints(wmax[i]), ints(gmax[i]), ints(sl[i]), ints(r[i]), ints(re[i])]
                  for i, p in enumerate(places)}}
     path = os.path.join(HERE, 'weather.json')
     json.dump(out, open(path, 'w'), separators=(',', ':'))

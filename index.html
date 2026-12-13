@@ -122,6 +122,7 @@ dialog.pk[open]{display:flex}dialog.pk::backdrop{background:#000a}
 .strip small{font-size:10px;margin-top:3px;white-space:nowrap;line-height:1.15;text-align:center}.strip small b{display:block;font-weight:600;color:var(--ink)}.strip .lo i,.strip .lo em{opacity:.5}.strip .ws{display:none}.strip .tdy b,.strip .tdy small{color:#1d4ed8}.strip .tdy .wl{font-size:9px}.strip em{font-size:11px}.skl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);border-top:1px solid var(--line);padding-top:3px;margin:2px 0 6px}.strip .tdy small{font-weight:700}@media(prefers-color-scheme:dark){.strip .tdy b,.strip .tdy small{color:#7aa7ff}}
 .q1{background:#2563eb!important}.q2{background:#8ab8f5!important}.q3{background:#8e8a80!important}.q0{background:repeating-linear-gradient(135deg,#c9ccd3 0 3px,#e2e4e8 3px 6px)!important}
 @media(prefers-color-scheme:dark){.q1{background:#4f86ff!important}.q2{background:#a9c7f5!important}.q3{background:#77716a!important}.q0{background:repeating-linear-gradient(135deg,#3a3a40 0 3px,#2a2a2e 3px 6px)!important}}
+.est{background-image:radial-gradient(rgba(255,255,255,.65) 1.1px,transparent 1.5px)!important;background-size:5px 5px!important}
 .tline{position:relative;height:62px;margin:4px 0 2px}.tline svg{position:absolute;left:0;right:0;top:13px;width:100%;height:36px;overflow:visible}
 .tline .hl,.tline .ll{fill:none;stroke-width:2;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.tline .hl{stroke:#ea580c}.tline .ll{stroke:#0e7490}
 .tline .frz{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;opacity:.6}
@@ -217,7 +218,7 @@ function card(p){
   const n10=sum(c.fc.slice(0,10)),strip=c.fc.slice(0,15),top=Math.max(6,...strip.map(x=>x||0));
   const bars=strip.map((v,i)=>{const d=new Date(fcDays[i]+'T12:00'),h=v==null?0:Math.max(3,Math.round(66*Math.min(v,top)/top));let bc=v==null||v<1?'':v<4?'b1':v<8?'b2':v<12?'b3':v<18?'b4':'b5';
     const wd=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d.getDay()];let qn='';
-    if(X&&v!=null&&v>=0.5){const w=wxAt(p.id,fcDays[i]),q=qual(w?w[2]:null);bc=q[0];qn=', '+q[1]}
+    if(X&&v!=null&&v>=0.5){const w=wxAt(p.id,fcDays[i]),q=qual(w?w[2]:null,w?w[3]:null);bc=q[0];qn=', '+q[1]}
     return `<div class="${[i===0?'tdy':'',i>=7?'lo':''].join(' ').trim()}" title="${wd} ${d.getDate()}: ${v==null?'–':v.toFixed(1)+' in'}${qn}"><em>${v!=null&&v>=1?Math.round(v):''}</em><i class="${bc}" style="height:${h}px"></i><small><span class="wl">${i===0?'Today':wd}</span><span class="ws">${i===0?'Tdy':wd[0]}</span><b>${d.getDate()}</b></small></div>`}).join('')+'</div><div class="skl"><span>Days 1–7</span><span>8–15: trends only</span></div>'+(X?temps(p.id,fcDays)+QKEY:'');
   return {id:p.id,name:p.n,next5:c.n5??-1,html:`<section class="card pc"><div class="pch">
 <div class="nm"><h2><a href="${p.k==='r'?`snow/${p.id}.html`:'#'}" ${p.k==='r'?'':'onclick="return false"'}>${esc(p.n)}</a></h2><small>${sub(p)}</small></div>
@@ -235,7 +236,7 @@ ${groups(pastDays,past,['11–15 days ago','6–10 days ago','1–5 days ago'],t
 ${m?`<p><small>Model estimate for the same days</small></p>${groups(pastDays,modelPast,['11–15 days ago','6–10 days ago','1–5 days ago'],today)}`:''}</details></section>`};
 }
 // ---- snow quality (our snow-to-liquid ratio) and daily high/low, from wx15.json; display only ----
-const qual=r=>r==null?['q0','no ratio']:r>=15?['q1','light and dry']:r>=10?['q2','medium']:['q3','heavy and wet'];
+const qual=(r,e)=>{const v=r??e;if(v==null)return['q0','no ratio'];const q=v>=15?['q1','light and dry']:v>=10?['q2','medium']:['q3','heavy and wet'];return r==null?[q[0]+' est',q[1]+' (our estimate from temperature)']:q};
 const wxAt=(id,d)=>{if(!X||!X.p[id])return null;const k=X.dates.indexOf(d);return k<0?null:X.p[id].map(c=>c[k])};
 function temps(id,days){
   const hl=days.map(d=>(wxAt(id,d)||[null,null]).slice(0,2)),vals=hl.flat().filter(x=>x!=null);if(vals.length<4)return '';
@@ -244,7 +245,7 @@ function temps(id,days){
   const frz=lo<32&&32<lo+span?`<line class="frz" x1="0" x2="150" y1="${y(32)}" y2="${y(32)}"/>`:'';
   return `<div class="tline" role="img" aria-label="Daily high and low temperature, °F"><svg viewBox="0 0 150 40" preserveAspectRatio="none" aria-hidden="true">${frz}${line(0,'hl')}${line(1,'ll')}</svg><div class="tg">${hl.map(([a,b],i)=>`<div title="${dayLabel(days[i])}: high ${a==null?'–':a+'°F'}, low ${b==null?'–':b+'°F'}"><span class="th">${a==null?'':a}</span><span class="tlo">${b==null?'':b}</span></div>`).join('')}</div></div>`;
 }
-const QKEY='<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i class="q2"></i>Medium</span><span><i class="q3"></i>Heavy, wet</span><span><i class="q0"></i>No ratio</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>';
+const QKEY='<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i class="q2"></i>Medium</span><span><i class="q3"></i>Heavy, wet</span><span><i class="q2 est"></i>Dotted: our estimate</span><span><i class="q0"></i>No ratio</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>';
 let xLoading=null;
 const loadX=()=>xLoading||(xLoading=fetch('wx15.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).then(d=>{if(d){X=d;if(fav.length&&!$('pk').open)render()}}).catch(()=>{}));
 // ---- daily weather (weather.json), loaded only when someone opens "Daily weather" ----
@@ -252,10 +253,10 @@ let W=null;
 const loadW=()=>W||(W=fetch('weather.json',{cache:'no-cache'}).then(r=>r.json()));
 function wxTable(id,w){
   const a=w.p[id],s=series(id);if(!a)return '<small>No weather data for this place yet.</small>';
-  const d='–',rows=w.dates.slice(0,15).map((t,k)=>{const [hi,lo,wi,gu,sl,r]=a.map(c=>c[k]),sn=s?s[F.dates.indexOf(t)]:null;
-    return `<tr><td>${dayLabel(t)}</td><td class="avg">${sn==null?d:sn.toFixed(1)+'"'}</td><td>${r==null?d:r+':1'}</td><td>${hi==null||lo==null?d:hi+'° / '+lo+'°'}</td><td>${wi==null?d:wi+(gu==null?'':' ('+gu+')')}</td><td>${sl==null?d:(sl*100).toLocaleString()+' ft'}</td></tr>`}).join('');
+  const d='–',rows=w.dates.slice(0,15).map((t,k)=>{const [hi,lo,wi,gu,sl,r,re]=a.map(c=>c[k]),sn=s?s[F.dates.indexOf(t)]:null;
+    return `<tr><td>${dayLabel(t)}</td><td class="avg">${sn==null?d:sn.toFixed(1)+'"'}</td><td>${r==null?(re==null?d:'~'+re+':1'):r+':1'}</td><td>${hi==null||lo==null?d:hi+'° / '+lo+'°'}</td><td>${wi==null?d:wi+(gu==null?'':' ('+gu+')')}</td><td>${sl==null?d:(sl*100).toLocaleString()+' ft'}</td></tr>`}).join('');
   return `<div class="tablewrap"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>${rows}</table></div>
-<p><small>°F at this spot's elevation, from 6-hourly model values. Wind is the strongest 10 m wind in mph, gusts in brackets. Ratio is inches of snow per inch of water (higher is lighter snow). Snow level is where rain turns to snow while it's precipitating. Ratio, gusts and snow level run about 10 days out.</small></p>`;
+<p><small>°F at this spot's elevation, from 6-hourly model values. Wind is the strongest 10 m wind in mph, gusts in brackets. Ratio is inches of snow per inch of water (higher is lighter snow). Snow level is where rain turns to snow while it's precipitating. Ratio, gusts and snow level run about 10 days out; a ratio with ~ is our own estimate from the temperature.</small></p>`;
 }
 document.addEventListener('toggle',e=>{const el=e.target;if(el.open&&el.dataset&&el.dataset.hr&&!el.dataset.done){el.dataset.done=1;ppHourly(el.querySelector('.hr'),'hourly/'+el.dataset.hr+'.json')}},true);
 document.addEventListener('toggle',e=>{const el=e.target;if(!el.open||!el.dataset||!el.dataset.wx||el.dataset.done)return;

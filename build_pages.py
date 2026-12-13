@@ -92,6 +92,7 @@ CSS = (':root{--bg:#f6f6f7;--card:#fff;--ink:#0a0a0a;--mute:#5b5b66;--line:#e4e4
        '.bars i{display:block;width:100%;max-width:30px;border-radius:5px 5px 2px 2px;background:var(--h0)}.bars .b1{background:#8cc4ff}.bars .b2{background:#45a0f0}.bars .b3{background:#2563eb}.bars .b4{background:#7c5cff}.bars .b5{background:#d946ef}'
        '.q1{background:#2563eb!important}.q2{background:#8ab8f5!important}.q3{background:#8e8a80!important}.q0{background:repeating-linear-gradient(135deg,#c9ccd3 0 3px,#e2e4e8 3px 6px)!important}'
        '@media(prefers-color-scheme:dark){.q1{background:#4f86ff!important}.q2{background:#a9c7f5!important}.q3{background:#77716a!important}.q0{background:repeating-linear-gradient(135deg,#3a3a40 0 3px,#2a2a2e 3px 6px)!important}}'
+       '.est{background-image:radial-gradient(rgba(255,255,255,.65) 1.1px,transparent 1.5px)!important;background-size:5px 5px!important}'
        '.tline{position:relative;height:74px;margin:6px 0 4px}.tline svg{position:absolute;left:0;right:0;top:15px;width:100%;height:44px;overflow:visible}'
        '.tline .hl,.tline .ll{fill:none;stroke-width:2.25;vector-effect:non-scaling-stroke;stroke-linejoin:round;stroke-linecap:round}.tline .hl{stroke:#ea580c}.tline .ll{stroke:#0e7490}'
        '.tline .frz{stroke:var(--mute);stroke-width:1;stroke-dasharray:3 3;vector-effect:non-scaling-stroke;opacity:.6}'
@@ -184,11 +185,14 @@ def shell(title, desc, path, body, depth=1, hero='', head='', cls='', active='')
 <script>if('serviceWorker'in navigator)navigator.serviceWorker.register('{up}sw.js').catch(()=>{{}});document.querySelectorAll('time.upd').forEach(e=>{{const d=new Date(e.getAttribute('datetime'));if(!isNaN(d))e.textContent=d.toLocaleString([],{{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}})}})</script>'''
 
 
-def quality(r):
-    """Snow quality from our snow-to-liquid ratio (inches of snow per inch of water): display only, no forecast change."""
-    if r is None:
+def quality(r, est=None):
+    """Snow quality from the snow-to-liquid ratio (inches of snow per inch of water): display only, no forecast change.
+    r is the NBM's ratio; where it has none, est is our own estimate from forecast temperature (dotted bars)."""
+    if r is None and est is None:
         return 'q0', 'no ratio'
-    return ('q1', 'light and dry') if r >= 15 else ('q2', 'medium') if r >= 10 else ('q3', 'heavy and wet')
+    v, tag, cls = (r, '', '') if r is not None else (est, ' (our estimate from temperature)', ' est')
+    c, n = ('q1', 'light and dry') if v >= 15 else ('q2', 'medium') if v >= 10 else ('q3', 'heavy and wet')
+    return c + cls, n + tag
 
 
 def temps15(dates, ti, n, wx, pid):
@@ -220,7 +224,7 @@ def temps15(dates, ti, n, wx, pid):
 
 
 QKEY = ('<div class="qkey"><span><i class="q1"></i>Light, dry</span><span><i class="q2"></i>Medium</span><span><i class="q3"></i>Heavy, wet</span>'
-        '<span><i class="q0"></i>No ratio</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>')
+        '<span><i class="q2 est"></i>Dotted: our estimate</span><span><i class="q0"></i>No ratio</span><span><i class="kh"></i>High °F</span><span><i class="kl"></i>Low °F</span></div>')
 
 
 def bars15(dates, days, ti, wx=None, pid=None, tz=None):
@@ -234,7 +238,7 @@ def bars15(dates, days, ti, wx=None, pid=None, tz=None):
         d = date.fromisoformat(dates[ti + i])
         h = 0 if v is None else max(3, round(118 * min(v, top) / top))
         w = wx_day(wx, pid, dates[ti + i]) if pid else None
-        bc, qn = quality(w[5] if w else None)
+        bc, qn = quality(w[5] if w else None, w[6] if w and len(w) > 6 else None)
         if v is None or v < 0.5:
             bc, qn = '', ''
         cls = 'lo' if i >= 7 else ''
@@ -265,8 +269,9 @@ def main():
     if wx:   # home page cards only need high, low and snow ratio: a smaller file than weather.json
         k = wx['keys']
         ih, il, ir = k.index('high_f'), k.index('low_f'), k.index('snow_ratio')
+        ie = k.index('snow_ratio_est') if 'snow_ratio_est' in k else None
         os.makedirs(OUT, exist_ok=True)
-        json.dump({'dates': wx['dates'], 'p': {i: [a[ih], a[il], a[ir]] for i, a in wx['p'].items()}},
+        json.dump({'dates': wx['dates'], 'p': {i: [a[ih], a[il], a[ir]] + ([a[ie]] if ie is not None else []) for i, a in wx['p'].items()}},
                   open(os.path.join(OUT, 'wx15.json'), 'w'), separators=(',', ':'))
     rpath = os.path.join(HERE, 'ranges.json')
     rg = json.load(open(rpath)) if os.path.exists(rpath) else None   # low/likely/high; pages still build without it
@@ -325,8 +330,8 @@ def main():
 <div class="tw"><table><tr><th>Day</th><th>Snow</th><th>Ratio</th><th>High / low</th><th>Wind</th><th>Snow level</th></tr>{rows}</table></div>
 <p class="mut">Snow is inches per day, converted from model liquid precipitation with a temperature-based snow ratio. Ratio is inches of snow per inch of water (higher is lighter, drier snow).
 Temperatures are °F at the forecast point's elevation, from 6-hourly model values, so highs and lows are approximate. Wind is the strongest 10 m wind in mph, with gusts in brackets.
-Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.</p></details>
-<p class="mut">Bar colour is snow quality from our snow-to-liquid ratio: light and dry is 15 or more inches of snow per inch of water, medium is 10 to 15, heavy and wet is under 10. The ratio comes from the National Blend of Models, which only gives one on days it expects real precipitation, out to about 10 days; striped bars are days with no ratio. The lines are each day's high and low in °F at the forecast point's elevation; the dashed line is freezing.</p>
+Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out; a ratio with ~ is our own estimate from the temperature.</p></details>
+<p class="mut">Bar colour is snow quality from our snow-to-liquid ratio: light and dry is 15 or more inches of snow per inch of water, medium is 10 to 15, heavy and wet is under 10. The ratio comes from the National Blend of Models, which only gives one on days it expects real precipitation, out to about 10 days. On other days the bar is dotted: that's our own estimate from the forecast temperature, using a snow-to-liquid curve we measured at Utah snow boards. It's an average, so it rarely calls a day light and dry, and it's less certain than the model's ratio. Striped bars have neither. The lines are each day's high and low in °F at the forecast point's elevation; the dashed line is freezing.</p>
 <p class="mut">Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
 <section class="card" id="hours"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
 {sc}
@@ -608,11 +613,12 @@ def wx_day(wx, pid, d):
 
 def day_row(d, snow, w):
     dash = '–'
-    hi, lo, wind, gust, sl, r = w if w else [None] * 6
+    hi, lo, wind, gust, sl, r = (w or [None] * 6)[:6]
+    est = w[6] if w and len(w) > 6 else None   # our estimate from temperature, shown with ~ where the NBM has no ratio
     temp = dash if hi is None or lo is None else f'{hi}° / {lo}°'
     wtxt = dash if wind is None else f'{wind}' + (f' ({gust})' if gust is not None else '')
     return ('<tr><td>%s</td><td><span class="chip%s">%s</span></td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>' % (
-        wk(d), heat(snow), dash if snow is None else '%.1f"' % snow, dash if r is None else f'{r}:1', temp, wtxt,
+        wk(d), heat(snow), dash if snow is None else '%.1f"' % snow, (dash if est is None else f'~{est}:1') if r is None else f'{r}:1', temp, wtxt,
         dash if sl is None else f"{sl * 100:,} ft"))
 
 

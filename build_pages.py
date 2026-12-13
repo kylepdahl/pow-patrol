@@ -38,6 +38,7 @@ CSS = (':root{--bg:#f6f6f7;--card:#fff;--ink:#0a0a0a;--mute:#5b5b66;--line:#e4e4
        '.hk{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin:8px 0 0}.hk b{color:var(--ink)}'
        '.hk i{display:inline-block;width:12px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}.ks{background:var(--h3)}.kt{background:#f59e0b;height:3px!important;vertical-align:3px!important}'
        '.ht .dr th{text-align:left;background:var(--h0);font-size:12px;color:var(--ink)}.sv{font-weight:700}'
+       '.rl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.rl a{display:inline-flex;align-items:center;padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:inherit;text-decoration:none;font-weight:600;font-size:14px}.rl a:hover{border-color:#2563eb;color:#2563eb}.rl a span{opacity:.6;margin-left:4px}'
        '.rr{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.rr:last-of-type{border-bottom:0}'
        '.rw{font-size:13px;color:var(--mute)}.rv{font-weight:700;text-align:right}.rv small{font-weight:400}'
        '.rg{grid-column:1/3;position:relative;height:12px;border-radius:6px;background:var(--h0)}.rg i{position:absolute;top:0;bottom:0;border-radius:6px;background:var(--h1)}'
@@ -116,6 +117,29 @@ AVY = {'UT': ('Utah Avalanche Center', 'https://utahavalanchecenter.org/'),
        'CO': ('Colorado Avalanche Information Center', 'https://avalanche.state.co.us/forecasts')}
 
 
+RESORT_LINKS = [('report', 'Snow report'), ('lifts', 'Lifts and terrain'), ('cams', 'Webcams'), ('roads', 'Roads and parking'), ('parking', 'Parking'), ('site', 'Website')]
+
+
+def resort_card(lk, p):
+    """'From the resort' card: plain links to the ski area's own website (resort_links.json). Links only: we show
+    none of the resort's own numbers, text or images, and say we are not affiliated."""
+    if not lk:
+        return ''
+    seen, items = set(), ''
+    for key, label in RESORT_LINKS:
+        url = lk.get(key)
+        if not url or url in seen or (key == 'parking' and 'roads' in lk):
+            continue
+        seen.add(url)
+        items += f'<a href="{esc(url)}" target="_blank" rel="noopener external">{label}<span aria-hidden="true"> ↗</span></a>'
+    n = esc(p['n'])
+    lead = (f'Lift status, cameras and the resort’s own snow report, on {n}’s website.' if len(seen) > 1
+            else f'For lift status and the resort’s own conditions, see {n}’s website.')
+    return (f'<section class="card" id="resort"><h2>From {n}</h2><p class="lead">{lead}</p>'
+            f'<div class="rl">{items}</div><p class="mut">These links open {n}’s own website. Whiteroom isn’t affiliated with {n}, '
+            'and the resort’s reported snow can differ from our forecast.</p></section>')
+
+
 def avy_card(p):
     st = p.get('st', '')
     if st in AVY:
@@ -183,6 +207,8 @@ def main():
     wx = json.load(open(wpath)) if os.path.exists(wpath) else None   # daily weather; pages still build without it
     rpath = os.path.join(HERE, 'ranges.json')
     rg = json.load(open(rpath)) if os.path.exists(rpath) else None   # low/likely/high; pages still build without it
+    lpath = os.path.join(HERE, 'resort_links.json')
+    links = json.load(open(lpath))['p'] if os.path.exists(lpath) else {}   # resorts' own websites (links only)
     spath = os.path.join(HERE, 'snotel.json')
     sn = json.load(open(spath)) if os.path.exists(spath) else None   # SNOTEL season history; pages still build without it
     fresh = (date.today() - timedelta(days=3)).isoformat()   # skip stations that stopped reporting
@@ -224,7 +250,8 @@ def main():
         rc, sc = range_card(rg, p), snow_card(sn, stations, p)
         rc = rc.replace('<section class="card">', '<section class="card" id="range">', 1)
         sc = sc.replace('<section class="card">', '<section class="card" id="measured">', 1)
-        tabs = [('days', '15 days'), ('hours', 'Hourly')] + ([('range', 'Storm range')] if rc else []) + ([('measured', 'Measured')] if sc else []) + [('avy', 'Avalanche')]
+        lc = resort_card(links.get(p['id']), p)
+        tabs = [('days', '15 days'), ('hours', 'Hourly')] + ([('range', 'Storm range')] if rc else []) + ([('measured', 'Measured')] if sc else []) + ([('resort', 'Resort')] if lc else []) + [('avy', 'Avalanche')]
         nav = '<nav class="sec" aria-label="On this page">' + ''.join(f'<a href="#{a}">{t}</a>' for a, t in tabs) + '</nav>'
         biggest = f'The biggest day is {wk(dates[ti + k])} at about {round(days[k] or 0)}".' if (days[k] or 0) >= 1 else 'No day in the next 15 looks snowy yet.'
         body = f'''{nav}
@@ -240,6 +267,7 @@ Snow level is the height where rain turns to snow while it's precipitating. Rati
 <section class="card" id="hours"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
 {rc}
 {sc}
+{lc}
 {avy_card(p).replace('<section class="card avy">', '<section class="card avy" id="avy">', 1)}
 <p class="near"><a href="../map.html#{p["id"]}"><b>Snow map</b></a> · More in <a href="../state/{p["st"].lower()}.html">{esc(st)}</a>: {nl}</p>
 <script src="../chart.js?v={ver}"></script><script>ppHourly(document.getElementById('hourly'),'../hourly/{p["id"]}.json')</script>

@@ -30,6 +30,7 @@ Goal: a free, fast, trustworthy snow forecast site and app with the same kinds o
 ## UI overhaul (started Dec 12, Kyle asked for a full site overhaul)
 Quality bar: apps like OpenSnow and PowDay, used only for the common patterns (clear navigation, favourites first, big glanceable numbers, phone-first). Nothing copied: our own colours, layout, icons and words.
 - **Look:** black and white with one blue accent (#2563eb) for actions and the active tab (Kyle's pick, Dec 13; replaced the navy and orange), our own snow-amount colour scale for numbers (unchanged), system fonts with heavy tabular numbers. Light and dark mode.
+- **Layouts (Dec 13):** phones get one column, bottom tabs and 40 px+ buttons; from 1024 px the page widens to 1200 px with a side column (home: My places in a 2-column grid beside the snow ranking; ski area: charts in the main column, storm range, measured snow, resort links, avalanche and nearby in the side column; state: ranking beside the map link and other states). The hourly chart stretches to fill its column.
 - **Navigation:** one sticky app bar on every page (logo, Forecasts, Snow map, Best snow, About, search); on phones a bottom tab bar (Home, Map, Best snow, Search). Shared in `chrome.py` and `chrome.css`.
 - **Home:** search in the header, then My places as compact cards (big 24 h and 5-day numbers, a 10-day bar strip, tap for the full page), then the Best snow board, then browse by region.
 - **Ski area page:** header with the three big totals and a star to save it; section tabs (Overview, Hour by hour, 15 days, Snow report); the 15 days as a bar chart first, with the table one tap away.
@@ -56,5 +57,6 @@ Buying a domain, signing up for ad networks or any paid service, legal review, c
 
 ## Working agreement
 - Small steps, each deployed and checked on the live site (desktop and phone width).
+- Before pushing a look change, run `node tools/ui_check.js` (see its header) and get 0 issues: it checks every main page at 375–1440 px in light and dark for overlapping or clipped text, sideways scrolling, a bottom bar covering the end of the page and phone buttons under 40 px.
 - Prefer pull requests for risky changes (new data sources, legal text, anything touching ads, consent or privacy); ship routine UI and forecast improvements directly.
 - Update this file when something is done or the plan changes.

@@ -46,3 +46,6 @@ python3 -m http.server 8000 --directory site
 - AWS's ECMWF bucket throttles; use `data.ecmwf.int`.
 - Ideas not built yet: NBM snow level/ratio fields to improve days 6–10 at Brighton, Deer Valley and Snowbasin; logging forecasts so accuracy can be scored; a custom domain.
 - On macOS use `sed -i ''` or edit with a script.
+
+## Layout check
+Run `node tools/ui_check.js http://localhost:8765/ /tmp/ui` against a local copy of site/ before pushing any change to how pages look, and fix everything it reports. It covers 6 widths in light and dark mode.

@@ -19,8 +19,10 @@
     return out;
   }
 
-  function svg(x) {
-    const st = steps(x), hours = st.reduce((a, b) => a + b.h, 0), bw = 9, L = 40, R = 40, T = 26, B = 26, PH = 150;
+  // cw: the room the chart has; on wide screens the hours stretch to fill it, on phones it scrolls sideways
+  function svg(x, cw) {
+    const st = steps(x), hours = st.reduce((a, b) => a + b.h, 0), L = 40, R = 40, T = 26, B = 26, PH = cw > 700 ? 190 : 150;
+    const bw = Math.max(9, Math.floor((cw - L - R) / hours * 10) / 10 || 9);
     const W = L + R + hours * bw, H = T + PH + B;
     const rate = st.map(p => p.s / p.h);                      // inches per hour, so 3-hour steps compare fairly
     const smax = Math.max(0.25, Math.ceil(Math.max(...rate) * 8) / 8);
@@ -83,7 +85,7 @@
       if (!x.s || !x.s.length) throw 0;
       const tot = x.s.reduce((a, b) => a + (b || 0), 0) / 100;
       el.innerHTML = `<p class="hk"><span><i class="ks"></i>Snow (inches per hour)</span><span><i class="kt"></i>Temperature (°F, right scale)</span><span><b>${tot.toFixed(1)}"</b> total</span></p>
-<div class="hc">${svg(x)}</div>
+<div class="hc">${svg(x, el.clientWidth)}</div>
 <details><summary>3-hour table</summary>${table(x)}<p><small>Wind is mph, gusts in brackets. Snow level shows when snow is falling.</small></p></details>
 <p><small>Timing comes from the National Blend of Models (hourly for 2 days, then every 3 hours); amounts match the daily totals. Times are local to this spot.</small></p>`;
     }).catch(() => { el.innerHTML = '<p><small>An hourly forecast isn’t available for this spot (the National Blend of Models doesn’t cover it).</small></p>'; });

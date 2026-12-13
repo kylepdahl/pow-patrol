@@ -49,7 +49,7 @@ CSS = (':root{--bg:#f6f6f7;--card:#fff;--ink:#0a0a0a;--mute:#5b5b66;--line:#e4e4
        '@media(max-width:560px){.sng{grid-template-columns:repeat(2,1fr)}}'
        '.mapcard{padding:0;overflow:hidden}'
        '.mapbox{position:relative;height:min(74vh,700px);min-height:380px;background:#c9d8ec}#map{position:absolute;inset:0}'
-       '.seg{display:inline-flex;background:var(--h0);border-radius:999px;padding:3px}.seg button{border:0;background:none;color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:36px}'
+       '.seg{display:inline-flex;background:var(--h0);border-radius:999px;padding:3px}.seg button{border:0;background:none;color:var(--ink);border-radius:999px;padding:8px 14px;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:40px}'
        '.seg button[aria-pressed=true]{background:var(--brand);color:#fff;box-shadow:0 1px 3px #0000002a}'
        '.mapseg{position:absolute;left:10px;top:10px;z-index:2;background:var(--card);box-shadow:0 1px 5px #0000003a}'
        '.lgd{position:absolute;left:10px;bottom:10px;z-index:2;width:min(260px,calc(100% - 64px));padding:6px 10px 2px;border-radius:12px;background:var(--card);box-shadow:0 1px 5px #0000003a;opacity:.96}'
@@ -67,9 +67,9 @@ CSS = (':root{--bg:#f6f6f7;--card:#fff;--ink:#0a0a0a;--mute:#5b5b66;--line:#e4e4
        '.go{grid-row:1;grid-column:2;font-weight:700;white-space:nowrap;text-decoration:none;padding:8px 2px;margin-right:22px}'
        '.x{position:absolute;right:6px;top:6px;width:34px;height:34px;border:0;border-radius:50%;background:none;color:var(--mute);font:400 24px/1 system-ui,sans-serif;cursor:pointer}'
        '.regs{display:flex;gap:6px;padding:10px 12px;overflow-x:auto;scrollbar-width:none;-webkit-overflow-scrolling:touch}.regs::-webkit-scrollbar{display:none}'
-       '.regs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:36px}'
+       '.regs button{flex:none;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:7px 13px;font:600 14px system-ui,sans-serif;cursor:pointer;min-height:40px}'
        '.regs button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}'
-       '.find{flex:none;border:1px solid var(--line);background:var(--card);color:var(--brand);border-radius:999px;padding:4px 10px;font:600 12px system-ui,sans-serif;cursor:pointer}'
+       '.find{flex:none;border:1px solid var(--line);background:var(--card);color:var(--brand);border-radius:999px;padding:4px 12px;min-height:40px;font:600 12px system-ui,sans-serif;cursor:pointer}'
        '#still{display:block;width:100%;height:100%;background:#c9d8ec}@media(prefers-color-scheme:dark){#still{background:#0a1222}}.nogl{position:absolute;left:0;right:0;bottom:0;margin:0;padding:8px 12px;font-size:13px;background:var(--card);color:var(--mute)}'
        '.mapbox .maplibregl-ctrl-group button{width:40px;height:40px}.mapbox .maplibregl-ctrl-top-right{top:4px;right:4px}'
        '.mappage .hero{padding:8px 0 10px}.mappage .hero h1{font-size:22px;display:inline}.mappage .hero .sub{display:inline;margin-left:8px}.mappage .crumb{margin:0 0 2px}'
@@ -88,11 +88,11 @@ CSS = (':root{--bg:#f6f6f7;--card:#fff;--ink:#0a0a0a;--mute:#5b5b66;--line:#e4e4
        '.sec{position:sticky;top:56px;z-index:5;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0;background:var(--bg)}.sec::-webkit-scrollbar{display:none}'
        '.sec a{flex:none;text-decoration:none;font-weight:600;font-size:14px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:999px;padding:6px 13px}.sec a:hover{border-color:var(--brand)}'
        'main .card[id]{scroll-margin-top:118px}'
-       '.bars{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;height:150px;margin:10px 0 2px}.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}'
+       '.bars{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;align-items:end;min-height:150px;margin:10px 0 6px}.bars div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}'
        '.bars i{display:block;width:100%;max-width:30px;border-radius:5px 5px 2px 2px;background:var(--h0)}.bars .b1{background:#8cc4ff}.bars .b2{background:#45a0f0}.bars .b3{background:#2563eb}.bars .b4{background:#7c5cff}.bars .b5{background:#d946ef}'
        '.bars em{font-style:normal;font-size:12px;font-weight:800;min-height:16px}.bars small{font-size:10.5px;line-height:1.15;text-align:center;margin-top:3px}.bars small b{display:block;color:var(--ink);font-weight:600}'
-       '.stats4 s{text-decoration:none}.bars .ws{display:none}.bars .lo i,.bars .lo em{opacity:.5}.bars .tdy small,.bars .tdy small b{color:#1d4ed8}.skill{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px}'
-       '@media(max-width:560px){.stats4{gap:6px}.stats4 div{padding:7px 8px}.stats4 b{font-size:22px}.stats4 span{font-size:10px;letter-spacing:.2px}.sec{top:52px}main .card[id]{scroll-margin-top:110px}.bars{gap:2px;height:130px}.bars em{font-size:10.5px}.bars small{font-size:9.5px}.stats4 s{display:none}.bars .ws{display:inline}.bars .wl{display:none}.bars .tdy .wl{display:inline;font-size:8.5px}.bars .tdy .ws{display:none}}'
+       '.stats4 s{text-decoration:none}.bars .ws{display:none}.bars .lo i,.bars .lo em{opacity:.5}.bars .tdy small,.bars .tdy small b{color:#1d4ed8}.skill{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);border-top:1px solid var(--line);padding-top:4px;margin-top:2px}'
+       '@media(max-width:560px){.stats4{gap:6px}.stats4 div{padding:7px 8px}.stats4 b{font-size:22px}.stats4 span{font-size:10px;letter-spacing:.2px}.sec{top:52px}main .card[id]{scroll-margin-top:110px}.bars{gap:2px;min-height:130px}.bars em{font-size:10.5px}.bars small{font-size:9.5px}.stats4 s{display:none}.bars .ws{display:inline}.bars .wl{display:none}.bars .tdy .wl{display:inline;font-size:8.5px}.bars .tdy .ws{display:none}}'
        '@media(max-width:700px){.sec{top:52px}}'
        '.rkh{display:grid;grid-template-columns:22px 1fr 84px 56px 48px;gap:10px;font-size:12px;color:var(--mute);font-weight:600;padding:0 0 6px;border-bottom:1px solid var(--line)}.rkh span:nth-child(n+4){text-align:right}'
        '.rk{list-style:none;margin:0;padding:0;counter-reset:r}.rk li{counter-increment:r;border-bottom:1px solid var(--line)}.rk li:last-child{border-bottom:0}'
@@ -101,7 +101,8 @@ CSS = (':root{--bg:#f6f6f7;--card:#fff;--ink:#0a0a0a;--mute:#5b5b66;--line:#e4e4
        '.sp{display:flex;align-items:flex-end;gap:2px;height:28px}.sp i{flex:1;border-radius:2px 2px 1px 1px;background:var(--h0);min-height:2px}.sp .b1{background:#8cc4ff}.sp .b2{background:#45a0f0}.sp .b3{background:#2563eb}.sp .b4{background:#7c5cff}.sp .b5{background:#d946ef}'
        '.r5{justify-self:end;font-size:15px}.r15{text-align:right;color:var(--mute);font-weight:600}.rkh .sp{height:auto;display:block}'
        '@media(prefers-color-scheme:dark){.bars .tdy small,.bars .tdy small b{color:#7aa7ff}}'
-       '@media(max-width:420px){.rkh,.rk a{grid-template-columns:18px 1fr 58px 46px 36px;gap:6px}.r5{font-size:14px}}'
+       '.rkh span{white-space:nowrap}@media(max-width:420px){.rkh,.rk a{grid-template-columns:18px 1fr 52px 46px 44px;gap:6px}.r5{font-size:14px}.rkh{font-size:11px}}'
+       '.nl{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 6px}.nl a{display:inline-flex;align-items:center;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--line);color:inherit;text-decoration:none;font-weight:600;font-size:14px}.nl a:hover{border-color:var(--brand);color:var(--brand)}''.sl{font-size:14px;line-height:2}.sl a{margin-right:12px;white-space:nowrap}.cols>.mut{margin:4px 2px 14px}''.ha .save{margin-top:14px}''@media(max-width:700px){.sec a{padding:9px 14px}.rl a{min-height:44px}.save{min-height:44px}summary{padding:10px 0}}''@media(min-width:1024px){.wrap{max-width:1200px;padding:0 24px}''.two{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0 22px;align-items:start}.two .card{margin:0 0 16px}.sec{padding:12px 0 14px}''.hg{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,600px);grid-template-areas:"t s" "a s";gap:0 40px;align-items:center}.hg .ht{grid-area:t;align-self:end}.hg .stats4{grid-area:s;margin:0}.hg .ha{grid-area:a;align-self:start}''.hero{padding:26px 0 30px}h1{font-size:36px}.stats4 b{font-size:34px}.stats4 div{padding:12px 14px}.bars{min-height:190px}.card{padding:18px 20px}.rkh,.rk a{grid-template-columns:24px 1fr 180px 64px 56px;gap:14px}.sp{height:34px;gap:3px}}'
        '@media(max-width:560px){h1{font-size:25px}.stat b{font-size:22px}.stat{padding:8px 10px}table{font-size:13px}th,td{padding:6px 4px}}')
 
 
@@ -242,11 +243,11 @@ def main():
         elev = f'{p["e"]:,} ft ' if p['e'] else ''
         y1 = v[ti - 1] if ti >= 1 else None
         kind = 'Ski area'
-        hero = f'''<p class="kick">{kind} · {elev + "· " if elev else ""}{esc(st)}</p>
+        hero = f'''<div class="hg"><div class="ht"><p class="kick">{kind} · {elev + "· " if elev else ""}{esc(st)}</p>
 <h1>{esc(p["n"])}<span class="h1s">snow forecast</span></h1>
-<p class="sub">Updated {upd}</p>
+<p class="sub">Updated {upd}</p></div>
 <div class="stats4"><div><span>Yesterday</span><b>{"–" if y1 is None else f"{round(y1)}"}{"" if y1 is None else '"'}</b></div><div class="main"><span><s>Next </s>5 days</span><b>{n5}"</b></div><div><span><s>Next </s>10 days</span><b>{n10}"</b></div><div><span><s>Next </s>15 days</span><b>{n15}"</b></div></div>
-{agree_line(rg, p)}<a class="save" href="../?add={p["id"]}" data-id="{p["id"]}" aria-pressed="false">☆ Save to My places</a>'''
+<div class="ha">{agree_line(rg, p)}<a class="save" href="../?add={p["id"]}" data-id="{p["id"]}" aria-pressed="false">☆ Save to My places</a></div></div>'''
         rc, sc = range_card(rg, p), snow_card(sn, stations, p)
         rc = rc.replace('<section class="card">', '<section class="card" id="range">', 1)
         sc = sc.replace('<section class="card">', '<section class="card" id="measured">', 1)
@@ -255,6 +256,7 @@ def main():
         nav = '<nav class="sec" aria-label="On this page">' + ''.join(f'<a href="#{a}">{t}</a>' for a, t in tabs) + '</nav>'
         biggest = f'The biggest day is {wk(dates[ti + k])} at about {round(days[k] or 0)}".' if (days[k] or 0) >= 1 else 'No day in the next 15 looks snowy yet.'
         body = f'''{nav}
+<div class="two"><div class="colm">
 <section class="card" id="days"><h2>Next 15 days</h2><p class="lead">{esc(p["n"])} is forecast to get about <b>{n5}"</b> in the next 5 days and <b>{n15}"</b> over 15 days. {biggest}</p>
 {bars15(dates, days, ti)}
 <div class="skill"><span>Days 1–7</span><span>Days 8–15: trends only, low skill</span></div>
@@ -265,11 +267,14 @@ Temperatures are °F at the forecast point's elevation, from 6-hourly model valu
 Snow level is the height where rain turns to snow while it's precipitating. Ratio, gusts and snow level come from the National Blend of Models and run about 10 days out.</p></details>
 <p class="mut">Days beyond about 7 are low-skill: use them for trends, not totals. The forecast point is a smoothed model grid cell, so conditions at the lifts can differ. Not an avalanche forecast.</p></section>
 <section class="card" id="hours"><h2>Next 3 days, hour by hour</h2><div id="hourly" data-id="{p["id"]}"><small>Loading the hourly forecast…</small></div></section>
+</div><aside class="cols" aria-label="More about {esc(p["n"])}">
 {rc}
 {sc}
 {lc}
 {avy_card(p).replace('<section class="card avy">', '<section class="card avy" id="avy">', 1)}
-<p class="near"><a href="../map.html#{p["id"]}"><b>Snow map</b></a> · More in <a href="../state/{p["st"].lower()}.html">{esc(st)}</a>: {nl}</p>
+<section class="card" id="near"><h2>Nearby in {esc(st)}</h2><div class="nl">{nl}</div>
+<p class="mut"><a href="../state/{p["st"].lower()}.html">All {esc(st)} ski areas</a> · <a href="../map.html#{p["id"]}">{esc(p["n"])} on the snow map</a></p></section>
+</aside></div>
 <script src="../chart.js?v={ver}"></script><script>ppHourly(document.getElementById('hourly'),'../hourly/{p["id"]}.json')</script>
 <script>(()=>{{const b=document.querySelector('.save');if(!b)return;const id=b.dataset.id;let f=[];try{{f=JSON.parse(localStorage.getItem('fav')||'[]')}}catch(e){{return}}
 const show=()=>{{const on=f.includes(id);b.setAttribute('aria-pressed',on);b.textContent=on?'★ Saved to My places':'☆ Save to My places'}};show();
@@ -290,10 +295,13 @@ b.addEventListener('click',e=>{{e.preventDefault();f=f.includes(id)?f.filter(x=>
         title = f'{name} Ski Area Snow Forecasts: 15-Day Snowfall | Whiteroom'
         desc = f'Free 15-day snowfall forecasts for {len(lst)} ski areas in {name}, ranked by the most snow in the next 5 days.'
         best_p, best_v = lst[0]
-        body = (f'<section class="card"><div class="rkh"><span></span><span>Ski area</span><span class="sp">10 days</span><span>5 days</span><span>15 days</span></div>'
-                f'<ol class="rk">{rows}</ol></section>'
-                f'<p class="near"><a href="../map.html#{best_p["id"]}"><b>See {esc(name)} on the snow map</b></a></p>'
-                '<p class="mut">Automated estimates from NOAA and ECMWF models. Days beyond about 7 are low skill. Not for avalanche or safety decisions.</p>')
+        others = ' '.join(f'<a href="{o.lower()}.html">{esc(NAMES.get(o, o))}</a>' for o in sorted(by_state, key=lambda x: NAMES.get(x, x)) if o != st)
+        body = (f'<div class="two"><div class="colm"><section class="card"><div class="rkh"><span></span><span>Ski area</span><span class="sp">10 days</span><span>5 days</span><span>15 days</span></div>'
+                f'<ol class="rk">{rows}</ol></section></div><aside class="cols" aria-label="More">'
+                f'<section class="card"><h2>On the snow map</h2><p class="lead">See where the snow lines up across {esc(name)} over the next 1, 3 and 5 days.</p>'
+                f'<div class="nl"><a href="../map.html#{best_p["id"]}">Open the snow map</a></div></section>'
+                '<p class="mut">Automated estimates from NOAA and ECMWF models. Days beyond about 7 are low skill. Not for avalanche or safety decisions.</p>'
+                f'<section class="card"><h2>Other states and provinces</h2><p class="sl">{others}</p></section></aside></div>')
         top5 = round(sm(best_v[ti:ti + 5]))
         lead = f'Most snow in the next 5 days: <b>{esc(best_p["n"])}, {top5}"</b>' if top5 >= 1 else 'No big snow in the next 5 days yet'
         hero = (f'<p class="kick">{len(lst)} ski area{"s" if len(lst) != 1 else ""}</p><h1>{esc(name)}<span class="h1s">snow forecasts</span></h1>'

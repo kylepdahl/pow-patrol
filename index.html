@@ -78,17 +78,25 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 .rk{width:22px;text-align:center;font-weight:700;color:var(--mute);flex:none}.lv{font-size:17px;border-radius:8px;padding:3px 8px;min-width:46px;text-align:center;background:var(--h0);color:var(--h0t)}
 .lv.h1{background:var(--h1);color:var(--h1t)}.lv.h2{background:var(--h2);color:var(--h2t)}.lv.h3{background:var(--h3);color:var(--h3t)}.lv.h4{background:var(--h4);color:var(--h4t)}.lv.h5{background:var(--h5);color:var(--h5t)}
 @media(max-width:700px){.lb select{width:100%}.lbl .row{padding:10px 10px;gap:8px}.seg button{padding:7px 12px}}
-.pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(440px,1fr));gap:12px;align-items:start}.pcs .card{margin:0}.pcs .ad{grid-column:1/-1}
+.pcs{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:12px;align-items:start}.pcs .card{margin:0}.pcs .ad{grid-column:1/-1}
 .pc{padding:14px 14px 8px}.pch{display:flex;align-items:flex-start;gap:8px}.pch .nm{flex:1;min-width:0}.pch h2{font-size:19px;letter-spacing:-.3px}.pch h2 a:hover{text-decoration:underline}
 .tot{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0 8px}.tot div{background:var(--h0);border-radius:12px;padding:7px 9px}
 .tot span{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.5px;color:var(--mute);font-weight:700}.tot b{font-size:22px;font-weight:800;line-height:1.2}
 .tot .main{background:#2563eb;color:#fff}.tot .main span{color:#ffffffb0}
 .pow{display:inline-block;font-style:normal;background:var(--glow,#2563eb);color:#fff;font-size:10px;font-weight:800;letter-spacing:.3px;padding:2px 6px;border-radius:999px;margin-left:5px;vertical-align:4px}
-.strip{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;height:112px;margin:2px 0 4px}.tot s{text-decoration:none}.strip div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
+.strip{display:grid;grid-template-columns:repeat(15,1fr);gap:3px;align-items:end;min-height:112px;margin:2px 0 6px}.tot s{text-decoration:none}.strip div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;min-width:0}
 .strip i{display:block;width:100%;max-width:28px;border-radius:5px 5px 2px 2px;background:var(--h0)}.strip .b1{background:#8cc4ff}.strip .b2{background:#45a0f0}.strip .b3{background:#2563eb}.strip .b4{background:#7c5cff}.strip .b5{background:#d946ef}.strip em{font-style:normal;font-size:12px;font-weight:800;min-height:16px}
-.strip small{font-size:10px;margin-top:3px;white-space:nowrap;line-height:1.15;text-align:center}.strip small b{display:block;font-weight:600;color:var(--ink)}.strip .lo i,.strip .lo em{opacity:.5}.strip .ws{display:none}.strip .tdy b,.strip .tdy small{color:#1d4ed8}.strip .tdy .wl{font-size:9px}.strip em{font-size:11px}.skl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);border-top:1px solid var(--line);padding-top:3px;margin-bottom:6px}.strip .tdy small{font-weight:700}@media(prefers-color-scheme:dark){.strip .tdy b,.strip .tdy small{color:#7aa7ff}}
+.strip small{font-size:10px;margin-top:3px;white-space:nowrap;line-height:1.15;text-align:center}.strip small b{display:block;font-weight:600;color:var(--ink)}.strip .lo i,.strip .lo em{opacity:.5}.strip .ws{display:none}.strip .tdy b,.strip .tdy small{color:#1d4ed8}.strip .tdy .wl{font-size:9px}.strip em{font-size:11px}.skl{display:flex;justify-content:space-between;font-size:11px;color:var(--mute);border-top:1px solid var(--line);padding-top:3px;margin:2px 0 6px}.strip .tdy small{font-weight:700}@media(prefers-color-scheme:dark){.strip .tdy b,.strip .tdy small{color:#7aa7ff}}
 .pc details{margin-top:6px;padding-top:6px}.pc .facts{margin:2px 0 0}
 @media(max-width:700px){.strip .wl{display:none}.strip .ws{display:inline}.strip{gap:2px}.pcs{grid-template-columns:1fr}.tot b{font-size:19px}.tot div{padding:6px 7px}.tot span{font-size:10px;letter-spacing:.3px}.tot s{display:none}}
+/* phone: one column, bigger tap targets; the cookie bar leaves room for the end of the page */
+@media(max-width:700px){.pill{padding:11px 14px;font-size:13px}summary{padding:10px 0}.link{min-height:40px}.x{min-width:44px;min-height:44px}.seg button{min-height:40px}select{min-height:44px}.cookie{padding:10px 12px;gap:8px 10px}.cookie span{flex:1 1 100%;text-align:center}.cookie button{min-height:40px;flex:1;max-width:160px}body.ck{padding-bottom:calc(170px + env(safe-area-inset-bottom))}}
+/* desktop: wider page, My places in a grid with the snow ranking beside it */
+@media(min-width:1024px){.wrap,footer,.all{max-width:1200px;padding:0 24px}.hero{padding:34px 0 36px}.hero h1{font-size:40px}.hero .search{max-width:760px}
+.strip .wl{display:none}.strip .ws{display:inline}.strip .tdy .ws{color:#1d4ed8}.tot s{display:none}.tot span{font-size:10px;letter-spacing:.3px}.tot b{font-size:20px}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:0 24px;align-items:start}.hside .lb{margin-top:16px}.hside .lb select{width:100%}
+.cookie{left:20px;right:auto;bottom:20px;max-width:440px;border:1px solid var(--line);border-radius:16px;box-shadow:0 10px 30px #00000033;justify-content:flex-start}}
+@media(min-width:701px){body.ck{padding-bottom:110px}}
 </style><link rel="stylesheet" href="chrome.css">
 <!--APPBAR-->
 <header class="hero"><div class="wrap">
@@ -98,8 +106,8 @@ footer nav{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:8px}
 </div></header>
 <div class="wrap">
  <p id="warn" class="notice" hidden>Backcountry zones are snowfall estimates only, not an avalanche forecast. Check your local avalanche center before you go: <a href="https://avalanche.org/us-avalanche-centers/" rel="noopener">US centers</a> · <a href="https://avalanche.ca/map" rel="noopener">Avalanche Canada</a>. Spot locations are approximate.</p>
- <div id="mine"></div>
- <span id="board" class="anchor"></span><div id="more"></div>
+ <div class="hgrid"><div class="hmain"><div id="mine"></div></div>
+ <aside class="hside" aria-label="Where's the most snow"><span id="board" class="anchor"></span><div id="more"></div></aside></div>
 </div>
 <!--RESORT_LINKS-->
 <footer><nav><a href="map.html">Snow map</a><a href="about.html">About &amp; data sources</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms &amp; disclaimer</a></nav>
@@ -272,9 +280,9 @@ document.addEventListener('click',e=>{const a=e.target.closest('a[href$="#q"],a[
 const consent=()=>store.get('consent');
 function enableAds(){/* After ad-network approval, load the ad script here (only runs once visitor accepts). */}
 const bar=$('cookie');
-if(!consent())bar.hidden=false;else if(consent()==='yes')enableAds();
-$('ok').onclick=()=>{store.set('consent','yes');bar.hidden=true;enableAds()};
-$('no').onclick=()=>{store.set('consent','no');bar.hidden=true};
+if(!consent()){bar.hidden=false;document.body.classList.add('ck')}else if(consent()==='yes')enableAds();
+$('ok').onclick=()=>{store.set('consent','yes');bar.hidden=true;document.body.classList.remove('ck');enableAds()};
+$('no').onclick=()=>{store.set('consent','no');bar.hidden=true;document.body.classList.remove('ck')};
 
 Promise.all([fetch('places.json').then(r=>r.json()),fetch('forecast.json',{cache:'no-cache'}).then(r=>r.json()),fetch('ranges.json',{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)]).then(([pl,fc,rg])=>{
   P=pl.places;F=fc;R=rg;for(const p of P)byId[p.id]=p;

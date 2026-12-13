@@ -1,6 +1,6 @@
 # Measured-water correction for past days
 
-Builds compared: correction off vs on, NBM cycle 2026-12-13T12Z, run 2026-12-13T17:16Z.
+Builds compared: correction off vs on, NBM cycle 2026-12-13T12Z, run 2026-12-13T17:22Z.
 
 Past days scale the model's snow by measured SNOTEL water / model water at the nearest station (3-day window, clipped 0.6 to 2.5). Last 48 hours = 2026-12-11 and 2026-12-12.
 
@@ -8,68 +8,68 @@ Past days scale the model's snow by measured SNOTEL water / model water at the n
 
 | Area | 48 h before | 48 h after | 15 days before | 15 days after |
 |---|---|---|---|---|
-| Alta | 7.9" | 7.9" | 31.4" | 56.5" |
-| Beaver Mountain | 3.6" | 3.6" | 24.8" | 41.1" |
-| Brian Head | 0.0" | 0.0" | 11.9" | 26.0" |
-| Brighton | 6.7" | 6.7" | 26.1" | 47.2" |
-| Cherry Peak | 3.5" | 3.5" | 16.1" | 24.8" |
-| Deer Valley | 3.0" | 3.0" | 15.6" | 29.4" |
-| Eagle Point | 0.0" | 0.0" | 11.3" | 20.4" |
-| Park City | 4.4" | 4.4" | 18.5" | 34.0" |
-| Powder Mountain | 3.9" | 3.9" | 22.3" | 41.0" |
-| Snowbasin | 3.9" | 3.9" | 18.0" | 33.0" |
-| Snowbird | 8.4" | 8.4" | 34.0" | 62.2" |
-| Snowland | 0.9" | 0.9" | 16.1" | 30.8" |
-| Soldier Hollow | 0.8" | 0.8" | 2.1" | 3.5" |
-| Solitude | 7.1" | 7.1" | 26.2" | 46.9" |
-| Sundance | 1.4" | 1.4" | 15.7" | 26.6" |
-| Wasatch Peaks Ranch | 4.8" | 11.9" | 18.9" | 40.0" |
-| Woodward | 7.1" | 15.8" | 10.7" | 24.6" |
+| Alta | 7.9" | 10.7" | 31.4" | 37.9" |
+| Beaver Mountain | 3.6" | 9.1" | 24.8" | 37.9" |
+| Brian Head | 0.0" | 0.0" | 11.9" | 16.7" |
+| Brighton | 6.7" | 4.3" | 26.1" | 26.4" |
+| Cherry Peak | 3.5" | 8.7" | 16.1" | 23.4" |
+| Deer Valley | 3.0" | 3.4" | 15.6" | 20.9" |
+| Eagle Point | 0.0" | 0.0" | 11.3" | 16.5" |
+| Park City | 4.4" | 4.8" | 18.5" | 24.4" |
+| Powder Mountain | 3.9" | 3.9" | 22.3" | 23.0" |
+| Snowbasin | 3.9" | 3.9" | 18.0" | 18.0" |
+| Snowbird | 8.4" | 11.7" | 34.0" | 40.9" |
+| Snowland | 0.9" | 0.9" | 16.1" | 19.0" |
+| Soldier Hollow | 0.8" | 0.9" | 2.1" | 1.8" |
+| Solitude | 7.1" | 4.6" | 26.2" | 26.5" |
+| Sundance | 1.4" | 1.2" | 15.7" | 13.2" |
+| Wasatch Peaks Ranch | 4.8" | 9.9" | 18.9" | 30.3" |
+| Woodward | 7.1" | 9.0" | 10.7" | 16.8" |
 
 Factors used at each Utah ski area, last 4 days:
 
 | Area | 2026-12-09 | 2026-12-10 | 2026-12-11 | 2026-12-12 |
 |---|---|---|---|---|
-| Alta | - | - | - | - |
-| Beaver Mountain | - | - | - | - |
+| Alta | - | 0.87 | 1.38 | 1.38 |
+| Beaver Mountain | - | 1.87 | 2.50 | 2.50 |
 | Brian Head | - | - | - | - |
-| Brighton | - | - | - | - |
-| Cherry Peak | - | - | - | - |
-| Deer Valley | - | - | - | - |
+| Brighton | - | 1.11 | 0.64 | 0.64 |
+| Cherry Peak | - | 1.87 | 2.50 | 2.50 |
+| Deer Valley | - | 1.54 | 1.29 | 0.97 |
 | Eagle Point | - | - | - | - |
-| Park City | - | - | - | - |
+| Park City | - | 1.54 | 1.29 | 0.97 |
 | Powder Mountain | - | - | - | - |
 | Snowbasin | - | - | - | - |
-| Snowbird | - | - | - | - |
+| Snowbird | - | 0.87 | 1.38 | 1.38 |
 | Snowland | - | - | - | - |
-| Soldier Hollow | - | - | - | - |
-| Solitude | - | - | - | - |
-| Sundance | - | - | - | - |
-| Wasatch Peaks Ranch | - | - | 2.50 | 2.50 |
-| Woodward | - | - | 2.50 | 2.50 |
+| Soldier Hollow | - | - | 1.54 | 0.77 |
+| Solitude | - | 1.11 | 0.64 | 0.64 |
+| Sundance | - | - | 1.54 | 0.77 |
+| Wasatch Peaks Ranch | - | 0.80 | 2.03 | 2.03 |
+| Woodward | - | 1.50 | 1.40 | 1.23 |
 
 ## How much totals moved, ski areas by state (15 days)
 
 | State | Areas | Before | After | Change |
 |---|---|---|---|---|
-| CO | 29 | 405" | 599" | +48% |
+| CO | 29 | 405" | 516" | +27% |
 | BC | 34 | 355" | 355" | +0% |
-| UT | 17 | 320" | 588" | +84% |
-| CA | 18 | 213" | 260" | +22% |
+| UT | 17 | 320" | 394" | +23% |
+| CA | 18 | 213" | 206" | -3% |
 | QC | 56 | 211" | 211" | +0% |
-| WY | 11 | 206" | 286" | +38% |
+| WY | 11 | 206" | 249" | +21% |
 | AK | 9 | 196" | 166" | -16% |
-| ID | 17 | 144" | 212" | +48% |
-| OR | 8 | 143" | 200" | +40% |
-| WA | 12 | 134" | 185" | +39% |
-| MT | 14 | 123" | 195" | +59% |
+| ID | 17 | 144" | 172" | +19% |
+| OR | 8 | 143" | 177" | +24% |
+| WA | 12 | 134" | 178" | +33% |
+| MT | 14 | 123" | 178" | +45% |
 | AB | 21 | 113" | 113" | +0% |
 | NL | 2 | 56" | 56" | +0% |
-| NV | 3 | 38" | 51" | +34% |
+| NV | 3 | 38" | 39" | +3% |
 | ON | 28 | 32" | 32" | +0% |
 | NS | 4 | 31" | 31" | +0% |
-| NM | 6 | 21" | 23" | +10% |
-| AZ | 1 | 16" | 34" | +117% |
+| NM | 6 | 21" | 25" | +19% |
+| AZ | 1 | 16" | 26" | +68% |
 | SK | 2 | 15" | 15" | +0% |
 | MN | 19 | 12" | 12" | +0% |
 | NH | 26 | 12" | 12" | +0% |
@@ -79,7 +79,7 @@ Factors used at each Utah ski area, last 4 days:
 | YT | 1 | 9" | 9" | +0% |
 | NB | 5 | 9" | 9" | +0% |
 | MI | 24 | 8" | 8" | +0% |
-| SD | 1 | 7" | 11" | +54% |
+| SD | 1 | 7" | 11" | +51% |
 | ME | 20 | 7" | 7" | +0% |
 | NC | 5 | 7" | 7" | +0% |
 | WI | 24 | 5" | 5" | +0% |
@@ -92,54 +92,54 @@ Factors used at each Utah ski area, last 4 days:
 
 ## Station factors
 
-1036 places got factors; station-days 8600; median 1.58, 10th 0.63, 90th 2.50.
+1037 places got factors; station-days 10229; median 1.30, 10th 0.60, 90th 2.50.
 
 Utah SNOTEL stations, last 4 days:
 
 | Station | 2026-12-09 | 2026-12-10 | 2026-12-11 | 2026-12-12 |
 |---|---|---|---|---|
-| Temple Fork | - | - | - | - |
+| Temple Fork | - | 2.31 | 2.50 | 2.50 |
 | Cascade Mountain | - | - | - | - |
-| Farmington Lower | - | - | 2.50 | 2.50 |
-| Lightning Ridge | - | - | - | - |
+| Farmington Lower | - | 0.80 | 2.03 | 2.03 |
+| Lightning Ridge | - | 1.11 | 1.05 | 1.05 |
 | Gutz Peak | - | - | - | - |
 | Gardner Peak | - | - | - | - |
 | Timberline | - | - | - | - |
-| Usu Doc Daniel | - | - | - | - |
+| Usu Doc Daniel | - | 2.50 | 2.50 | 2.50 |
 | Jones Corral | - | - | - | - |
-| Tony Grove RS | - | - | - | - |
-| Garden City Summit | - | - | - | - |
-| Klondike Narrows | - | - | - | - |
+| Tony Grove RS | - | 1.76 | 2.50 | 2.50 |
+| Garden City Summit | - | 2.50 | 2.50 | 2.50 |
+| Klondike Narrows | - | 1.87 | 2.50 | 2.50 |
 | Lakefork #3 | - | - | - | - |
 | Spirit Lk | - | - | - | - |
-| Lost Creek Resv | - | - | - | - |
-| Burts Miller Ranch | - | - | - | - |
-| Kilfoil Creek | - | - | - | - |
+| Lost Creek Resv | - | 0.91 | 1.54 | 1.54 |
+| Burts Miller Ranch | - | 0.71 | 0.60 | 0.60 |
+| Kilfoil Creek | - | 0.60 | 1.15 | 1.15 |
 | Oak Creek | - | - | - | - |
 | Panguitch Lake RS | - | - | - | - |
 | Fish Lake Utah | - | - | - | - |
-| George Creek | - | - | - | - |
+| George Creek | - | 0.67 | 0.60 | 0.60 |
 | Buckboard Flat | - | - | - | - |
 | Brian Head | - | - | - | - |
 | Box Springs | - | - | - | - |
-| Blacks Fork Jct | - | - | - | - |
-| EF Blacks Fork GS | - | - | - | - |
-| Wolf Creek Peak | - | - | - | - |
+| Blacks Fork Jct | - | 2.50 | 2.50 | 2.50 |
+| EF Blacks Fork GS | - | 0.67 | 1.05 | 1.05 |
+| Wolf Creek Peak | - | - | 1.61 | 1.29 |
 | Gooseberry RS Up | - | - | - | - |
-| Buck Pasture | - | - | - | - |
+| Buck Pasture | - | 2.50 | 1.43 | 1.43 |
 | Yankee Reservoir | - | - | - | - |
-| Bevans Cabin | - | - | - | - |
+| Bevans Cabin | - | - | 2.50 | 2.50 |
 | Lasal Mountain-Lower | - | - | - | - |
 | Huntington Horse | - | - | - | - |
 | Rees Flat | - | - | - | - |
 | GBRC HQ | - | - | - | - |
 | GBRC Meadows | - | - | - | - |
 | Hobble Creek | - | - | - | - |
-| Mt Baldy | - | - | - | - |
-| Redden Mine Lwr | - | - | 1.67 | 1.67 |
+| Mt Baldy | - | 0.83 | 0.71 | 0.71 |
+| Redden Mine Lwr | - | - | 0.95 | 0.95 |
 | Thistle Flat | - | - | - | - |
 | Upper Joes Valley | - | - | - | - |
-| Wrigley Creek | - | - | - | - |
+| Wrigley Creek | - | 2.50 | 2.50 | 2.50 |
 | Corral | - | - | - | - |
 | Takka Wiiya | - | - | - | - |
 | Suu Ranch | - | - | - | - |
@@ -147,95 +147,95 @@ Utah SNOTEL stations, last 4 days:
 | Lonesome Beaver | - | - | - | - |
 | Mt Pennell | - | - | - | - |
 | Bobs Hollow | - | - | - | - |
-| Santaquin Meadows | - | - | - | - |
+| Santaquin Meadows | - | - | 2.50 | 1.82 |
 | Powder Mountain | - | - | - | - |
 | Gold Basin | - | - | - | - |
-| Atwater | - | - | - | - |
+| Atwater | - | 1.20 | 2.10 | 2.10 |
 | Rockwood GS | - | - | - | - |
-| Mill Creek Canyon | - | - | 2.50 | 2.50 |
+| Mill Creek Canyon | - | 1.60 | 1.45 | 1.29 |
 | Elk Ridge | - | - | - | - |
 | Clarkston Mountain | - | - | - | - |
 | Spectacle Lake | - | - | - | - |
 | Beaver Dams | - | - | - | - |
-| Beaver Divide | - | - | 0.77 | 0.77 |
-| Ben Lomond Peak | - | - | - | - |
-| Ben Lomond Trail | - | - | - | - |
+| Beaver Divide | - | - | 0.60 | 0.60 |
+| Ben Lomond Peak | - | 1.33 | 2.22 | 2.22 |
+| Ben Lomond Trail | - | 0.67 | 1.67 | 1.67 |
 | Big Flat | - | - | - | - |
-| Black Flat-U.M. Ck | - | - | - | - |
+| Black Flat-U.M. Ck | - | 1.00 | 1.00 | 1.00 |
 | Box Creek | - | - | - | - |
-| Brighton | - | - | - | - |
+| Brighton | - | 1.11 | 0.64 | 0.64 |
 | Brown Duck | - | - | - | - |
-| Buck Flat | - | - | - | - |
-| Bug Lake | - | - | - | - |
+| Buck Flat | - | 0.63 | 1.11 | 1.11 |
+| Bug Lake | - | 0.60 | 1.11 | 1.11 |
 | Camp Jackson | - | - | - | - |
 | Castle Valley | - | - | - | - |
-| Chalk Creek #1 | - | - | - | - |
-| Chalk Creek #2 | - | - | - | - |
+| Chalk Creek #1 | - | 0.60 | 0.60 | 0.60 |
+| Chalk Creek #2 | - | 2.50 | 1.72 | 1.38 |
 | Chepeta | - | - | - | - |
-| Clear Creek #1 | - | - | - | - |
-| Clear Creek #2 | - | - | - | - |
-| Currant Creek | - | - | - | - |
+| Clear Creek #1 | - | - | 1.54 | 1.54 |
+| Clear Creek #2 | - | - | 2.00 | 2.00 |
+| Currant Creek | - | - | 0.71 | 0.71 |
 | Daniels-Strawberry | - | - | - | - |
-| Dills Camp | - | - | - | - |
+| Dills Camp | - | 0.77 | 0.71 | 0.71 |
 | Donkey Reservoir | - | - | - | - |
-| Dry Bread Pond | - | - | - | - |
+| Dry Bread Pond | - | 2.11 | 1.50 | 1.50 |
 | East Willow Creek | - | - | - | - |
-| Farmington | - | - | 2.50 | 2.50 |
+| Farmington | - | 2.50 | 2.50 | 2.50 |
 | Farnsworth Lake | - | - | - | - |
 | Five Points Lake | - | - | - | - |
 | Gooseberry RS | - | - | - | - |
-| Lakefork Basin | - | - | - | - |
+| Lakefork Basin | - | 2.50 | 1.67 | 1.67 |
 | Harris Flat | - | - | - | - |
-| Hayden Fork | - | - | - | - |
-| Hewinta | - | - | - | - |
+| Hayden Fork | - | 1.50 | 1.85 | 1.85 |
+| Hewinta | - | 0.83 | 1.67 | 1.67 |
 | Hickerson Park | - | - | - | - |
 | Hole-in-Rock | - | - | - | - |
-| Horse Ridge | - | - | - | - |
+| Horse Ridge | - | 0.60 | 1.43 | 1.43 |
 | Wilbur Bench | - | - | - | - |
 | Kimberly Mine | - | - | - | - |
 | Kings Cabin | - | - | - | - |
 | Kolob | - | - | - | - |
 | Lakefork #1 | - | - | - | - |
 | Lasal Mountain | - | - | - | - |
-| Lily Lake | - | - | - | - |
-| Little Bear | - | - | - | - |
+| Lily Lake | - | 1.33 | 1.25 | 1.25 |
+| Little Bear | - | 0.60 | 0.91 | 0.91 |
 | Little Grassy | - | - | - | - |
 | Long Flat | - | - | - | - |
 | Long Valley Jct | - | - | - | - |
-| Lookout Peak | - | - | 2.50 | 2.50 |
+| Lookout Peak | - | 2.17 | 1.62 | 1.62 |
 | Mammoth-Cottonwood | - | - | - | - |
 | Merchant Valley | - | - | - | - |
 | Midway Valley | - | - | - | - |
-| Mill-D North | - | - | 2.50 | 2.50 |
+| Mill-D North | - | 1.30 | 1.21 | 1.21 |
 | Mining Fork | - | - | - | - |
-| Monte Cristo | - | - | 2.50 | 2.50 |
+| Monte Cristo | - | 1.92 | 2.31 | 2.31 |
 | Mosby Mtn. | - | - | - | - |
-| Parleys Summit | - | - | 2.50 | 2.50 |
-| Payson R.S. | - | - | - | - |
+| Parleys Summit | - | 1.50 | 1.40 | 1.23 |
+| Payson R.S. | - | - | 2.50 | 2.14 |
 | Pickle Keg | - | - | - | - |
 | Pine Creek | - | - | - | - |
-| Red Pine Ridge | - | - | - | - |
+| Red Pine Ridge | - | - | 2.50 | 2.50 |
 | Rock Creek | - | - | - | - |
-| Rocky Basin-Settleme | - | - | - | - |
+| Rocky Basin-Settleme | - | - | 2.14 | 2.14 |
 | Seeley Creek | - | - | - | - |
-| Smith  Morehouse | - | - | - | - |
-| Snowbird | - | - | - | - |
-| Steel Creek Park | - | - | - | - |
+| Smith  Morehouse | - | 0.60 | 0.77 | 0.77 |
+| Snowbird | - | 0.87 | 1.38 | 1.38 |
+| Steel Creek Park | - | 2.00 | 2.50 | 2.50 |
 | Strawberry Divide | - | - | - | - |
-| Thaynes Canyon | - | - | - | - |
-| Timpanogos Divide | - | - | - | - |
-| Tony Grove Lake | - | - | - | - |
-| Trial Lake | - | - | - | - |
+| Thaynes Canyon | - | 1.54 | 1.29 | 0.97 |
+| Timpanogos Divide | - | - | 1.54 | 0.77 |
+| Tony Grove Lake | - | 2.50 | 2.50 | 2.50 |
+| Trial Lake | - | 2.31 | 1.56 | 1.56 |
 | Trout Creek | - | - | - | - |
 | Vernon Creek | - | - | - | - |
 | Webster Flat | - | - | - | - |
-| Parleys Upper | - | - | 2.50 | 2.50 |
+| Parleys Upper | - | 1.43 | 1.20 | 1.20 |
 | White River #1 | - | - | - | - |
 | Widtsoe #3 | - | - | - | - |
-| Hardscrabble | - | - | 2.50 | 2.50 |
-| Dry Fork | - | - | - | - |
+| Hardscrabble | - | 2.14 | 1.69 | 1.69 |
+| Dry Fork | - | - | 2.50 | 2.50 |
 | Agua Canyon | - | - | - | - |
-| Parrish Creek | - | - | 2.50 | 2.50 |
-| Louis Meadow | - | - | 2.19 | 2.19 |
+| Parrish Creek | - | 2.41 | 2.14 | 2.00 |
+| Louis Meadow | - | 1.48 | 0.90 | 0.90 |
 | Clayton Springs | - | - | - | - |
-| Bear River RS | - | - | - | - |
+| Bear River RS | - | 0.60 | 1.11 | 1.11 |

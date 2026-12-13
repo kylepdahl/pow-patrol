@@ -1,0 +1,774 @@
+{
+ "regions": {
+  "Utah": {
+   "a": -0.08947586569376542,
+   "b": 0.23375095021746714,
+   "mean_gap": -25.223145523013674,
+   "stations": 137,
+   "ratio": 0.917365539263778,
+   "pct100": 2.365043372601816,
+   "pct100_test": 2.8424669971635064,
+   "err_flat": 14.735340583494407,
+   "err_slope": 14.529491484850512
+  },
+  "Colorado": {
+   "a": -0.02071763191546332,
+   "b": 0.3198966585559778,
+   "mean_gap": -44.71501324172493,
+   "stations": 112,
+   "ratio": 0.9744275946629428,
+   "pct100": 3.250683517525421,
+   "pct100_test": 2.8342654273515677,
+   "err_flat": 16.70725603156438,
+   "err_slope": 16.70907470636578
+  },
+  "Wyoming": {
+   "a": -0.06920439334573697,
+   "b": 0.40114578394581785,
+   "mean_gap": -24.7150484187235,
+   "stations": 86,
+   "ratio": 0.9420172484070966,
+   "pct100": 4.093003545220997,
+   "pct100_test": 4.275399940150293,
+   "err_flat": 17.444803351090485,
+   "err_slope": 17.25045532690677
+  },
+  "Idaho+Montana": {
+   "a": -0.02679978454717417,
+   "b": 0.07235374056086517,
+   "mean_gap": -15.463895169826596,
+   "stations": 181,
+   "ratio": 0.9856795636516661,
+   "pct100": 0.7261612618716606,
+   "pct100_test": 1.7201828029261623,
+   "err_flat": 14.123177099009236,
+   "err_slope": 14.019750490141153
+  },
+  "California+Nevada": {
+   "a": -0.12100457407835576,
+   "b": -0.17162451972982484,
+   "mean_gap": -45.5707514766862,
+   "stations": 91,
+   "ratio": 0.8864388851539714,
+   "pct100": -1.7016016024189784,
+   "pct100_test": -1.9430344284227963,
+   "err_flat": 19.521865004417766,
+   "err_slope": 19.49248521760715
+  },
+  "Oregon+Washington": {
+   "a": -0.10028958514720951,
+   "b": 0.3336809454010021,
+   "mean_gap": 7.780128705259538,
+   "stations": 157,
+   "ratio": 0.9285013430485453,
+   "pct100": 3.3931053580046555,
+   "pct100_test": 3.8958509372976735,
+   "err_flat": 15.045359339212613,
+   "err_slope": 14.646779839759185
+  },
+  "Arizona+New Mexico": {
+   "a": -0.030528811457111303,
+   "b": 0.5906229299996504,
+   "mean_gap": -20.60762840398637,
+   "stations": 43,
+   "ratio": 0.9603509401786114,
+   "pct100": 6.08413216703616,
+   "pct100_test": -2.629361220673343,
+   "err_flat": 9.38628063267839,
+   "err_slope": 10.37755356054161
+  },
+  "All West": {
+   "a": -0.06919443029117364,
+   "b": 0.1970943792101802,
+   "mean_gap": -17.213399966739924,
+   "stations": 807,
+   "ratio": 0.9411088982485164,
+   "pct100": 1.990495126616998,
+   "pct100_test": 2.1885042160949775,
+   "err_flat": 15.950104653339652,
+   "err_slope": 15.810636408404918
+  }
+ },
+ "resorts": {
+  "alta-ut": {
+   "name": "Alta",
+   "gap": 287.09509759695675,
+   "factor": 1.0757355779068922
+  },
+  "snowbird-ut": {
+   "name": "Snowbird",
+   "gap": 648.0950975969567,
+   "factor": 1.1704505722089233
+  },
+  "brighton-ut": {
+   "name": "Brighton",
+   "gap": 333.14630399531825,
+   "factor": 1.0873778973235215
+  },
+  "solitude-ut": {
+   "name": "Solitude",
+   "gap": 363.14630399531825,
+   "factor": 1.0950299646380923
+  },
+  "park-city-ut": {
+   "name": "Park City",
+   "gap": 186.86710720425253,
+   "factor": 1.0508257651727866
+  },
+  "deer-valley-ut": {
+   "name": "Deer Valley",
+   "gap": 37.90551200302343,
+   "factor": 1.0148657966297188
+  },
+  "snowbasin-ut": {
+   "name": "Snowbasin",
+   "gap": 369.91831360261403,
+   "factor": 1.0967647299742858
+  },
+  "powder-mountain-ut": {
+   "name": "Powder Mountain",
+   "gap": 31.943916801794785,
+   "factor": 1.013452537112142
+  },
+  "sundance-ut": {
+   "name": "Sundance",
+   "gap": -201.00487679984371,
+   "factor": 0.9597435681459793
+  },
+  "beaver-mountain-ut": {
+   "name": "Beaver Mountain",
+   "gap": 264.9439168017948,
+   "factor": 1.070179965663784
+  },
+  "brian-head-ut": {
+   "name": "Brian Head",
+   "gap": 92.09509759695675,
+   "factor": 1.0278027290501937
+  },
+  "jackson-hole-wy": {
+   "name": "Jackson Hole",
+   "gap": 92.86710720425253,
+   "factor": 1.0482976743689767
+  },
+  "grand-targhee-wy": {
+   "name": "Grand Targhee",
+   "gap": 405.86710720425253,
+   "factor": 1.188540657559879
+  },
+  "big-sky-mt": {
+   "name": "Big Sky",
+   "gap": -41.132892795747466,
+   "factor": 0.9981444756231465
+  },
+  "bridger-bowl-mt": {
+   "name": "Bridger Bowl",
+   "gap": 133.99512320015629,
+   "factor": 1.0108726007979592
+  },
+  "whitefish-mt": {
+   "name": "Whitefish",
+   "gap": 71.11033759646921,
+   "factor": 1.006283629262045
+  },
+  "vail-co": {
+   "name": "Vail",
+   "gap": -50.930505602224,
+   "factor": 0.9980136601518886
+  },
+  "beaver-creek-co": {
+   "name": "Beaver Creek",
+   "gap": -104.90490240304325,
+   "factor": 0.9809296402936099
+  },
+  "breckenridge-co": {
+   "name": "Breckenridge",
+   "gap": 287.9926848002342,
+   "factor": 1.1123023772808733
+  },
+  "keystone-co": {
+   "name": "Keystone",
+   "gap": 280.0438911985957,
+   "factor": 1.1094776160369455
+  },
+  "arapahoe-basin-co": {
+   "name": "Arapahoe Basin",
+   "gap": 41.9926848002342,
+   "factor": 1.0281257689381662
+  },
+  "copper-mountain-co": {
+   "name": "Copper Mountain",
+   "gap": 151.01828799941495,
+   "factor": 1.0646162749612518
+  },
+  "winter-park-co": {
+   "name": "Winter Park",
+   "gap": -96.930505602224,
+   "factor": 0.9834351694451315
+  },
+  "steamboat-co": {
+   "name": "Steamboat",
+   "gap": 409.14630399531825,
+   "factor": 1.1562577572927573
+  },
+  "aspen-snowmass-co": {
+   "name": "Aspen Snowmass",
+   "gap": 130.0438911985957,
+   "factor": 1.0574969942139292
+  },
+  "crested-butte-co": {
+   "name": "Crested Butte",
+   "gap": 97.069494397776,
+   "factor": 1.0464007204551067
+  },
+  "telluride-co": {
+   "name": "Telluride",
+   "gap": 298.01828799941495,
+   "factor": 1.1158754322069382
+  },
+  "palisades-tahoe-ca": {
+   "name": "Palisades Tahoe",
+   "gap": 291.96952000097554,
+   "factor": 0.9437158287873878
+  },
+  "northstar-ca": {
+   "name": "Northstar",
+   "gap": 75.99512320015629,
+   "factor": 0.9793524560409408
+  },
+  "heavenly-ca": {
+   "name": "Heavenly",
+   "gap": 383.86710720425253,
+   "factor": 0.9289484177022679
+  },
+  "kirkwood-ca": {
+   "name": "Kirkwood",
+   "gap": 156.91831360261403,
+   "factor": 0.9658448305770329
+  },
+  "sugar-bowl-ca": {
+   "name": "Sugar Bowl",
+   "gap": 56.995123200156286,
+   "factor": 0.9825512055564565
+  },
+  "mt-rose-nv": {
+   "name": "Mt. Rose",
+   "gap": 73.89271040343328,
+   "factor": 0.9797058952264092
+  },
+  "mammoth-mountain-ca": {
+   "name": "Mammoth Mountain",
+   "gap": 514.0950975969567,
+   "factor": 0.9084164296474629
+  },
+  "badger-pass-ca": {
+   "name": "Badger Pass",
+   "gap": -77.04807305446184,
+   "factor": 1.0054168988266237
+  },
+  "great-divide-mt": {
+   "name": "Great Divide",
+   "gap": 75.86313261237956,
+   "factor": 1.0066297320956321
+  },
+  "bluewood-wa": {
+   "name": "Bluewood",
+   "gap": -173.9224466904816,
+   "factor": 0.9411707620658646
+  },
+  "dodge-ridge-ca": {
+   "name": "Dodge Ridge",
+   "gap": 87.95192694553816,
+   "factor": 0.9773448064011658
+  },
+  "loup-loup-ski-bowl-wa": {
+   "name": "Loup Loup Ski Bowl",
+   "gap": 145.13435583570072,
+   "factor": 1.0468990284987514
+  },
+  "monarch-mountain-co": {
+   "name": "Monarch Mountain",
+   "gap": 63.95588934541138,
+   "factor": 1.0353747708545535
+  },
+  "kelly-canyon-id": {
+   "name": "Kelly Canyon",
+   "gap": -38.108862364516426,
+   "factor": 0.9983628934418718
+  },
+  "snowy-range-wy": {
+   "name": "Snowy Range",
+   "gap": 76.88630960363798,
+   "factor": 1.0415989208422047
+  },
+  "eldora-co": {
+   "name": "Eldora",
+   "gap": 115.06070396605764,
+   "factor": 1.0524404633153568
+  },
+  "powderhorn-co": {
+   "name": "Powderhorn",
+   "gap": -281.9584862413285,
+   "factor": 0.926915015738085
+  },
+  "snobowl-bike-and-nv": {
+   "name": "Snobowl Bike and",
+   "gap": 61.114336572341244,
+   "factor": 0.9818568285815082
+  },
+  "silverton-mountain-co": {
+   "name": "Silverton Mountain",
+   "gap": 302.0614842540326,
+   "factor": 1.1173196448133431
+  },
+  "lee-s-ski-hill-co": {
+   "name": "Lee's Ski Hill",
+   "gap": -210.90887699491577,
+   "factor": 0.9482236738408582
+  },
+  "lake-city-co": {
+   "name": "Lake City",
+   "gap": -450.9440874897891,
+   "factor": 0.8781381746080131
+  },
+  "purgatory-co": {
+   "name": "Purgatory",
+   "gap": 13.853500932687894,
+   "factor": 1.0189124897353063
+  },
+  "hesperus-co": {
+   "name": "Hesperus",
+   "gap": 46.03591763085069,
+   "factor": 1.0294564243093232
+  },
+  "wolf-creek-co": {
+   "name": "Wolf Creek",
+   "gap": -86.05530291023024,
+   "factor": 0.9868624405595123
+  },
+  "cranor-hill-municipal-co": {
+   "name": "Cranor Hill Municipal",
+   "gap": 45.10552175662315,
+   "factor": 1.0291500722389322
+  },
+  "sunlight-mountain-co": {
+   "name": "Sunlight Mountain",
+   "gap": 219.03111398300416,
+   "factor": 1.0880330282346076
+  },
+  "aspen-mountain-co": {
+   "name": "Aspen Mountain",
+   "gap": 166.9990977920288,
+   "factor": 1.0700727498631233
+  },
+  "echo-mountain-co": {
+   "name": "Echo Mountain",
+   "gap": -244.85050170078375,
+   "factor": 0.9379837314309906
+  },
+  "ski-cooper-co": {
+   "name": "Ski Cooper",
+   "gap": 227.11668962826616,
+   "factor": 1.0908509213124404
+  },
+  "top-of-the-pines-co": {
+   "name": "Top of the Pines",
+   "gap": -36.99768352007413,
+   "factor": 1.0024717978585207
+  },
+  "homewood-snowcat-adventures-ca": {
+   "name": "Homewood Snowcat Adventures",
+   "gap": -183.04247692664057,
+   "factor": 1.0238740477999178
+  },
+  "white-pine-wy": {
+   "name": "White Pine",
+   "gap": -93.91448531473634,
+   "factor": 0.9726226799836084
+  },
+  "hogadon-basin-wy": {
+   "name": "Hogadon Basin",
+   "gap": -69.06727545384729,
+   "factor": 0.9823656290831706
+  },
+  "snow-valley-ca": {
+   "name": "Snow Valley",
+   "gap": 165.03352799892718,
+   "factor": 0.9645005674331724
+  },
+  "timberline-lodge-or": {
+   "name": "Timberline Lodge",
+   "gap": 23.924738786408398,
+   "factor": 1.005401685533068
+  },
+  "cottonwood-butte-id": {
+   "name": "Cottonwood Butte",
+   "gap": 42.09995001280163,
+   "factor": 1.0041736450179943
+  },
+  "little-id": {
+   "name": "Little",
+   "gap": 77.95754745735849,
+   "factor": 1.0067822870639584
+  },
+  "snowhaven-id": {
+   "name": "Snowhaven",
+   "gap": -80.14485314736476,
+   "factor": 0.9953310244596616
+  },
+  "anthony-lakes-mountain-or": {
+   "name": "Anthony Lakes Mountain",
+   "gap": 134.12712597993186,
+   "factor": 1.0430609228674381
+  },
+  "showdown-montana-mt": {
+   "name": "Showdown Montana",
+   "gap": 0.13992757952246393,
+   "factor": 1.0011296324976642
+  },
+  "woodward-ut": {
+   "name": "Woodward",
+   "gap": 38.98473561648848,
+   "factor": 1.015121848658324
+  },
+  "magic-mountain-id": {
+   "name": "Magic Mountain",
+   "gap": -169.1136660123625,
+   "factor": 0.9889444313350876
+  },
+  "ferguson-ridge-or": {
+   "name": "Ferguson Ridge",
+   "gap": -50.8984528352496,
+   "factor": 0.9806105171892622
+  },
+  "49-north-mountain-wa": {
+   "name": "49\u00b0 North Mountain",
+   "gap": 234.06315455797903,
+   "factor": 1.0784300584667308
+  },
+  "mt-baldy-ca": {
+   "name": "Mt. Baldy",
+   "gap": 49.85192816473818,
+   "factor": 0.9837565003323145
+  },
+  "cedar-pass-ca": {
+   "name": "Cedar Pass",
+   "gap": -149.91446093073728,
+   "factor": 1.0180692476247488
+  },
+  "sleeping-giant-winter-sports-area-wy": {
+   "name": "Sleeping Giant Winter Sports Area",
+   "gap": -252.99686665610034,
+   "factor": 0.912493525459594
+  },
+  "chipmunk-id": {
+   "name": "Chipmunk",
+   "gap": -211.96726448104755,
+   "factor": 0.9858828411500405
+  },
+  "bald-mountain-id": {
+   "name": "Bald Mountain",
+   "gap": 122.13516050767498,
+   "factor": 1.01000553029311
+  },
+  "arizona-snow-bowl-az": {
+   "name": "Arizona Snow Bowl",
+   "gap": -7.016898111459341,
+   "factor": 1.008059299659609
+  },
+  "echo-valley-wa": {
+   "name": "Echo Valley",
+   "gap": -113.08402726131112,
+   "factor": 0.9604723677206379
+  },
+  "ski-cloudcroft-nm": {
+   "name": "Ski Cloudcroft",
+   "gap": 37.150315163190044,
+   "factor": 1.034701693010255
+  },
+  "snow-king-mountain-wy": {
+   "name": "Snow King Mountain",
+   "gap": 77.10073030077683,
+   "factor": 1.0416885167419037
+  },
+  "eagle-point-ut": {
+   "name": "Eagle Point",
+   "gap": 108.0503041903903,
+   "factor": 1.0316431222807765
+  },
+  "warner-canyon-or": {
+   "name": "Warner Canyon",
+   "gap": 77.9647407371283,
+   "factor": 1.0236956521012597
+  },
+  "china-peak-mountain-ca": {
+   "name": "China Peak Mountain",
+   "gap": 23.97432364882161,
+   "factor": 0.9881353070872243
+  },
+  "cuchara-mountain-co": {
+   "name": "Cuchara Mountain",
+   "gap": 3.083100669340638,
+   "factor": 1.0154079540596963
+  },
+  "green-mountain-wy": {
+   "name": "Green Mountain",
+   "gap": -131.032089342973,
+   "factor": 0.9582480279169316
+  },
+  "beartooth-basin-summer-wy": {
+   "name": "Beartooth Basin Summer",
+   "gap": -15.896904451299179,
+   "factor": 1.0035436251208047
+  },
+  "pomerelle-mountain-id": {
+   "name": "Pomerelle Mountain",
+   "gap": 47.911120322844,
+   "factor": 1.0045959485519977
+  },
+  "blizzard-mountain-id": {
+   "name": "Blizzard Mountain",
+   "gap": -82.96805696102206,
+   "factor": 0.9951277295961682
+  },
+  "rotarun-id": {
+   "name": "Rotarun",
+   "gap": 39.85914582850728,
+   "factor": 1.0040108509752745
+  },
+  "bear-canyon-mt": {
+   "name": "Bear Canyon",
+   "gap": -94.06805574182226,
+   "factor": 0.994328837062098
+  },
+  "homestake-lodge-mt": {
+   "name": "Homestake Lodge &",
+   "gap": 5.027139391131641,
+   "factor": 1.0014837025976286
+  },
+  "lookout-pass-id": {
+   "name": "Lookout Pass",
+   "gap": 132.99995123200165,
+   "factor": 1.0107998161287486
+  },
+  "tamarack-id": {
+   "name": "Tamarack",
+   "gap": -136.07926018946364,
+   "factor": 0.9913109966658934
+  },
+  "icicle-river-ski-snowshoe-area-wa": {
+   "name": "Icicle River Ski & Snowshoe Area",
+   "gap": -204.87041123614682,
+   "factor": 0.9315015423163912
+  },
+  "soldier-hollow-ut": {
+   "name": "Soldier Hollow",
+   "gap": -100.08245449336141,
+   "factor": 0.9826537739057222
+  },
+  "sun-valley-dollar-mountain-id": {
+   "name": "Sun Valley - Dollar Mountain",
+   "gap": -99.0232623352556,
+   "factor": 0.9939724064979377
+  },
+  "white-pass-wa": {
+   "name": "White Pass",
+   "gap": -111.00085343997262,
+   "factor": 0.9611402389613567
+  },
+  "teton-pass-mt": {
+   "name": "Teton Pass",
+   "gap": 41.90553638702295,
+   "factor": 1.0041595198555004
+  },
+  "lee-canyon-nv": {
+   "name": "Lee Canyon",
+   "gap": 19.88471245168921,
+   "factor": 0.9888291005336735
+  },
+  "hoodoo-or": {
+   "name": "Hoodoo",
+   "gap": 123.11194694041774,
+   "factor": 1.0392341318055323
+  },
+  "silver-mountain-id": {
+   "name": "Silver Mountain",
+   "gap": 35.13275868375172,
+   "factor": 1.003667566288313
+  },
+  "angel-fire-nm": {
+   "name": "Angel Fire",
+   "gap": -274.09369551700183,
+   "factor": 0.8609535855005206
+  },
+  "mt-spokane-wa": {
+   "name": "Mt. Spokane",
+   "gap": 137.07434681362088,
+   "factor": 1.0440872063236504
+  },
+  "discovery-mt": {
+   "name": "Discovery",
+   "gap": 142.00312115190036,
+   "factor": 1.0114584787976326
+  },
+  "red-lodge-mountain-mt": {
+   "name": "Red Lodge Mountain",
+   "gap": 279.93351702612745,
+   "factor": 1.0216031485639812
+  },
+  "granby-ranch-co": {
+   "name": "Granby Ranch",
+   "gap": 60.039111934748234,
+   "factor": 1.0340782959218004
+  },
+  "wasatch-peaks-ranch-ut": {
+   "name": "Wasatch Peaks Ranch",
+   "gap": -224.04167225466654,
+   "factor": 0.9545893609143518
+  },
+  "cherry-peak-ut": {
+   "name": "Cherry Peak",
+   "gap": -351.9232635544556,
+   "factor": 0.9264766249136321
+  },
+  "willamette-pass-or": {
+   "name": "Willamette Pass",
+   "gap": 71.93754038599877,
+   "factor": 1.0216389033176683
+  },
+  "mt-bachelor-or": {
+   "name": "Mt. Bachelor",
+   "gap": 123.07272527767282,
+   "factor": 1.039220530895485
+  },
+  "montana-snowbowl-mt": {
+   "name": "Montana Snowbowl",
+   "gap": 193.01433779154127,
+   "factor": 1.0151985204102578
+  },
+  "blacktail-mountain-mt": {
+   "name": "Blacktail Mountain",
+   "gap": 45.14074444349626,
+   "factor": 1.0043946004304964
+  },
+  "sitzmark-wa": {
+   "name": "Sitzmark",
+   "gap": 115.07995513344144,
+   "factor": 1.0364525860087186
+  },
+  "turner-mountain-mt": {
+   "name": "Turner Mountain",
+   "gap": 173.09995001280163,
+   "factor": 1.0137367940519666
+  },
+  "schweitzer-mountain-id": {
+   "name": "Schweitzer Mountain",
+   "gap": 8.873544580046655,
+   "factor": 1.0017624561048704
+  },
+  "snowland-ut": {
+   "name": "Snowland",
+   "gap": 36.918313602614035,
+   "factor": 1.0146316346741622
+  },
+  "soldier-mountain-id": {
+   "name": "Soldier Mountain",
+   "gap": 201.89913558722765,
+   "factor": 1.0158513489211263
+  },
+  "brundage-mountain-id": {
+   "name": "Brundage Mountain",
+   "gap": 90.9199351385621,
+   "factor": 1.007726968180145
+  },
+  "dutch-henry-co": {
+   "name": "Dutch Henry",
+   "gap": -6.020897087331377,
+   "factor": 1.012455044443878
+  },
+  "sandia-peak-ski-area-sup-nm": {
+   "name": "Sandia Peak Ski Area SUP",
+   "gap": -98.94489216176362,
+   "factor": 0.954786251235533
+  },
+  "antelope-butte-wy": {
+   "name": "Antelope Butte",
+   "gap": 113.09351263700773,
+   "factor": 1.0568378859373349
+  },
+  "meadowlark-wy": {
+   "name": "Meadowlark",
+   "gap": 0.9623145292057416,
+   "factor": 1.0103535972687088
+  },
+  "stevens-pass-wa": {
+   "name": "Stevens Pass",
+   "gap": -145.1160434522867,
+   "factor": 0.9502610532193461
+  },
+  "mt-ashland-or": {
+   "name": "Mt. Ashland",
+   "gap": -29.963265505175514,
+   "factor": 0.9874847242279312
+  },
+  "granlibakken-ca": {
+   "name": "Granlibakken",
+   "gap": -28.981663232586698,
+   "factor": 0.9971569548266723
+  },
+  "bear-paw-ski-bowl-mt": {
+   "name": "Bear Paw Ski Bowl",
+   "gap": 95.05994806208173,
+   "factor": 1.0080288733939733
+  },
+  "mount-pinos-winter-sports-area-ca": {
+   "name": "Mount Pinos Winter Sports Area",
+   "gap": -40.947281793687125,
+   "factor": 0.9992068139746471
+  },
+  "sierra-at-tahoe-ca": {
+   "name": "Sierra-at-Tahoe",
+   "gap": -141.12167615610633,
+   "factor": 1.0165340812461887
+  },
+  "tahoe-donner-downhill-ca": {
+   "name": "Tahoe Donner Downhill",
+   "gap": 10.939930017922052,
+   "factor": 0.9903482613507382
+  },
+  "crystal-mountain-wa": {
+   "name": "Crystal Mountain",
+   "gap": 15.851147876763207,
+   "factor": 1.0026967750810918
+  },
+  "taos-ski-valley-nm": {
+   "name": "Taos Ski Valley",
+   "gap": 26.041489374672437,
+   "factor": 1.0279351060442625
+  },
+  "june-mountain-ca": {
+   "name": "June Mountain",
+   "gap": 38.90951097889547,
+   "factor": 0.9856057182039357
+  },
+  "ski-santa-fe-nm": {
+   "name": "Ski Santa Fe",
+   "gap": -19.01850745540787,
+   "factor": 1.0009390118666213
+  },
+  "sipapu-ski-and-summer-nm": {
+   "name": "Sipapu Ski and Summer",
+   "gap": 86.06231331000618,
+   "factor": 1.0650286641755393
+  },
+  "mission-ridge-wa": {
+   "name": "Mission Ridge",
+   "gap": -290.967252289048,
+   "factor": 0.9051213023428393
+  },
+  "mt-baker-wa": {
+   "name": "Mt Baker",
+   "gap": -49.04643932651402,
+   "factor": 0.9812167037505676
+  }
+ }
+}

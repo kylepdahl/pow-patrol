@@ -4,16 +4,16 @@ Target: what a 24-hour snow board would show from the water the SNOTEL station m
 
 | Region | Factor | Train days | Train before | Train after | Test days | Test before | Test after | Test ratio before | Test ratio after | Test big days before | Test big days after | Test MAE before | Test MAE after |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| Utah | 1.03 | 2206 | -2% | +0% | 373 | -21% | -19% | 7.7 | 7.9 | -22% | -20% | 1.69 | 1.67 |
-| Colorado | 1.01 | 1977 | -1% | +0% | 355 | -24% | -23% | 8.5 | 8.6 | -15% | -15% | 1.66 | 1.67 |
-| Wyoming | 0.93 | 1864 | +7% | +0% | 266 | -36% | -41% | 7.3 | 6.8 | +0% | +0% | 1.38 | 1.43 |
+| Utah | 1.03 | 2206 | -2% | +0% | 375 | -21% | -19% | 7.7 | 7.9 | -22% | -20% | 1.69 | 1.68 |
+| Colorado | 1.01 | 1977 | -1% | +0% | 356 | -24% | -23% | 8.5 | 8.5 | -15% | -15% | 1.66 | 1.67 |
+| Wyoming | 0.93 | 1864 | +7% | +0% | 273 | -37% | -41% | 7.3 | 6.8 | +0% | +0% | 1.39 | 1.43 |
 | Idaho+Montana | 1.07 | 4039 | -6% | +0% | 550 | -33% | -29% | 6.1 | 6.5 | -33% | -29% | 1.52 | 1.50 |
 | California+Nevada | 0.87 | 1009 | +13% | +0% | 191 | +12% | -1% | 8.7 | 7.7 | +12% | -1% | 1.77 | 1.65 |
-| Oregon+Washington | 0.97 | 2591 | +3% | +0% | 331 | -17% | -20% | 7.0 | 6.8 | -25% | -27% | 1.67 | 1.67 |
-| Arizona+New Mexico | 1.04 | 339 | -3% | +0% | 64 | -32% | -29% | 4.8 | 5.0 | +38% | +42% | 1.53 | 1.52 |
-| All West | 0.99 | 14049 | +1% | +0% | 2135 | -22% | -22% | 7.3 | 7.3 | -14% | -15% | 1.60 | 1.60 |
+| Oregon+Washington | 0.97 | 2591 | +3% | +0% | 337 | -18% | -20% | 7.0 | 6.8 | -25% | -27% | 1.66 | 1.66 |
+| Arizona+New Mexico | 1.04 | 339 | -3% | +0% | 65 | -32% | -30% | 4.8 | 4.9 | +38% | +42% | 1.53 | 1.52 |
+| All West | 0.99 | 14049 | +1% | +0% | 2152 | -22% | -22% | 7.3 | 7.3 | -14% | -15% | 1.60 | 1.60 |
 
-Before/after = our snow on snow days against the board target, as a percent (0% is right on). Ratio = our snow per inch of measured water (fresh 24-hour boards in Utah average about 11-13). Big days = days with 1" of water or more. MAE = mean absolute error per station-day, inches. Depth gain per inch of water on the test days, for comparison (settled snow): Utah 8.5, Colorado 8.2, Wyoming 7.6, Idaho+Montana 6.3, California+Nevada 7.2, Oregon+Washington 5.6, Arizona+New Mexico 4.9, All West 7.1
+Before/after = our snow on snow days against the board target, as a percent (0% is right on). Ratio = our snow per inch of measured water (fresh 24-hour boards in Utah average about 11-13). Big days = days with 1" of water or more. MAE = mean absolute error per station-day, inches. Depth gain per inch of water on the test days, for comparison (settled snow): Utah 8.6, Colorado 8.2, Wyoming 7.5, Idaho+Montana 6.3, California+Nevada 7.2, Oregon+Washington 5.6, Arizona+New Mexico 4.8, All West 7.1
 
 ## Second test: winter 2024-25 (Dec-Mar), also never seen by the fit
 | Region | Days | Before | After | Ratio before | Ratio after | Big days before | Big days after | MAE before | MAE after |

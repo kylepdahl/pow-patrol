@@ -1,5 +1,5 @@
 /* Pow Patrol shared chrome: app bar, phone tab bar, cookie bar offset. */
-:root{--night:#0b1726;--night2:#132a44;--glow:#ff6a3d;--glow2:#ff8a5c}
+:root{--night:#0a0a0a;--night2:#18181b;--glow:#2563eb;--glow2:#7aa7ff}
 .ab{position:sticky;top:0;z-index:50;background:var(--night);color:#fff;box-shadow:0 1px 0 #ffffff14}
 .abw{max-width:1080px;margin:0 auto;display:flex;align-items:center;gap:16px;padding:0 16px;height:56px}
 .abl{display:flex;gap:10px;align-items:center;color:#fff;text-decoration:none;font:800 19px/1 system-ui,-apple-system,sans-serif;letter-spacing:-.4px;white-space:nowrap}
@@ -11,13 +11,13 @@
 .tb{display:none}
 @media(max-width:700px){
  .abw{height:52px;padding:0 12px}.abn{display:none}.abs{margin-left:auto}
- .tb{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--card,#fff);border-top:1px solid var(--line,#e1e8f3);padding:6px 4px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
- .tb a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px system-ui,-apple-system,sans-serif;color:var(--mute,#5d6b85);text-decoration:none;padding:2px 0}
+ .tb{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:var(--card,#fff);border-top:1px solid var(--line,#e4e4e7);padding:6px 4px calc(6px + env(safe-area-inset-bottom));justify-content:space-around}
+ .tb a{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px system-ui,-apple-system,sans-serif;color:var(--mute,#5b5b66);text-decoration:none;padding:2px 0}
  .tb a[aria-current]{color:var(--glow)}
  body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
  .cookie{bottom:calc(60px + env(safe-area-inset-bottom))!important}
 }
-@media(prefers-color-scheme:dark){.tb{background:var(--card,#142038);border-color:var(--line,#233253)}.tb a{color:var(--mute,#93a3c2)}}
+@media(prefers-color-scheme:dark){.tb{background:var(--card,#161618);border-color:var(--line,#2a2a2e)}.tb a{color:var(--mute,#a1a1aa)}}
 .abl .wm{font-weight:500;letter-spacing:-.3px}.abl .wm b{font-weight:800}
 /* keyboard focus: a clear ring on anything focusable */
-:focus-visible{outline:3px solid #ff6a3d;outline-offset:2px;border-radius:4px}
+:focus-visible{outline:3px solid #2563eb;outline-offset:2px;border-radius:4px}
